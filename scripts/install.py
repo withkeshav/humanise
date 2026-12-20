@@ -4,34 +4,42 @@
 Examples:
     python scripts/install.py                 # user-wide: universal folders plus detected tool folders
     python scripts/install.py --all           # every known user-wide agent folder
-    python scripts/install.py --project       # .agents/skills and .claude/skills in the current folder
+    python scripts/install.py --project       # .agents/skills, .claude/skills, and .grok/skills in the current folder
     python scripts/install.py --target DIR    # custom skills folder: DIR/humanise
     python scripts/install.py --gemini        # web single file, ZIP fallback, and paste-ready prompt
     python scripts/install.py --web           # alias for --gemini
     python scripts/install.py --zip           # skill ZIP and authored plugin ZIP under dist/
     python scripts/install.py --plugin-zip    # authored Claude plugin ZIP (with icon) for manual uploads or sharing
-    python scripts/install.py --gemini --zip  # all packages
+    python scripts/install.py --platforms     # sync platforms/<app>/ bundles, upload files, and plugin ZIP copy
+    python scripts/install.py --gemini --zip  # all packages and platform bundles
     python scripts/install.py --uninstall     # remove installed copies from selected user-wide folders
     python scripts/install.py --target DIR --uninstall
     python scripts/install.py --backup        # save the old installed copy under ~/.humanise/backups before updating
 
 User-wide folders:
-    ~/.agents/skills/humanise     Codex, OpenCode, Cursor, Gemini CLI, GitHub Copilot, Antigravity,
-                                  ChatGPT desktop, Grok Build, and other Agent Skills tools
-    ~/.claude/skills/humanise     Claude Code
+    ~/.agents/skills/humanise     Codex, OpenCode, Cursor and Grok Build Agents Window, Grok CLI,
+                                  Antigravity, ChatGPT desktop, and other Agent Skills tools
+    ~/.claude/skills/humanise     Claude Code and OpenCode compatibility
     ~/.hermes/skills/humanise     Hermes Agent
-    Native folders such as ~/.config/opencode/skills, ~/.gemini/config/skills, ~/.gemini/skills,
-    ~/.cursor/skills, ~/.copilot/skills, and ~/.grok/skills are added automatically when that
-    tool or its folder is already present. --all adds every known folder.
+    Native folders such as ~/.config/opencode/skills, ~/.gemini/config/skills, ~/.cursor/skills,
+    and ~/.grok/skills are added automatically when that tool or its folder is already present.
+    --all adds every known folder.
+    --project installs .agents/skills, .claude/skills, and .grok/skills in the current folder.
 
 Web uploads:
-    Gemini Apps (web and Mac app): Customize > Skills > Create > Upload, choose dist/gemini/humanise/SKILL.md
-    Grok (web, iOS, Android): Plugins > Skills > New Skill, upload dist/gemini/humanise/SKILL.md
+    Gemini web app: Customize > Skills > Create > Upload (or Replace skill), choose
+        platforms/gemini-web-app/SKILL.md
+    Grok web app: upload platforms/grok-web-app/SKILL.md or paste its instructions
+        into a new skill
     claude.ai, Claude Desktop, and Claude Duet: Plugins (or Customize > Plugins) > Add > Add marketplace,
         enter withkeshav/humanise, install Humanise, then turn on Sync automatically or use Check for updates.
-        For a manual upload, choose Plugins > Add > Upload plugin with dist/humanise-plugin.zip (authored
-        plugin) or dist/humanise.zip (skill-only fallback).
+        For a manual upload, choose Plugins > Add > Upload plugin with
+        platforms/claude-desktop/humanise-plugin.zip (authored plugin) or dist/humanise.zip (skill-only fallback).
     ChatGPT (where Skills is enabled): Plugins > Skills > Add > Upload from your computer
+
+Generated per-app bundles:
+    platforms/<app>/...           Native skill folders and web upload files listed in platforms/README.md
+    platforms/README.md           Static index of apps; platform READMEs are hand-written and never overwritten
 
 Generated specialist manifests:
     agents/humanise-*.md          Claude Code plugin specialist agents (from Claude Code plugin root)
@@ -62,6 +70,22 @@ NAME_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 FRONTMATTER_RE = re.compile(r"^---\n(.*?)\n---\n", re.DOTALL | re.MULTILINE)
 URL_RE = re.compile(r"https?://[^\s)\]>\"'`]*|(?<![A-Za-z])www\.[^\s)\]>\"'`]*", re.IGNORECASE)
 MAX_GEMINI_CHARS = 500_000
+
+# Per-app bundles under platforms/. Local bundles copy the portable skill into the
+# native layout each tool reads. Web bundles hold the exact single-file SKILL.md to upload.
+PLATFORM_LOCAL_DIRS = [
+    ("claude-code", ".claude/skills"),
+    ("codex", ".agents/skills"),
+    ("cursor", ".cursor/skills"),
+    ("grok-cli", ".grok/skills"),
+    ("opencode", ".opencode/skills"),
+    ("hermes", ".hermes/skills"),
+    ("antigravity", ".agents/skills"),
+]
+PLATFORM_WEB_APPS = [
+    "gemini-web-app",
+    "grok-web-app",
+]
 
 SPECIALISTS = [
     {
@@ -577,6 +601,38 @@ def build_gemini_skill_md() -> str:
     return result
 
 
+def build_platform_bundles(
+    base_dir: Path = ROOT,
+    web_skill_md: str | None = None,
+    plugin_zip_source: Path | None = None,
+) -> list[Path]:
+    """Sync generated per-app bundles under platforms/ without touching static READMEs."""
+    base = base_dir.resolve()
+    platforms_root = base / "platforms"
+    outputs: list[Path] = []
+    for app_id, skill_rel in PLATFORM_LOCAL_DIRS:
+        dest = platforms_root / app_id / Path(skill_rel) / SKILL_NAME
+        if dest.exists():
+            shutil.rmtree(dest)
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copytree(SOURCE, dest, ignore=IGNORE)
+        outputs.append(dest)
+    web_text = build_gemini_skill_md() if web_skill_md is None else web_skill_md
+    for app_id in PLATFORM_WEB_APPS:
+        dest_file = platforms_root / app_id / "SKILL.md"
+        dest_file.parent.mkdir(parents=True, exist_ok=True)
+        dest_file.write_bytes(web_text.encode("utf-8"))
+        outputs.append(dest_file)
+    plugin_source = plugin_zip_source if plugin_zip_source is not None else (ROOT / "dist" / f"{SKILL_NAME}-plugin.zip")
+    if plugin_source.is_file():
+        dest_zip = platforms_root / "claude-desktop" / f"{SKILL_NAME}-plugin.zip"
+        dest_zip.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(plugin_source, dest_zip)
+        outputs.append(dest_zip)
+    print(f"  + {len(outputs)} platform bundles synced under {platforms_root}")
+    return outputs
+
+
 def user_skill_roots(home: Path, all_platforms: bool = False, which=shutil.which, env: dict | None = None) -> list[Path]:
     """User-wide skill folders. Always includes universal roots, plus native tool folders when detected or when all_platforms is true."""
     env = os.environ if env is None else env
@@ -590,9 +646,7 @@ def user_skill_roots(home: Path, all_platforms: bool = False, which=shutil.which
     candidates = [
         (xdg_config / "opencode", ("opencode",), xdg_config / "opencode" / "skills"),
         (home / ".gemini" / "config", ("antigravity", "agy"), home / ".gemini" / "config" / "skills"),
-        (home / ".gemini", ("gemini", "antigravity", "agy"), home / ".gemini" / "skills"),
         (home / ".cursor", ("cursor", "agent"), home / ".cursor" / "skills"),
-        (home / ".copilot", ("copilot",), home / ".copilot" / "skills"),
         (home / ".grok", ("grok",), home / ".grok" / "skills"),
     ]
     for marker, commands, root in candidates:
@@ -635,9 +689,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--all",
         action="store_true",
-        help="Install into every known user-wide folder, including native folders for OpenCode, Gemini, Antigravity, Cursor, Copilot, and Grok Build.",
+        help="Install into every known user-wide folder, including native folders for OpenCode, Antigravity, Cursor, and Grok Build.",
     )
-    parser.add_argument("--project", action="store_true", help="Install into .agents/skills and .claude/skills in the current folder.")
+    parser.add_argument("--project", action="store_true", help="Install into .agents/skills, .claude/skills, and .grok/skills in the current folder.")
     parser.add_argument(
         "--target",
         action="append",
@@ -666,6 +720,11 @@ def main(argv: list[str] | None = None) -> int:
         help="Build the authored Claude plugin ZIP for manual upload, marketplaces, or sharing (default: dist/humanise-plugin.zip).",
     )
     parser.add_argument(
+        "--platforms",
+        action="store_true",
+        help="Sync per-app bundles under platforms/ from skills/humanise/, including web SKILL.md files and the Claude plugin ZIP copy.",
+    )
+    parser.add_argument(
         "--uninstall",
         action="store_true",
         help="Remove installed humanise folders from the selected user-wide, project, or --target skills folders.",
@@ -677,8 +736,8 @@ def main(argv: list[str] | None = None) -> int:
     )
     args = parser.parse_args(argv)
 
-    if args.uninstall and (args.gemini or args.zip is not None or args.plugin_zip is not None):
-        print("error: --uninstall cannot be combined with --gemini, --zip, or --plugin-zip", file=sys.stderr)
+    if args.uninstall and (args.gemini or args.zip is not None or args.plugin_zip is not None or args.platforms):
+        print("error: --uninstall cannot be combined with --gemini, --zip, --plugin-zip, or --platforms", file=sys.stderr)
         return 2
 
     if (
@@ -702,6 +761,7 @@ def main(argv: list[str] | None = None) -> int:
             cwd = Path.cwd()
             uninstall_from(cwd / ".agents" / "skills")
             uninstall_from(cwd / ".claude" / "skills")
+            uninstall_from(cwd / ".grok" / "skills")
         for target in args.target or []:
             uninstall_from(Path(target).expanduser())
         return 0
@@ -716,7 +776,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"error: {exc}", file=sys.stderr)
         return 2
 
-    do_install = explicit or (args.zip is None and not args.gemini and args.plugin_zip is None)
+    do_install = explicit or (args.zip is None and not args.gemini and not args.platforms and args.plugin_zip is None)
 
     if do_install:
         print(f"Installing {SKILL_NAME} from {SOURCE}")
@@ -730,6 +790,7 @@ def main(argv: list[str] | None = None) -> int:
             cwd = Path.cwd()
             install_to(cwd / ".agents" / "skills", backup=args.backup)
             install_to(cwd / ".claude" / "skills", backup=args.backup)
+            install_to(cwd / ".grok" / "skills", backup=args.backup)
         for target in args.target or []:
             install_to(Path(target).expanduser(), backup=args.backup)
 
@@ -752,30 +813,42 @@ def main(argv: list[str] | None = None) -> int:
         print("Packaging authored Claude plugin")
         build_plugin_zip(Path(args.plugin_zip).expanduser())
 
-    if do_install or args.gemini or args.zip is not None or args.plugin_zip is not None:
+    if args.gemini or args.platforms:
+        print("Syncing platform bundles")
+        try:
+            web_text = None
+            if args.gemini:
+                web_text = (ROOT / "dist" / "gemini" / "humanise" / "SKILL.md").read_text(encoding="utf-8")
+            build_platform_bundles(ROOT, web_skill_md=web_text)
+        except (OSError, ValueError) as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 2
+
+    if do_install or args.gemini or args.zip is not None or args.plugin_zip is not None or args.platforms:
         print()
         print("Next steps:")
         if do_install:
             print("  - Restart or reload your agent if Humanise does not appear.")
             print("  - Claude Code / Antigravity / Hermes / Grok Build: /humanise")
             print("    Codex: $humanise or /skills   ChatGPT: @humanise")
-            print("    OpenCode, Cursor, Gemini CLI, and Copilot: ask for the Humanise skill.")
-        if args.gemini:
-            print("  - Gemini Apps: Customize > Skills > Create > Upload, then choose the single file")
-            print("    dist/gemini/humanise/SKILL.md. In any chat, type / (or @) and pick humanise,")
-            print("    or say 'Use the Humanise skill to ...'.")
+            print("    OpenCode, Cursor, and Antigravity: ask for the Humanise skill.")
+        if args.gemini or args.platforms:
+            print("  - Per-app bundles are in platforms/<app>/. Open platforms/README.md to pick the app.")
+            print("    Gemini web app: upload platforms/gemini-web-app/SKILL.md under Customise > Skills")
+            print("    (Create > Upload, or humanise > More > Replace skill).")
+            print("    Grok web app: upload platforms/grok-web-app/SKILL.md or paste its instructions.")
             print("  - Any chat without skill support: paste dist/humanise-prompt.md into custom instructions,")
             print("    or attach it and ask the model to follow it.")
-        if args.zip is not None or args.plugin_zip is not None:
+        if args.zip is not None or args.plugin_zip is not None or args.platforms:
             print("  - claude.ai / Claude Desktop / Claude Duet: Plugins (or Customize > Plugins) > Add >")
             print("    Add marketplace, enter withkeshav/humanise, install Humanise, then turn on")
             print("    Sync automatically or use Check for updates. Duet uses the same account install.")
-            print("  - Manual Claude upload: Plugins > Add > Upload plugin with dist/humanise-plugin.zip for")
-            print("    the authored plugin (icon, metadata, README, license, and eleven subagents), or")
+            print("  - Manual Claude upload: Plugins > Add > Upload plugin with")
+            print("    platforms/claude-desktop/humanise-plugin.zip for the authored plugin, or")
             print("    dist/humanise.zip for a skill-only fallback. A skill-only upload is wrapped as a")
             print("    My Uploads plugin and needs manual replacement to update.")
             print("  - ChatGPT (where Skills is enabled): Plugins > Skills > Add > Upload from your computer,")
-            print("    choose dist/humanise.zip or the single file dist/gemini/humanise/SKILL.md.")
+            print("    choose dist/humanise.zip or platforms/gemini-web-app/SKILL.md.")
     return 0
 
 

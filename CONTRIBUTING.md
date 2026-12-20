@@ -28,7 +28,7 @@ Requirements: Python 3.9 or newer for the Python installer, linter, and tests. T
 ```bash
 python -B -m unittest discover -s tests -v
 python -B scripts/install.py --gemini --zip
-python skills/humanise/scripts/lint.py README.md CHANGELOG.md CONTRIBUTING.md SECURITY.md
+python skills/humanise/scripts/lint.py README.md INSTALL.md CHANGELOG.md CONTRIBUTING.md SECURITY.md platforms/README.md platforms/*/README.md
 ```
 
 Generated files must not be edited by hand:
@@ -36,9 +36,11 @@ Generated files must not be edited by hand:
 - `agents/humanise-*.md` (Claude Code plugin specialist agents)
 - `skills/humanise/agents/humanise_*.toml` (Codex specialist agents)
 - `dist/gemini/humanise/SKILL.md`, `dist/gemini/humanise.zip`, `dist/humanise-prompt.md`
-- `dist/humanise.zip`
+- `dist/humanise.zip`, `dist/humanise-plugin.zip`
+- Skill copies under `platforms/<app>/<native-dir>/humanise/`
+- `platforms/gemini-web-app/SKILL.md`, `platforms/grok-web-app/SKILL.md`, `platforms/claude-desktop/humanise-plugin.zip`
 
-Edit the source in `skills/humanise/`, `scripts/install.py`, `install.sh`, `install.ps1`, or `LICENSE`, then rebuild.
+The `platforms/README.md` and `platforms/<app>/README.md` instructions are hand-written and should be updated with the relevant app, paths, and official docs link when packaging changes. Edit the source in `skills/humanise/`, `scripts/install.py`, `install.sh`, `install.ps1`, or `LICENSE`, then rebuild.
 
 ## Pull requests
 

@@ -4,6 +4,25 @@ All notable changes to Humanise are recorded here. The format follows [Keep a Ch
 
 ## [Unreleased]
 
+## [0.1.3] - 2026-12-20
+
+### Added
+
+- `platforms/` folders with the exact copyable skill folder or upload file and short install and update READMEs for Claude Desktop, claude.ai, and Cowork; Claude Duet; Claude Code; Codex; Cursor and Grok Build Agents Window; Grok CLI; OpenCode; Hermes Agent; Gemini web app; Grok web app; and Antigravity.
+- `scripts/install.py --platforms` to sync generated platform skill copies, single-file web upload files, and the manual Claude plugin ZIP. `--gemini --zip` now syncs them too.
+- CI tests on Windows, macOS, and Linux for the test suite and generated-file checks.
+
+### Changed
+
+- Reorganized README and INSTALL around an app picker, Windows, macOS, and Linux commands, and per-app official paths verified on 2026-12-20. Added `gh skill install` and `npx skills add` routes.
+- `install.py --project`, `install.sh --project`, and `install.ps1 -Project` also write `.grok/skills/humanise` for the Grok CLI alongside `.agents/skills` and `.claude/skills`. Installer messages point to the platform folders.
+- Corrected Antigravity paths after a critical audit: `.agents/skills` is the default project folder and `.agent/skills` remains legacy. Fixed stale installer help text, added repository-root notes and Windows copy commands to the platform READMEs, and clarified Grok web update wording.
+- Added tests for platform bundles, platform READMEs, removed unsupported platform folders, and project installs covering Grok CLI.
+
+### Removed
+
+- Removed the Gemini CLI and GitHub Copilot platform folders, docs, and installer target detection to keep the supported app set focused. Antigravity remains supported.
+
 ## [0.1.2] - 2026-12-20
 
 ### Added
@@ -54,7 +73,8 @@ All notable changes to Humanise are recorded here. The format follows [Keep a Ch
 - Python installer with automatic user-wide folder detection and `--all`, `--project`, `--target`, `--gemini`/`--web`, and `--zip`.
 - Unit tests, GitHub Actions CI, MIT licence, README, contributing guide, security policy, citation file, issue and pull request templates, and GitHub wiki.
 
-[Unreleased]: https://github.com/withkeshav/humanise/compare/v0.1.2...HEAD
+[Unreleased]: https://github.com/withkeshav/humanise/compare/v0.1.3...HEAD
+[0.1.3]: https://github.com/withkeshav/humanise/releases/tag/v0.1.3
 [0.1.2]: https://github.com/withkeshav/humanise/releases/tag/v0.1.2
 [0.1.1]: https://github.com/withkeshav/humanise/releases/tag/v0.1.1
 [0.1.0]: https://github.com/withkeshav/humanise/releases/tag/v0.1.0

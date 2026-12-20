@@ -6,7 +6,7 @@
 #
 # Options (when run as a file or with `sh -s --`):
 #   --all            install into every known user-wide agent folder
-#   --project        install into .agents/skills and .claude/skills in the current folder
+#   --project        install into .agents/skills, .claude/skills, and .grok/skills in the current folder
 #   --source DIR     install from a local skill folder or repository checkout
 #   --ref REF        branch or tag to download (default: main)
 #   --sha256 HASH    verify the downloaded archive against this SHA-256 digest
@@ -45,7 +45,7 @@ Usage:
 
 Options:
   --all            Install into every known user-wide agent folder.
-  --project        Install into .agents/skills and .claude/skills in the current folder.
+  --project        Install into .agents/skills, .claude/skills, and .grok/skills in the current folder.
   --source DIR     Use a local skill folder or repository checkout instead of downloading.
   --ref REF        Branch or tag to download (default: main).
   --sha256 HASH    Verify the downloaded archive against this SHA-256 digest.
@@ -202,15 +202,14 @@ HERMES_SKILLS="${HERMES_HOME:-$HOME_DIR/.hermes}/skills"
 if [ "$PROJECT" -eq 1 ]; then
   add_root "$PWD/.agents/skills"
   add_root "$PWD/.claude/skills"
+  add_root "$PWD/.grok/skills"
 elif [ "$ALL" -eq 1 ]; then
   add_root "$HOME_DIR/.agents/skills"
   add_root "$HOME_DIR/.claude/skills"
   add_root "$HERMES_SKILLS"
   add_root "$XDG_CONFIG/opencode/skills"
   add_root "$HOME_DIR/.gemini/config/skills"
-  add_root "$HOME_DIR/.gemini/skills"
   add_root "$HOME_DIR/.cursor/skills"
-  add_root "$HOME_DIR/.copilot/skills"
   add_root "$HOME_DIR/.grok/skills"
 else
   add_root "$HOME_DIR/.agents/skills"
@@ -223,14 +222,8 @@ else
   if [ -d "$HOME_DIR/.gemini/config" ] || has_cmd antigravity || has_cmd agy; then
     add_root "$HOME_DIR/.gemini/config/skills"
   fi
-  if [ -d "$HOME_DIR/.gemini" ] || has_cmd gemini || has_cmd antigravity || has_cmd agy; then
-    add_root "$HOME_DIR/.gemini/skills"
-  fi
   if [ -d "$HOME_DIR/.cursor" ] || has_cmd cursor || has_cmd agent; then
     add_root "$HOME_DIR/.cursor/skills"
-  fi
-  if [ -d "$HOME_DIR/.copilot" ] || has_cmd copilot; then
-    add_root "$HOME_DIR/.copilot/skills"
   fi
   if [ -d "$HOME_DIR/.grok" ] || has_cmd grok; then
     add_root "$HOME_DIR/.grok/skills"
@@ -293,5 +286,7 @@ echo "Done. Restart your AI tool if Humanise does not appear."
 echo "Claude Code, Antigravity, Hermes, Grok Build: /humanise"
 echo 'Codex: $humanise or /skills'
 echo "ChatGPT desktop: @humanise"
-echo "OpenCode, Cursor, Gemini CLI, Copilot: ask for the Humanise skill."
-echo "Gemini Apps, Grok web, Claude web, ChatGPT web: upload dist/gemini/humanise/SKILL.md or paste dist/humanise-prompt.md."
+echo "OpenCode, Cursor, Antigravity: ask for the Humanise skill."
+echo "Gemini web app: upload platforms/gemini-web-app/SKILL.md. Grok web app: upload platforms/grok-web-app/SKILL.md."
+echo "Claude Desktop, claude.ai, Duet: add the withkeshav/humanise marketplace, or upload platforms/claude-desktop/humanise-plugin.zip."
+echo "ChatGPT web and chats without skills: upload dist/humanise.zip or paste dist/humanise-prompt.md."

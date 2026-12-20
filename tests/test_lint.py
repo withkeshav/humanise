@@ -366,19 +366,20 @@ class SkillPackage(unittest.TestCase):
         self.assertIn("not audio", text.lower())
         self.assertNotIn("\u2014", text)
 
-    def test_launch_version_is_0_1_2(self):
+    def test_launch_version_is_0_1_3(self):
         frontmatter = self.skill_text.split("---", 2)[1]
-        self.assertIn('version: "0.1.2"', frontmatter)
+        self.assertIn('version: "0.1.3"', frontmatter)
         plugin = json.loads((ROOT / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
-        self.assertEqual(plugin["version"], "0.1.2")
+        self.assertEqual(plugin["version"], "0.1.3")
         citation = (ROOT / "CITATION.cff").read_text(encoding="utf-8")
-        self.assertRegex(citation, r"(?m)^version: 0\.1\.2$")
+        self.assertRegex(citation, r"(?m)^version: 0\.1\.3$")
         changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+        self.assertIn("## [0.1.3] - 2026-12-20", changelog)
         self.assertIn("## [0.1.2] - 2026-12-20", changelog)
         self.assertIn("## [0.1.1] - 2026-12-20", changelog)
         self.assertIn("## [0.1.0] - 2026-12-20", changelog)
-        self.assertIn("[Unreleased]: https://github.com/withkeshav/humanise/compare/v0.1.2...HEAD", changelog)
-        self.assertIn("[0.1.2]: https://github.com/withkeshav/humanise/releases/tag/v0.1.2", changelog)
+        self.assertIn("[Unreleased]: https://github.com/withkeshav/humanise/compare/v0.1.3...HEAD", changelog)
+        self.assertIn("[0.1.3]: https://github.com/withkeshav/humanise/releases/tag/v0.1.3", changelog)
         self.assertNotIn("## [1.0.0]", changelog)
 
     def test_repo_license_and_claude_plugin_manifests(self):
@@ -434,10 +435,24 @@ class SkillPackage(unittest.TestCase):
         self.assertIn("Add marketplace", readme)
         self.assertIn("Sync automatically", readme)
         self.assertIn("dist/humanise-plugin.zip", readme)
+        self.assertIn("platforms/README.md", readme)
+        self.assertIn("platforms/gemini-web-app/SKILL.md", readme)
+        self.assertIn("platforms/grok-web-app/SKILL.md", readme)
+        self.assertIn("platforms/claude-desktop/humanise-plugin.zip", readme)
+        self.assertIn("gh skill install withkeshav/humanise", readme)
         self.assertIn("Add marketplace", install)
         self.assertIn("Sync automatically", install)
         self.assertIn("dist/humanise-plugin.zip", install)
+        self.assertIn("platforms/README.md", install)
+        self.assertIn("platforms/gemini-web-app/SKILL.md", install)
+        self.assertIn("platforms/grok-web-app/SKILL.md", install)
+        self.assertIn("platforms/claude-desktop/humanise-plugin.zip", install)
         self.assertIn("/plugin install humanise --marketplace withkeshav/humanise", install)
+        for text in (readme, install):
+            self.assertNotIn("platforms/gemini-cli", text)
+            self.assertNotIn("platforms/github-copilot", text)
+            self.assertNotIn("Gemini CLI", text)
+            self.assertNotIn("GitHub Copilot", text)
         self.assertNotIn("You cannot install from a repo URL alone there", readme)
         self.assertNotIn("You cannot install from a repo URL alone there", install)
         self.assertIn("https://www.withkeshav.com", readme)
@@ -562,6 +577,91 @@ class Installer(unittest.TestCase):
             self.assertTrue(all(info.date_time == (2026, 1, 1, 0, 0, 0) for info in infos), "fixed ZIP timestamps")
             self.assertTrue(all(info.compress_type == zipfile.ZIP_STORED for info in infos), "stored ZIP for byte-identical rebuilds")
 
+    def test_platform_bundles_are_current_and_documented(self):
+        platform_ids = [app_id for app_id, _ in installer.PLATFORM_LOCAL_DIRS] + list(installer.PLATFORM_WEB_APPS)
+        index = (ROOT / "platforms" / "README.md").read_text(encoding="utf-8")
+        for app_id in platform_ids + ["claude-desktop", "claude-duet"]:
+            self.assertIn(app_id, index, f"missing {app_id} in platforms/README.md")
+            readme = ROOT / "platforms" / app_id / "README.md"
+            self.assertTrue(readme.is_file(), f"missing platform README for {app_id}")
+            self.assertNotIn("\u2014", readme.read_text(encoding="utf-8"), f"em dash in {readme}")
+
+        web_raw = (ROOT / "dist" / "gemini" / "humanise" / "SKILL.md").read_bytes()
+        for app_id in installer.PLATFORM_WEB_APPS:
+            self.assertEqual((ROOT / "platforms" / app_id / "SKILL.md").read_bytes(), web_raw)
+
+        for app_id, skill_rel in installer.PLATFORM_LOCAL_DIRS:
+            committed = ROOT / "platforms" / app_id / Path(skill_rel) / "humanise"
+            self.assertTrue((committed / "SKILL.md").is_file(), f"missing platform bundle: {app_id}")
+            source_files = {
+                p.relative_to(SKILL_DIR).as_posix(): p.read_bytes()
+                for p in SKILL_DIR.rglob("*")
+                if p.is_file() and "__pycache__" not in p.parts and p.suffix != ".pyc"
+            }
+            committed_files = {
+                p.relative_to(committed).as_posix(): p.read_bytes()
+                for p in committed.rglob("*") if p.is_file()
+            }
+            self.assertEqual(committed_files, source_files, f"platform bundle is stale: {app_id}")
+            self.assertFalse(any("__pycache__" in n or n.endswith(".pyc") for n in committed_files), app_id)
+
+        plugin_zip = (ROOT / "dist" / "humanise-plugin.zip").read_bytes()
+        self.assertEqual((ROOT / "platforms" / "claude-desktop" / "humanise-plugin.zip").read_bytes(), plugin_zip)
+
+        for removed in ("gemini-cli", "github-copilot"):
+            self.assertFalse((ROOT / "platforms" / removed).exists(), f"removed platform folder still exists: {removed}")
+            self.assertNotIn(f"platforms/{removed}", index)
+
+        antigravity = ROOT / "platforms" / "antigravity"
+        self.assertTrue((antigravity / ".agents" / "skills" / "humanise" / "SKILL.md").is_file())
+        self.assertFalse((antigravity / ".agent").exists(), "Antigravity defaults to .agents/skills; .agent is legacy")
+        antigravity_readme = (antigravity / "README.md").read_text(encoding="utf-8")
+        self.assertIn(".agents/skills", antigravity_readme)
+        self.assertIn("legacy `.agent/skills`", antigravity_readme)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            outputs = installer.build_platform_bundles(
+                tmp_path,
+                web_skill_md=web_raw.decode("utf-8"),
+                plugin_zip_source=ROOT / "dist" / "humanise-plugin.zip",
+            )
+            expected_count = len(installer.PLATFORM_LOCAL_DIRS) + len(installer.PLATFORM_WEB_APPS) + 1
+            self.assertEqual(len(outputs), expected_count)
+            for app_id, skill_rel in installer.PLATFORM_LOCAL_DIRS:
+                built = tmp_path / "platforms" / app_id / Path(skill_rel) / "humanise" / "SKILL.md"
+                self.assertEqual(built.read_bytes(), (SKILL_DIR / "SKILL.md").read_bytes())
+            for app_id in installer.PLATFORM_WEB_APPS:
+                self.assertEqual((tmp_path / "platforms" / app_id / "SKILL.md").read_bytes(), web_raw)
+            self.assertEqual(
+                (tmp_path / "platforms" / "claude-desktop" / "humanise-plugin.zip").read_bytes(),
+                plugin_zip,
+            )
+
+        gemini_readme = (ROOT / "platforms" / "gemini-web-app" / "README.md").read_text(encoding="utf-8")
+        self.assertIn("Customise > Skills", gemini_readme)
+        self.assertIn("Replace skill", gemini_readme)
+        self.assertIn("does not import a GitHub URL", gemini_readme)
+        claude_readme = (ROOT / "platforms" / "claude-desktop" / "README.md").read_text(encoding="utf-8")
+        self.assertIn("Add marketplace", claude_readme)
+        self.assertIn("humanise-plugin.zip", claude_readme)
+
+    def test_project_install_includes_grok_cli_root(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            env = {**os.environ, "HOME": tmp, "USERPROFILE": tmp}
+            proc = subprocess.run(
+                [sys.executable, str(INSTALL_PATH), "--project"],
+                cwd=tmp,
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                check=False,
+                env=env,
+            )
+            self.assertEqual(proc.returncode, 0, proc.stderr + proc.stdout)
+            for rel in (".agents/skills/humanise", ".claude/skills/humanise", ".grok/skills/humanise"):
+                self.assertTrue((Path(tmp) / rel / "SKILL.md").is_file(), rel)
+
     def test_dist_packages_are_current(self):
         with tempfile.TemporaryDirectory() as tmp:
             tmp_path = Path(tmp)
@@ -584,9 +684,7 @@ class Installer(unittest.TestCase):
         native = [
             home / ".config" / "opencode" / "skills",
             home / ".gemini" / "config" / "skills",
-            home / ".gemini" / "skills",
             home / ".cursor" / "skills",
-            home / ".copilot" / "skills",
             home / ".grok" / "skills",
         ]
         self.assertEqual(installer.user_skill_roots(home, all_platforms=True, which=never, env={}), base + native)
@@ -630,6 +728,8 @@ class Installer(unittest.TestCase):
             proc = subprocess.run([sys.executable, str(INSTALL_PATH), "--uninstall", "--gemini"], capture_output=True, text=True, encoding="utf-8", check=False)
             self.assertEqual(proc.returncode, 2)
             proc = subprocess.run([sys.executable, str(INSTALL_PATH), "--uninstall", "--plugin-zip"], capture_output=True, text=True, encoding="utf-8", check=False)
+            self.assertEqual(proc.returncode, 2)
+            proc = subprocess.run([sys.executable, str(INSTALL_PATH), "--uninstall", "--platforms"], capture_output=True, text=True, encoding="utf-8", check=False)
             self.assertEqual(proc.returncode, 2)
 
     def test_specialist_manifests_are_current(self):
@@ -690,7 +790,7 @@ class Installer(unittest.TestCase):
             self.assertEqual(name, folder.name, "folder name must match the skill name")
             self.assertRegex(name, r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
             desc = re.search(r"^description:\s*(.+)$", front, re.M).group(1)
-            self.assertLessEqual(len(desc), 1024)
+            self.assertLessEqual(len(desc), 500)
 
             # No external files, scripts, or web addresses: everything is inlined.
             for needle in ("scripts/lint.py", "scripts/", "references/", "assets/", "http://", "https://", "www."):
@@ -743,6 +843,8 @@ class Installer(unittest.TestCase):
             ".github/PULL_REQUEST_TEMPLATE.md", ".claude-plugin/plugin.json", ".claude-plugin/marketplace.json",
         ]
         files += [p.relative_to(ROOT).as_posix() for p in sorted((ROOT / ".github" / "ISSUE_TEMPLATE").glob("*.yml"))]
+        files += ["platforms/README.md"]
+        files += [p.relative_to(ROOT).as_posix() for p in sorted((ROOT / "platforms").glob("*/README.md"))]
         for rel in files:
             text = (ROOT / rel).read_text(encoding="utf-8")
             self.assertNotIn("\u2014", text, f"em dash in public file: {rel}")
@@ -752,13 +854,48 @@ class Installer(unittest.TestCase):
 
     def test_local_only_files_are_ignored(self):
         lines = [line.strip() for line in (ROOT / ".gitignore").read_text(encoding="utf-8").splitlines()]
-        for entry in ("AGENTS.md", ".progress/", ".agents/", ".opencode/", "VOICE.md"):
+        for entry in (
+            "AGENTS.md", ".progress/", "/.agents/", "/.opencode/", "/.claude/skills/",
+            "/.cursor/", "/.grok/", "/.hermes/", "VOICE.md",
+        ):
             self.assertIn(entry, lines, f"{entry} must be ignored")
+        platform_samples = [
+            "platforms/codex/.agents/skills/humanise/SKILL.md",
+            "platforms/cursor/.cursor/skills/humanise/SKILL.md",
+            "platforms/grok-cli/.grok/skills/humanise/SKILL.md",
+            "platforms/opencode/.opencode/skills/humanise/SKILL.md",
+            "platforms/hermes/.hermes/skills/humanise/SKILL.md",
+            "platforms/antigravity/.agents/skills/humanise/SKILL.md",
+        ]
+        if (ROOT / ".git").exists():
+            for rel in platform_samples:
+                proc = subprocess.run(
+                    ["git", "check-ignore", "-q", rel],
+                    cwd=str(ROOT),
+                    capture_output=True,
+                    text=True,
+                    check=False,
+                )
+                self.assertNotEqual(proc.returncode, 0, f"generated platform file must not be ignored: {rel}")
         self.assertTrue((ROOT / "CHANGELOG.md").is_file())
         changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+        self.assertIn("## [0.1.3] - 2026-12-20", changelog)
         self.assertIn("## [0.1.2] - 2026-12-20", changelog)
         self.assertIn("## [0.1.1] - 2026-12-20", changelog)
         self.assertIn("## [Unreleased]", changelog)
+
+    def test_shell_and_powershell_installers_cover_grok_project_and_platform_hints(self):
+        sh = (ROOT / "install.sh").read_text(encoding="utf-8")
+        ps = (ROOT / "install.ps1").read_text(encoding="utf-8")
+        self.assertIn('.grok/skills', sh)
+        self.assertIn('platforms/gemini-web-app/SKILL.md', sh)
+        self.assertIn('platforms/grok-web-app/SKILL.md', sh)
+        self.assertIn('.grok', ps)
+        self.assertIn('platforms\\gemini-web-app\\SKILL.md', ps)
+        self.assertIn('platforms\\grok-web-app\\SKILL.md', ps)
+        for text in (sh, ps):
+            self.assertNotIn("copilot", text.lower())
+            self.assertNotIn("gemini cli", text.lower())
 
 
 if __name__ == "__main__":

@@ -12,7 +12,7 @@ plus native folders for tools already present on this machine. No admin rights a
 
 Options when run as a file:
   .\install.ps1 -All          Install into every known user-wide agent folder.
-  .\install.ps1 -Project      Install into .agents\skills and .claude\skills in the current folder.
+  .\install.ps1 -Project      Install into .agents\skills, .claude\skills, and .grok\skills in the current folder.
   .\install.ps1 -Source DIR   Use a local skill folder or repository checkout.
   .\install.ps1 -Ref REF      Branch or tag to download (default: main).
   .\install.ps1 -Sha256 HASH  Verify the downloaded archive against this SHA-256 digest.
@@ -109,15 +109,14 @@ try {
   if ($Project) {
     Add-Target (Join-Path (Join-Path (Get-Location).Path ".agents") "skills")
     Add-Target (Join-Path (Join-Path (Get-Location).Path ".claude") "skills")
+    Add-Target (Join-Path (Join-Path (Get-Location).Path ".grok") "skills")
   } elseif ($All) {
     Add-Target (Join-Path (Join-Path $HomeDir ".agents") "skills")
     Add-Target (Join-Path (Join-Path $HomeDir ".claude") "skills")
     Add-Target $HermesSkills
     Add-Target $OpenCodeSkills
     Add-Target (Join-Path (Join-Path (Join-Path $HomeDir ".gemini") "config") "skills")
-    Add-Target (Join-Path (Join-Path $HomeDir ".gemini") "skills")
     Add-Target (Join-Path (Join-Path $HomeDir ".cursor") "skills")
-    Add-Target (Join-Path (Join-Path $HomeDir ".copilot") "skills")
     Add-Target (Join-Path (Join-Path $HomeDir ".grok") "skills")
   } else {
     Add-Target (Join-Path (Join-Path $HomeDir ".agents") "skills")
@@ -130,14 +129,8 @@ try {
     if ((Test-Path -LiteralPath (Join-Path (Join-Path $HomeDir ".gemini") "config")) -or (Has-Command "antigravity") -or (Has-Command "agy")) {
       Add-Target (Join-Path (Join-Path (Join-Path $HomeDir ".gemini") "config") "skills")
     }
-    if ((Test-Path -LiteralPath (Join-Path $HomeDir ".gemini")) -or (Has-Command "gemini") -or (Has-Command "antigravity") -or (Has-Command "agy")) {
-      Add-Target (Join-Path (Join-Path $HomeDir ".gemini") "skills")
-    }
     if ((Test-Path -LiteralPath (Join-Path $HomeDir ".cursor")) -or (Has-Command "cursor") -or (Has-Command "agent")) {
       Add-Target (Join-Path (Join-Path $HomeDir ".cursor") "skills")
-    }
-    if ((Test-Path -LiteralPath (Join-Path $HomeDir ".copilot")) -or (Has-Command "copilot")) {
-      Add-Target (Join-Path (Join-Path $HomeDir ".copilot") "skills")
     }
     if ((Test-Path -LiteralPath (Join-Path $HomeDir ".grok")) -or (Has-Command "grok")) {
       Add-Target (Join-Path (Join-Path $HomeDir ".grok") "skills")
@@ -193,8 +186,10 @@ try {
     Write-Host "Claude Code, Antigravity, Hermes, Grok Build: /humanise"
     Write-Host 'Codex: $humanise or /skills'
     Write-Host "ChatGPT desktop: @humanise"
-    Write-Host "OpenCode, Cursor, Gemini CLI, Copilot: ask for the Humanise skill."
-    Write-Host "Gemini Apps, Grok web, Claude web, ChatGPT web: upload dist\gemini\humanise\SKILL.md or paste dist\humanise-prompt.md."
+    Write-Host "OpenCode, Cursor, Antigravity: ask for the Humanise skill."
+    Write-Host "Gemini web app: upload platforms\gemini-web-app\SKILL.md. Grok web app: upload platforms\grok-web-app\SKILL.md."
+    Write-Host "Claude Desktop, claude.ai, Duet: add the withkeshav/humanise marketplace, or upload platforms\claude-desktop\humanise-plugin.zip."
+    Write-Host "ChatGPT web and chats without skills: upload dist\humanise.zip or paste dist\humanise-prompt.md."
   }
 } finally {
   if (Test-Path -LiteralPath $TmpDir) {
