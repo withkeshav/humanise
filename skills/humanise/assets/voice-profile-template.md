@@ -1,6 +1,6 @@
 # Voice profile
 
-Fill this in once from two or three paragraphs of your own writing, ideally on a similar topic and in the same genre as what you are drafting. It captures your writing and language voice, not audio or speech. The skill can fill it in for you if you paste a sample. Keep the finished profile next to your drafts or paste it into the chat when you ask for an edit. Use it for style only, never as a source of facts.
+Fill this in once from two or three paragraphs of your own writing, ideally on a similar topic and in the same genre as what you are drafting. It captures your writing and language voice, not audio or speech. It may contain personal samples or details; keep it out of version control unless you mean to share it. The skill can fill it in for you if you paste a sample. Keep the finished profile next to your drafts or paste it into the chat when you ask for an edit. Use it for style only, never as a source of facts.
 
 ## Sample
 

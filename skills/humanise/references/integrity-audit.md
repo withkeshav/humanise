@@ -80,6 +80,9 @@ Either quote the copied part properly (double quotation marks, citation, page) o
 Run every applicable check on every passage:
 
 - **Bidirectional match:** every in-text citation has a reference entry; every reference entry is cited at least once in the text.
+- **Citation function:** check that each cited source supports, contrasts with, or only mentions the claim. A citation that does not support the sentence needs a flag or a better source.
+- **Claim strength:** keep hedging and certainty exactly. Do not upgrade or downgrade verbs such as suggests, indicates, shows, or demonstrates for style.
+- **Statistics:** keep sample sizes, p values, confidence intervals, effect sizes, units, and rounding exactly as supplied; flag unclear figures instead of rescaling or re-rounding.
 - **Existence:** every reference really exists. Confirm it from the user's inputs or a source you actually opened. Otherwise mark `[UNVERIFIED: check DOI or URL]`. Never fabricate authors, years, titles, journals, volume or issue numbers, pages, or DOIs.
 - **Style consistency:** follow the requested style (default APA 7th). Apply it consistently in text and in the reference list.
 - **DOIs:** include DOIs where the source provides them.
@@ -120,10 +123,10 @@ One row per sentence or idea that needs attention. For a long document, group se
 
 ### Source manifest
 
-| Reference (full, in the citation style) | Use: quoted / paraphrased / summarised / synthesis | Where used | Verified? |
-|---|---|---|---|
-| Author, A. (Year). *Title*. Journal, Vol(Issue), pages. https://doi.org/... | Paraphrased | Section 2, para. 3 | Yes, from supplied PDF |
-| Author, B. (Year). *Title*. Publisher. | Summarised | Section 3, para. 1 | `[UNVERIFIED: check DOI or URL]` |
+| Reference (full, in the citation style) | Use: quoted / paraphrased / summarised / synthesis | Relation: supports / contrasts / mentions only | Where used | Verified? |
+|---|---|---|---|---|
+| Author, A. (Year). *Title*. Journal, Vol(Issue), pages. https://doi.org/... | Paraphrased | Supports | Section 2, para. 3 | Yes, from supplied PDF |
+| Author, B. (Year). *Title*. Publisher. | Summarised | Mentions only | Section 3, para. 1 | `[UNVERIFIED: check DOI or URL]` |
 
 ### Questions for the user
 

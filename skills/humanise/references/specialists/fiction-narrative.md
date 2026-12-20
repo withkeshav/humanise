@@ -40,6 +40,8 @@ Keep plot facts, continuity, point of view, tense, character names, world rules,
 
 ## Integrity checks
 
+Before editing, extract a continuity list from the inputs: plot facts, timeline, POV, tense, character and place names, and world rules. Check the revision against that list; any needed change goes to Questions, not a silent edit. This is the fiction consistency lock.
+
 In fiction, invented people, places, and events are craft; real-world facts, quotes, and citations still need sources (`references/integrity-audit.md`).
 
 - **Memoir, personal essays, narrative nonfiction:** every real person, event, date, quote, and study needs the writer's input or a verified source; unsourced facts are category H. Flag gaps; never fill them.

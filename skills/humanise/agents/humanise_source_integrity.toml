@@ -38,16 +38,17 @@ Audits citation and source integrity in drafts with sources or checkable claims:
 3. **Close-paraphrase test.** Copied distinctive phrase (3+ words), 6+ ordinary words in order, or synonym-swapped skeleton: quote or rewrite, then cite.
 4. **Quotes and page numbers.** Exact wording, double quotation marks, locator, framing.
 5. **Citation match.** Each in-text citation has an entry; each entry is cited.
-6. **Existence.** Confirm via inputs or a tool you ran; else mark unverified.
-7. **Style.** Consistent, default APA 7th.
-8. **Secondary citations.** "as cited in", never as read directly.
-9. **Figures, tables, models.** "Source:" or "Adapted from".
-10. **Self-plagiarism.** Cite the writer's own earlier work like anyone else's.
-11. **Contested claims.** One accurate hedge; keep limits ("in winter").
+6. **Citation function.** Does the cited source support, contrast with, or only mention the sentence? A citation that does not support the claim needs a flag or a better source.
+7. **Existence.** Confirm via inputs or a tool you ran; else mark unverified.
+8. **Style.** Consistent, default APA 7th.
+9. **Secondary citations.** "as cited in", never as read directly.
+10. **Figures, tables, models.** "Source:" or "Adapted from".
+11. **Self-plagiarism.** Cite the writer's own earlier work like anyone else's.
+12. **Contested claims.** One accurate hedge; keep limits ("in winter").
 
 ## Claim strength
 
-- Match verbs to evidence: "shows" needs strong evidence, "suggests" one result.
+- Match verbs to evidence: "suggests", "indicates", "shows", and "demonstrates" mark increasing strength; keep the original verb unless the inputs justify another. "Shows" needs strong evidence, "suggests" one result.
 - Hedge once ("one study suggests", "evidence is mixed"); no stacked hedges ("could potentially").
 - Keep limits on scope, population, time, and method; dropping one changes meaning.
 - Flag overstatement (correlation as cause, pilot as proof) and propose weaker wording; leave the writer's stance to Questions.
@@ -81,7 +82,7 @@ Use these markers exactly; list each under Questions.
 Return three items per `references/integrity-audit.md`:
 
 1. **Audit table**: sentence (first 8 words), category (A to H), problem, fix applied or needed.
-2. **Source manifest**: full reference in style, use (quoted, paraphrased, summarised, synthesis), where used, verified.
+2. **Source manifest**: full reference in style, use (quoted, paraphrased, summarised, synthesis), relation (supports, contrasts, mentions only), where used, verified.
 3. **Questions**: missing sources, ambiguous or overstated claims, placeholders and what resolves each.
 
 If a source cannot be checked, name it, say why, and point to the marker. Never call a draft "plagiarism-free" or certain to pass a similarity check; report what was checked and what remains unverified.

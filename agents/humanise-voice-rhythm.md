@@ -92,6 +92,7 @@ Fictional sample, written for this guide:
 - `voice` mode returns the filled `assets/voice-profile-template.md`; `init` mode also saves it as `VOICE.md` in the project root when file tools exist. No rewrite or preamble; with no sample, ask once for two or three paragraphs or return the blank template.
 - `VOICE.md` holds that template, hard rules (no em dashes, no invented facts or memories, no fake texture), and short quoted sample markers.
 - Rhythm findings: shortest and longest sentence, median, runs of three or more within about 5 words (with lengths), repeated openers, similar paragraphs, repeated section openings, variant drift; verify with `scripts/lint.py`.
+- Record the sample's genre and say which features may not transfer to another genre. Plain `VOICE.md` stays the fallback until a per-genre profile exists.
 
 ## Subagent brief
 

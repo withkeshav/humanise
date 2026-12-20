@@ -17,7 +17,7 @@ Thanks for helping improve Humanise. This project stays small on purpose: one sk
 - Never invent facts, quotes, or citations in examples. Use `[CITATION NEEDED: what is missing]` or `[UNVERIFIED: check DOI or URL]` when a source is missing.
 - **No em dashes in any prose you write.** This covers README, CHANGELOG, docs, wiki pages, issues, pull requests, commit messages, comments, tests, and manifests. Use commas, colons, parentheses, or split the sentence. The only exceptions are code literals needed to detect or demonstrate an em dash (the lint script and the pattern 30 example).
 - **No raw AI copy.** Write plain, specific prose that follows Humanise itself: cut stock words, forced triads, staged openers, and hype. Edit anything a tool drafts for you before you submit it.
-- Keep the portable `skills/humanise/SKILL.md` body under 24,000 bytes and 500 lines so it fits Antigravity's preload limit and the Agent Skills guidance.
+- Keep the portable `skills/humanise/SKILL.md` body at or under 23,500 bytes and under 500 lines. That leaves a 500-byte margin below Antigravity's 24,000-byte preload limit and meets the Agent Skills guidance.
 - Keep `name: humanise` equal to the `skills/humanise/` folder name.
 - Do not add web addresses or scripts to the single-file web edition; it is generated automatically.
 

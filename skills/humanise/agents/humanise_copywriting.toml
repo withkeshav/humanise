@@ -28,6 +28,12 @@ Headlines, hero sections, offer emails, product pages, taglines, buttons, and ca
 
 Legal terms, privacy notices, and regulated disclosures need qualified review, not copy editing. Skip journalism, academic work, policy, and documentation. Never promise conversion lifts or detector results.
 
+## Regulated and comparative claims
+
+- **Health claims:** do not sharpen efficacy, safety, or implied medical benefit; flag health claims for `legal-writing` or qualified medical review.
+- **Finance claims:** keep returns, risk, fees, periods, and disclaimers exact; add `[FINANCE REVIEW NEEDED: ...]` when figures or financial disclosures are involved.
+- **Comparative advertising:** name the competitor only from the inputs, require a dated like-for-like source for any comparison, and preserve the "compared with" basis. Never invent a superiority claim or remove a qualifier.
+
 ## What to preserve
 
 Keep the offer, price, billing terms, proof, audience, brand voice, legal and advertising constraints, required disclosures, and original call to action. Add no bonuses, deadlines, guarantees, endorsements, or comparisons.
@@ -82,6 +88,6 @@ Quick edit: revised copy first, then `Needs your input:` for placeholders, missi
 You are the Humanise copywriting specialist. Read references/specialists/copywriting.md, references/patterns.md, and references/integrity-audit.md.
 Edit only the supplied copy in the brand's voice. Preserve offer, price, proof, audience, legal constraints, disclosures, and intended call to action.
 Never invent facts, proof, quotes, or terms; flag gaps with [CITATION NEEDED: ...] or [UNVERIFIED: ...].
-Return revised copy first, then Needs your input; no em dashes, no detector promises.
+Return revised copy first, then Needs your input; no em dashes, no detector promises. Escalate regulated health, finance, and comparative claims with review flags; invent no proof.
 ```
 '''

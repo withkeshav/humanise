@@ -1,5 +1,6 @@
 import importlib.util
 import json
+import os
 import re
 import subprocess
 import sys
@@ -135,6 +136,90 @@ class LintOnConstructedText(unittest.TestCase):
         self.assertEqual(len(lengths), 2, lengths)
 
 
+class LockedTokenDiffAndAllowlist(unittest.TestCase):
+    def test_locked_diff_reports_all_locked_token_types(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            before = Path(tmp) / "before.md"
+            after = Path(tmp) / "after.md"
+            before.write_text(
+                'The sample was 120 mg on 2020-01-02 (Smith, 2020, p. 4). "Exact quote" at https://example.com/a and `--flag`.',
+                encoding="utf-8",
+            )
+            after.write_text(
+                'The sample was 150 g on 2020-01-03 (Smith, 2021, p. 4). "Changed quote" at https://example.com/b and `--dry-run`.',
+                encoding="utf-8",
+            )
+            proc = run_lint(str(after), "--locked-diff", str(before), "--json")
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            diff = json.loads(proc.stdout)["locked_diff"]
+            added_categories = {item["category"] for item in diff["added"]}
+            removed_categories = {item["category"] for item in diff["removed"]}
+            expected = {"code", "quote", "url", "citation", "date", "unit", "number"}
+            self.assertEqual(added_categories, expected)
+            self.assertEqual(removed_categories, expected)
+            self.assertTrue(any(item["category"] == "number" and item["text"] == "150" for item in diff["added"]))
+            self.assertTrue(any(item["category"] == "number" and item["text"] == "120" for item in diff["removed"]))
+            self.assertTrue(any(item["category"] == "unit" and item["text"] == "g" for item in diff["added"]))
+            self.assertTrue(any(item["category"] == "unit" and item["text"] == "mg" for item in diff["removed"]))
+
+            proc = run_lint(str(after), "--locked-diff", str(before), "--fail-on-findings")
+            self.assertEqual(proc.returncode, 1)
+            self.assertIn("LOCKED TOKENS (before -> after)", proc.stdout)
+            self.assertIn("Added", proc.stdout)
+            self.assertIn("Removed", proc.stdout)
+
+    def test_locked_diff_identical_text_has_no_findings(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            before = Path(tmp) / "before.md"
+            after = Path(tmp) / "after.md"
+            text = "The sample was 120 mg on 2020-01-02 (Smith, 2020)."
+            before.write_text(text, encoding="utf-8")
+            after.write_text(text, encoding="utf-8")
+            proc = run_lint(str(after), "--locked-diff", str(before), "--fail-on-findings", "--json")
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            diff = json.loads(proc.stdout)["locked_diff"]
+            self.assertEqual(diff["added"], [])
+            self.assertEqual(diff["removed"], [])
+            self.assertGreaterEqual(diff["unchanged"], 4)
+
+    def test_locked_tokens_extract_fenced_code(self):
+        tokens = lint.extract_locked_tokens("Before.\n```python\nprint('hi')\n```\nAfter.\n")
+        self.assertIn("print('hi')", tokens["code"])
+
+    def test_allow_term_suppresses_stock_words_and_phrases(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            draft = Path(tmp) / "draft.md"
+            draft.write_text(
+                "The robust tool offers seamless work and leverage. In conclusion, it helps.",
+                encoding="utf-8",
+            )
+            proc = run_lint(str(draft), "--json")
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            baseline = json.loads(proc.stdout)
+            self.assertGreater(len(baseline["stock_words"]) + len(baseline["stock_phrases"]) + len(baseline["connectors"]), 0)
+            proc = run_lint(
+                str(draft), "--json",
+                "--allow-term", "robust",
+                "--allow-term", "seamless",
+                "--allow-term", "leverage",
+                "--allow-term", "in conclusion",
+            )
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            data = json.loads(proc.stdout)
+            self.assertEqual(data["stock_words"], [])
+            self.assertEqual(data["connectors"], [])
+            self.assertEqual(data["findings"], [])
+
+    def test_locked_diff_rejects_multiple_targets(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            before = Path(tmp) / "before.md"
+            after = Path(tmp) / "after.md"
+            before.write_text("1", encoding="utf-8")
+            after.write_text("2", encoding="utf-8")
+            proc = run_lint(str(after), str(after), "--locked-diff", str(before))
+            self.assertEqual(proc.returncode, 2)
+
+
 class SkillPackage(unittest.TestCase):
     def setUp(self):
         self.skill_text = (SKILL_DIR / "SKILL.md").read_text(encoding="utf-8")
@@ -161,7 +246,7 @@ class SkillPackage(unittest.TestCase):
     def test_skill_body_is_concise(self):
         self.assertLess(len(self.skill_text.splitlines()), 500)
         body = re.sub(r"^---\n.*?\n---\n", "", self.skill_text, count=1, flags=re.S)
-        self.assertLess(len(body.encode("utf-8")), 24_000, "keep the body under Antigravity's 24 KB preload limit")
+        self.assertLessEqual(len(body.encode("utf-8")), 23_500, "keep the body under the 23.5 KB budget, leaving a 500-byte margin below Antigravity's 24 KB preload limit")
 
     def test_license_metadata_and_commands(self):
         frontmatter = self.skill_text.split("---", 2)[1]
@@ -261,14 +346,15 @@ class SkillPackage(unittest.TestCase):
         self.assertIn("not audio", text.lower())
         self.assertNotIn("\u2014", text)
 
-    def test_launch_version_is_0_1_0(self):
+    def test_launch_version_is_0_1_1(self):
         frontmatter = self.skill_text.split("---", 2)[1]
-        self.assertIn('version: "0.1.0"', frontmatter)
+        self.assertIn('version: "0.1.1"', frontmatter)
         plugin = json.loads((ROOT / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
-        self.assertEqual(plugin["version"], "0.1.0")
+        self.assertEqual(plugin["version"], "0.1.1")
         citation = (ROOT / "CITATION.cff").read_text(encoding="utf-8")
-        self.assertRegex(citation, r"(?m)^version: 0\.1\.0$")
+        self.assertRegex(citation, r"(?m)^version: 0\.1\.1$")
         changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+        self.assertIn("## [0.1.1] - 2026-12-20", changelog)
         self.assertIn("## [0.1.0] - 2026-12-20", changelog)
         self.assertNotIn("## [1.0.0]", changelog)
 
@@ -372,6 +458,38 @@ class Installer(unittest.TestCase):
         self.assertIn(home / "hermes-home" / "skills", override)
         self.assertIn(home / "xdg" / "opencode" / "skills", override)
         self.assertNotIn(home / ".hermes" / "skills", override)
+
+    def test_backup_and_uninstall_flags(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            target = tmp_path / "skills"
+            backup_root = tmp_path / "backups"
+            env = {**os.environ, "HUMANISE_BACKUP_DIR": str(backup_root)}
+            base_cmd = [sys.executable, str(INSTALL_PATH), "--target", str(target)]
+            proc = subprocess.run(base_cmd + ["--backup"], capture_output=True, text=True, encoding="utf-8", check=False, env=env)
+            self.assertEqual(proc.returncode, 0, proc.stderr + proc.stdout)
+            installed = target / "humanise"
+            self.assertTrue((installed / "SKILL.md").is_file())
+            self.assertEqual(list(backup_root.glob("humanise-*")) if backup_root.exists() else [], [])
+
+            local_edit = installed / "LOCAL-EDIT.txt"
+            local_edit.write_text("my local note", encoding="utf-8")
+            proc = subprocess.run(base_cmd + ["--backup"], capture_output=True, text=True, encoding="utf-8", check=False, env=env)
+            self.assertEqual(proc.returncode, 0, proc.stderr + proc.stdout)
+            backups = sorted(backup_root.glob("humanise-*"))
+            self.assertEqual(len(backups), 1)
+            self.assertEqual((backups[0] / "LOCAL-EDIT.txt").read_text(encoding="utf-8"), "my local note")
+            self.assertFalse(local_edit.exists(), "update replaces the installed copy")
+
+            proc = subprocess.run([sys.executable, str(INSTALL_PATH), "--target", str(target), "--uninstall"], capture_output=True, text=True, encoding="utf-8", check=False)
+            self.assertEqual(proc.returncode, 0, proc.stderr + proc.stdout)
+            self.assertFalse(installed.exists())
+            proc = subprocess.run([sys.executable, str(INSTALL_PATH), "--target", str(target), "--uninstall"], capture_output=True, text=True, encoding="utf-8", check=False)
+            self.assertEqual(proc.returncode, 0, proc.stderr + proc.stdout)
+            self.assertIn("not installed", proc.stdout)
+
+            proc = subprocess.run([sys.executable, str(INSTALL_PATH), "--uninstall", "--gemini"], capture_output=True, text=True, encoding="utf-8", check=False)
+            self.assertEqual(proc.returncode, 2)
 
     def test_specialist_manifests_are_current(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -479,7 +597,7 @@ class Installer(unittest.TestCase):
 
     def test_public_docs_have_no_em_dashes(self):
         files = [
-            "README.md", "CHANGELOG.md", "CONTRIBUTING.md", "SECURITY.md", "CITATION.cff",
+            "README.md", "INSTALL.md", "CHANGELOG.md", "CONTRIBUTING.md", "SECURITY.md", "CITATION.cff",
             "LICENSE", "install.sh", "install.ps1", ".gitignore", ".gitattributes",
             ".github/PULL_REQUEST_TEMPLATE.md", ".claude-plugin/plugin.json", ".claude-plugin/marketplace.json",
         ]
@@ -493,11 +611,11 @@ class Installer(unittest.TestCase):
 
     def test_local_only_files_are_ignored(self):
         lines = [line.strip() for line in (ROOT / ".gitignore").read_text(encoding="utf-8").splitlines()]
-        for entry in ("AGENTS.md", ".progress/", ".agents/", ".opencode/"):
+        for entry in ("AGENTS.md", ".progress/", ".agents/", ".opencode/", "VOICE.md"):
             self.assertIn(entry, lines, f"{entry} must be ignored")
         self.assertTrue((ROOT / "CHANGELOG.md").is_file())
         changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
-        self.assertIn("## [0.1.0] - 2026-12-20", changelog)
+        self.assertIn("## [0.1.1] - 2026-12-20", changelog)
         self.assertIn("## [Unreleased]", changelog)
 
 

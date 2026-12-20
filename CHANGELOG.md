@@ -4,6 +4,24 @@ All notable changes to Humanise are recorded here. The format follows [Keep a Ch
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-20
+
+### Added
+
+- Explicit routing model with genre specialists, overlays (`voice-rhythm`, `source-integrity`), and lock specialists (`legal-writing`, `finance-writing`), a four-line routing note, and hybrid examples for law review articles, LinkedIn ads, newsletters, and grant proposals.
+- Academic specialist section conventions, discipline notes, academic exemptions, claim-strength calibration, citation function, statistics lock, search-basis rule for gap claims, and disclosure-rule prompting; legal defined-term inventory and fiction continuity extraction.
+- Social media per-platform notes, regulated and comparative claim escalation for copywriting, email thread and subject preservation, and `VOICE.md` privacy warnings.
+- Linter `--locked-diff BEFORE` to compare locked tokens (numbers, dates, units, citations, quotes, URLs, code) and `--allow-term WORD` for literal terms.
+- Installer version pinning (`--ref`/`-Ref`, `HUMANISE_REF`), optional SHA-256 verification (`--sha256`/`-Sha256`, `HUMANISE_SHA256`), opt-in backups (`--backup`/`-Backup`, `HUMANISE_BACKUP_DIR`), and uninstall flags (`--uninstall`/`-Uninstall`).
+- `INSTALL.md` with installer details, agent install steps, and update, backup, and uninstall behaviour; README worked example and AI-agent install steps.
+- CI-enforced portable body budget of 23,500 bytes, leaving a 500-byte margin below Antigravity's 24 KB preload limit.
+
+### Changed
+
+- Renamed the protocol PDF to `human-writing-and-integrity-protocol.pdf` and stated that `skills/humanise/` is the live source of truth.
+- Documented that the single-file web edition intentionally inlines the full skill rather than shipping a lite variant that would drop content Gemini and Grok cannot load separately.
+- Added `VOICE.md` to the repository `.gitignore` and documented privacy handling for personal writing samples.
+
 ## [0.1.0] - 2026-12-20
 
 ### Added
@@ -21,5 +39,6 @@ All notable changes to Humanise are recorded here. The format follows [Keep a Ch
 - Python installer with automatic user-wide folder detection and `--all`, `--project`, `--target`, `--gemini`/`--web`, and `--zip`.
 - Unit tests, GitHub Actions CI, MIT licence, README, contributing guide, security policy, citation file, issue and pull request templates, and GitHub wiki.
 
-[Unreleased]: https://github.com/withkeshav/humanise/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/withkeshav/humanise/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/withkeshav/humanise/releases/tag/v0.1.1
 [0.1.0]: https://github.com/withkeshav/humanise/releases/tag/v0.1.0

@@ -14,20 +14,35 @@ Options when run as a file:
   .\install.ps1 -All          Install into every known user-wide agent folder.
   .\install.ps1 -Project      Install into .agents\skills and .claude\skills in the current folder.
   .\install.ps1 -Source DIR   Use a local skill folder or repository checkout.
-  .\install.ps1 -DryRun       Print the target folders without copying anything.
+  .\install.ps1 -Ref REF      Branch or tag to download (default: main).
+  .\install.ps1 -Sha256 HASH  Verify the downloaded archive against this SHA-256 digest.
+  .\install.ps1 -Backup       Save an existing installed copy under HUMANISE_BACKUP_DIR before replacing it.
+  .\install.ps1 -Uninstall    Remove installed copies from the selected target folders.
+  .\install.ps1 -DryRun       Print the target folders without copying or removing anything.
+
+Environment overrides:
+  HUMANISE_REF         Branch or tag to download (default: main).
+  HUMANISE_HOME        Home folder to install under (default: $HOME).
+  HUMANISE_SHA256      SHA-256 digest to verify the downloaded archive.
+  HUMANISE_BACKUP_DIR  Folder for -Backup copies (default: $HOME\.humanise\backups).
 #>
 [CmdletBinding()]
 param(
   [string]$Source = "",
   [switch]$All,
   [switch]$Project,
+  [string]$Ref = "",
+  [string]$Sha256 = "",
+  [switch]$Backup,
+  [switch]$Uninstall,
   [switch]$DryRun
 )
 
 $ErrorActionPreference = "Stop"
 $Repo = "withkeshav/humanise"
 $Name = "humanise"
-$Ref = if ($env:HUMANISE_REF) { $env:HUMANISE_REF } else { "main" }
+if (-not $Ref) { $Ref = if ($env:HUMANISE_REF) { $env:HUMANISE_REF } else { "main" } }
+$Hash = if ($Sha256) { $Sha256 } elseif ($env:HUMANISE_SHA256) { $env:HUMANISE_SHA256 } else { "" }
 $HomeDir = if ($env:HUMANISE_HOME) { $env:HUMANISE_HOME } else { $HOME }
 
 try {
@@ -52,26 +67,34 @@ function Find-SkillSource([string]$PathToCheck) {
 }
 
 try {
-  $Src = $null
+  if (-not $Uninstall) {
+    $Src = $null
 
-  if ($Source) {
-    $Src = Find-SkillSource $Source
-    if (-not $Src) { throw "No SKILL.md found under $Source" }
-  } elseif ($PSScriptRoot) {
-    $Src = Find-SkillSource $PSScriptRoot
-  }
+    if ($Source) {
+      $Src = Find-SkillSource $Source
+      if (-not $Src) { throw "No SKILL.md found under $Source" }
+    } elseif ($PSScriptRoot) {
+      $Src = Find-SkillSource $PSScriptRoot
+    }
 
-  if (-not $Src) {
-    $archive = "https://github.com/$Repo/archive/$Ref.zip"
-    $zipPath = Join-Path $TmpDir "humanise.zip"
-    Write-Host "Downloading Humanise ($Ref)..."
-    Invoke-WebRequest -Uri $archive -OutFile $zipPath -UseBasicParsing
-    Expand-Archive -LiteralPath $zipPath -DestinationPath $TmpDir -Force
-    $skillFile = Get-ChildItem -LiteralPath $TmpDir -Recurse -Filter "SKILL.md" |
-      Where-Object { $_.Directory.Name -eq $Name -and $_.Directory.Parent.Name -eq "skills" } |
-      Select-Object -First 1
-    if (-not $skillFile) { throw "SKILL.md was not found in the downloaded archive" }
-    $Src = $skillFile.Directory.FullName
+    if (-not $Src) {
+      $archive = "https://github.com/$Repo/archive/$Ref.zip"
+      $zipPath = Join-Path $TmpDir "humanise.zip"
+      Write-Host "Downloading Humanise ($Ref)..."
+      Invoke-WebRequest -Uri $archive -OutFile $zipPath -UseBasicParsing
+      if ($Hash) {
+        if ($Hash.Trim() -notmatch '^[0-9a-fA-F]{64}$') { throw "-Sha256 needs a 64-character hex digest" }
+        $actual = (Get-FileHash -LiteralPath $zipPath -Algorithm SHA256).Hash.ToLowerInvariant()
+        if ($actual -ne $Hash.Trim().ToLowerInvariant()) { throw "SHA-256 mismatch for downloaded archive" }
+        Write-Host "Verified SHA-256."
+      }
+      Expand-Archive -LiteralPath $zipPath -DestinationPath $TmpDir -Force
+      $skillFile = Get-ChildItem -LiteralPath $TmpDir -Recurse -Filter "SKILL.md" |
+        Where-Object { $_.Directory.Name -eq $Name -and $_.Directory.Parent.Name -eq "skills" } |
+        Select-Object -First 1
+      if (-not $skillFile) { throw "SKILL.md was not found in the downloaded archive" }
+      $Src = $skillFile.Directory.FullName
+    }
   }
 
   $Targets = New-Object System.Collections.Generic.List[string]
@@ -121,12 +144,40 @@ try {
     }
   }
 
+  $BackupRoot = if ($env:HUMANISE_BACKUP_DIR) { $env:HUMANISE_BACKUP_DIR } else { Join-Path $HomeDir ".humanise\backups" }
+  if ($Uninstall) {
+    Write-Host "Uninstalling Humanise..."
+    foreach ($root in $Targets) {
+      $dest = Join-Path $root $Name
+      if ($DryRun) {
+        Write-Host "  would remove $dest"
+        continue
+      }
+      if (Test-Path -LiteralPath $dest) {
+        Remove-Item -LiteralPath $dest -Recurse -Force
+        Write-Host "  - removed $dest"
+      } else {
+        Write-Host "  = not installed: $dest"
+      }
+    }
+    return
+  }
+
   Write-Host "Installing Humanise..."
+  $BackupCount = 0
   foreach ($root in $Targets) {
     $dest = Join-Path $root $Name
     if ($DryRun) {
       Write-Host "  would install to $dest"
       continue
+    }
+    if ($Backup -and (Test-Path -LiteralPath $dest)) {
+      New-Item -ItemType Directory -Path $BackupRoot -Force | Out-Null
+      $stamp = (Get-Date).ToUniversalTime().ToString("yyyyMMdd'T'HHmmss'Z'")
+      $backupPath = Join-Path $BackupRoot ("humanise-" + $stamp + "-" + $BackupCount)
+      $BackupCount = $BackupCount + 1
+      Copy-Item -LiteralPath $dest -Destination $backupPath -Recurse -Force
+      Write-Host "  backed up previous copy to $backupPath"
     }
     if (Test-Path -LiteralPath $dest) {
       Remove-Item -LiteralPath $dest -Recurse -Force

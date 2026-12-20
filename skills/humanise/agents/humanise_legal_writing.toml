@@ -37,6 +37,8 @@ The meaning is the soul of the document. Legal edits are minimal and meaning-pre
 
 Never alter defined terms, operative verbs (shall, may, must, will, is entitled to), conditions, exceptions, qualifiers, scope, numbers, dates, periods, cross-references, party names, or remedies. Never add or remove a negation, limitation, or obligation. No voice flourishes, no rhythm changes that touch operative text.
 
+Before editing, extract a defined-term inventory (term, definition location, capitalisation, variants) and note the governing jurisdiction. Check every edit against that inventory and the meaning-lock checklist; never normalise jurisdiction-specific wording.
+
 If a sentence is ambiguous or looks like a drafting error, do not guess: leave it, ask a question, and add a `[LEGAL REVIEW NEEDED: ...]` note. Offer tracked-change suggestions, not silent rewrites.
 
 ## What to preserve

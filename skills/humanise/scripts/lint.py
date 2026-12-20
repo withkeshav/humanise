@@ -3,6 +3,7 @@
 
 Usage:
     python lint.py FILE [FILE ...] [--json] [--fail-on-findings]
+    python lint.py AFTER --locked-diff BEFORE [--allow-term WORD ...]
 
 This is NOT an AI-detector score. It reports countable patterns worth a look:
 em dashes, stock words, connectors, negative parallelism, trailing "-ing"
@@ -18,6 +19,7 @@ from __future__ import annotations
 
 import argparse
 import json
+from collections import Counter
 import re
 import statistics
 import sys
@@ -185,6 +187,134 @@ ABBREV_RE = re.compile(
 SENTENCE_END_RE = re.compile(r"[.!?]+[\"')\]]*(?=\s|$)")
 WORD_RE = re.compile(r"[^\W_]+(?:[-'’][^\W_]+)*", re.UNICODE)
 
+LOCKED_TOKEN_CATEGORIES = ("code", "quote", "url", "citation", "date", "unit", "number")
+INLINE_CODE_TOKEN_RE = re.compile(r"`([^`\n]+)`")
+LOCKED_QUOTE_RE = re.compile(r'"([^"\n]+)"|“([^”\n]+)”')
+CITATION_RE = re.compile(
+    r"\([^()\n]*\b(?:19|20)\d{2}[a-z]?\b[^()\n]*\)"
+    r"|\b[A-Z][A-Za-z'’\-]+(?:\s+et al\.)?\s+\((?:19|20)\d{2}[a-z]?\)"
+    r"|\[\d+(?:\s*[-,]\s*\d+)*\]"
+    r"|\[[^\]\n]*\b(?:19|20)\d{2}[a-z]?\b[^\]\n]*\]"
+)
+DATE_RE = re.compile(
+    r"\b\d{4}[-/]\d{1,2}[-/]\d{1,2}\b"
+    r"|\b\d{1,2}[-/]\d{1,2}[-/]\d{2,4}\b"
+    r"|\b\d{1,2}\s+(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+\d{4}\b"
+    r"|\b(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+\d{1,2},?\s+\d{4}\b"
+    r"|\b(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+\d{4}\b",
+    re.IGNORECASE,
+)
+UNIT_SUFFIX_RE = re.compile(
+    r"(?<=\d)(?:\s*)(%|percent\b|percentage points?\b|kg\b|mg\b|µg\b|g\b|km\b|cm\b|mm\b|ml\b|GB\b|MB\b|KB\b|ms\b|min\b|hrs?\b|hours?\b|days?\b|weeks?\b|months?\b|years?\b|USD\b|EUR\b|GBP\b|INR\b|m\b|s\b|h\b)",
+    re.IGNORECASE,
+)
+UNIT_PREFIX_RE = re.compile(r"(?:\$|€|£|₹|\b(?:USD|EUR|GBP|INR)\b)\s*(?=\d)", re.IGNORECASE)
+NUMBER_RE = re.compile(
+    r"(?<![A-Za-z0-9_])[+-]?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)*(?![A-Za-z0-9_])"
+    r"|(?<![A-Za-z0-9_])[+-]?\.\d+(?![A-Za-z0-9_])"
+)
+
+
+def _normal_space(text: str) -> str:
+    return " ".join(text.split())
+
+
+def _mask_spans(text: str, spans) -> str:
+    chars = list(text)
+    for start, end in spans:
+        for i in range(start, end):
+            if chars[i] != "\n":
+                chars[i] = " "
+    return "".join(chars)
+
+
+def _take_matches(text: str, pattern: re.Pattern, tokens: dict, category: str, normaliser=_normal_space) -> str:
+    spans = []
+    for match in pattern.finditer(text):
+        value = normaliser(match.group(0))
+        if value:
+            tokens[category].append(value)
+        spans.append(match.span())
+    return _mask_spans(text, spans)
+
+
+def extract_locked_tokens(raw: str) -> dict:
+    """Extract tokens that edits must not silently change: code, quotes, URLs, citations, dates, units, numbers."""
+    tokens = {category: [] for category in LOCKED_TOKEN_CATEGORIES}
+
+    lines = raw.splitlines()
+    non_code_lines: list[str] = []
+    in_fence = False
+    fence_marker = ""
+    fence_buffer: list[str] = []
+    for line in lines:
+        if not in_fence:
+            fence = FENCE_RE.match(line)
+            if fence:
+                in_fence = True
+                fence_marker = fence.group(1)
+                fence_buffer = []
+                non_code_lines.append("")
+                continue
+
+            def keep_inline(match: re.Match) -> str:
+                tokens["code"].append(match.group(1))
+                return " " * len(match.group(0))
+
+            non_code_lines.append(INLINE_CODE_TOKEN_RE.sub(keep_inline, line))
+        else:
+            non_code_lines.append("")
+            if line.strip().startswith(fence_marker):
+                in_fence = False
+                block = "\n".join(fence_buffer).strip("\n")
+                if block:
+                    tokens["code"].append(block)
+                fence_buffer = []
+            else:
+                fence_buffer.append(line)
+    if in_fence and fence_buffer:
+        block = "\n".join(fence_buffer).strip("\n")
+        if block:
+            tokens["code"].append(block)
+
+    text = "\n".join(non_code_lines)
+
+    # Quotes first so a quoted number or URL is kept as one locked quote, not counted twice.
+    quote_spans = []
+    for match in LOCKED_QUOTE_RE.finditer(text):
+        inner = match.group(1) if match.group(1) is not None else match.group(2)
+        value = _normal_space(inner)
+        if value:
+            tokens["quote"].append(value)
+        quote_spans.append(match.span())
+    text = _mask_spans(text, quote_spans)
+
+    text = _take_matches(text, URL_RE, tokens, "url", lambda s: s.rstrip(".,;:"))
+    text = _take_matches(text, CITATION_RE, tokens, "citation")
+    text = _take_matches(text, DATE_RE, tokens, "date")
+    text = _take_matches(text, UNIT_SUFFIX_RE, tokens, "unit", lambda s: s.strip())
+    text = _take_matches(text, UNIT_PREFIX_RE, tokens, "unit", lambda s: s.strip())
+    _take_matches(text, NUMBER_RE, tokens, "number")
+    return tokens
+
+
+def compare_locked_tokens(before_raw: str, after_raw: str) -> dict:
+    """Compare locked tokens between two texts. A changed token appears as one removed and one added item."""
+    before = extract_locked_tokens(before_raw)
+    after = extract_locked_tokens(after_raw)
+    added = []
+    removed = []
+    unchanged = 0
+    for category in LOCKED_TOKEN_CATEGORIES:
+        count_before = Counter(before[category])
+        count_after = Counter(after[category])
+        unchanged += sum((count_before & count_after).values())
+        for token, count in sorted((count_after - count_before).items()):
+            added.extend({"category": category, "text": token} for _ in range(count))
+        for token, count in sorted((count_before - count_after).items()):
+            removed.extend({"category": category, "text": token} for _ in range(count))
+    return {"added": added, "removed": removed, "unchanged": unchanged}
+
 
 def _blank(text: str) -> str:
     return "".join("\n" if ch == "\n" else " " for ch in text)
@@ -289,7 +419,8 @@ def _iter_matches(lines: list[str], pattern: re.Pattern, word_boundary: bool = T
             yield idx, m.group(0), m.start(), m.end()
 
 
-def analyse(raw: str, source: str = "<text>") -> dict:
+def analyse(raw: str, source: str = "<text>", allowed_terms=None, locked_diff: dict | None = None) -> dict:
+    allowed = {term.strip().lower() for term in (allowed_terms or []) if term and term.strip()}
     raw_lines, prose_lines, qm_lines = prepare_lines(raw)
     paragraphs = build_paragraphs(prose_lines)
     sentences: list[dict] = []
@@ -328,6 +459,8 @@ def analyse(raw: str, source: str = "<text>") -> dict:
         "uniform_paragraph_runs": [],
         "findings": [],
     }
+    if locked_diff is not None:
+        result["locked_diff"] = locked_diff
 
     # --- em dashes and curly quotes (raw, outside code fences / references) ---
     in_fence = False
@@ -367,6 +500,8 @@ def analyse(raw: str, source: str = "<text>") -> dict:
         for phrase in CONNECTORS
     }
     for phrase, pattern in conn_regex.items():
+        if phrase.lower() in allowed:
+            continue
         for line_no, text, start, end in _iter_matches(qm_lines, pattern):
             if overlaps(line_no, start, end):
                 continue
@@ -381,6 +516,8 @@ def analyse(raw: str, source: str = "<text>") -> dict:
         for phrase in STOCK_PHRASES
     }
     for phrase, pattern in phrase_regex.items():
+        if phrase.lower() in allowed:
+            continue
         for line_no, text, start, end in _iter_matches(qm_lines, pattern):
             if overlaps(line_no, start, end):
                 continue
@@ -391,6 +528,8 @@ def analyse(raw: str, source: str = "<text>") -> dict:
 
     # single-word stock vocabulary
     for word, hint in STOCK_WORDS.items():
+        if word.lower() in allowed:
+            continue
         pattern = re.compile(r"(?<![A-Za-z])" + re.escape(word) + r"(?![A-Za-z])", re.IGNORECASE)
         for line_no, text, start, end in _iter_matches(qm_lines, pattern):
             if overlaps(line_no, start, end):
@@ -525,6 +664,8 @@ def analyse(raw: str, source: str = "<text>") -> dict:
         add("warn", f"{len(result['uniform_paragraph_runs'])} run(s) of 3 consecutive paragraphs close in length.")
     if len(sentences) >= 6 and result["sentence_stats"].get("middle_band_pct", 0) >= 60:
         add("warn", f"{result['sentence_stats']['middle_band_pct']}% of sentences sit in the 10 to 20 word band.")
+    if locked_diff and (locked_diff["added"] or locked_diff["removed"]):
+        add("warn", f"Locked tokens changed: {len(locked_diff['added'])} added, {len(locked_diff['removed'])} removed.")
     if result["placeholders"]:
         add("info", f"Placeholders: {len(result['placeholders'])} to resolve before returning.")
     if result["curly_quotes"]:
@@ -616,6 +757,26 @@ def render_text(r: dict) -> str:
     else:
         out.append("  None")
 
+    locked = r.get("locked_diff")
+    if locked is not None:
+        out.append("")
+        out.append("LOCKED TOKENS (before -> after)")
+        if not locked["added"] and not locked["removed"]:
+            out.append("  No changes.")
+        else:
+            if locked["added"]:
+                out.append(f"  Added ({len(locked['added'])}):")
+                for item in locked["added"][:25]:
+                    out.append(f"    {item['category']}: {item['text']}")
+                if len(locked["added"]) > 25:
+                    out.append(f"    ... and {len(locked['added']) - 25} more")
+            if locked["removed"]:
+                out.append(f"  Removed ({len(locked['removed'])}):")
+                for item in locked["removed"][:25]:
+                    out.append(f"    {item['category']}: {item['text']}")
+                if len(locked["removed"]) > 25:
+                    out.append(f"    ... and {len(locked['removed']) - 25} more")
+
     out.append("")
     if r["findings"]:
         out.append(
@@ -631,14 +792,45 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         description="Countable prose checks for the humanise skill (not an AI-detector score)."
     )
-    parser.add_argument("files", nargs="+", help="Text or Markdown file(s) to check")
+    parser.add_argument("files", nargs="*", help="Text or Markdown file(s) to check")
     parser.add_argument("--json", action="store_true", help="Print JSON instead of text")
     parser.add_argument(
         "--fail-on-findings",
         action="store_true",
         help="Exit with code 1 if any warning-level finding is present",
     )
+    parser.add_argument(
+        "--locked-diff",
+        metavar="BEFORE",
+        help="Compare locked tokens (numbers, dates, units, citations, quotes, URLs, code) from BEFORE to one target file",
+    )
+    parser.add_argument(
+        "--allow-term",
+        action="append",
+        default=[],
+        metavar="WORD",
+        help="Ignore a stock word or phrase in this run; repeatable",
+    )
     args = parser.parse_args(argv)
+
+    if not args.files:
+        parser.error("the following arguments are required: files")
+    if args.locked_diff and len(args.files) != 1:
+        parser.error("--locked-diff requires exactly one target file")
+
+    def read_text(path: Path) -> str:
+        try:
+            return path.read_text(encoding="utf-8-sig")
+        except UnicodeDecodeError:
+            return path.read_text(encoding="cp1252", errors="replace")
+
+    before_raw = None
+    if args.locked_diff:
+        before_path = Path(args.locked_diff)
+        if not before_path.is_file():
+            print(f"lint.py: file not found: {args.locked_diff}", file=sys.stderr)
+            return 2
+        before_raw = read_text(before_path)
 
     exit_code = 0
     results = []
@@ -647,11 +839,9 @@ def main(argv: list[str] | None = None) -> int:
         if not path.is_file():
             print(f"lint.py: file not found: {name}", file=sys.stderr)
             return 2
-        try:
-            raw = path.read_text(encoding="utf-8-sig")
-        except UnicodeDecodeError:
-            raw = path.read_text(encoding="cp1252", errors="replace")
-        r = analyse(raw, source=str(path))
+        raw = read_text(path)
+        locked = compare_locked_tokens(before_raw, raw) if before_raw is not None else None
+        r = analyse(raw, source=str(path), allowed_terms=args.allow_term, locked_diff=locked)
         results.append(r)
         if args.fail_on_findings and any(f["level"] == "warn" for f in r["findings"]):
             exit_code = 1

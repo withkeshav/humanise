@@ -10,6 +10,9 @@ Examples:
     python scripts/install.py --web           # alias for --gemini
     python scripts/install.py --zip           # full multi-file dist/humanise.zip for claude.ai, ChatGPT, sharing
     python scripts/install.py --gemini --zip  # both packages
+    python scripts/install.py --uninstall     # remove installed copies from selected user-wide folders
+    python scripts/install.py --target DIR --uninstall
+    python scripts/install.py --backup        # save the old installed copy under ~/.humanise/backups before updating
 
 User-wide folders:
     ~/.agents/skills/humanise     Codex, OpenCode, Cursor, Gemini CLI, GitHub Copilot, Antigravity,
@@ -42,6 +45,7 @@ import re
 import shutil
 import sys
 import zipfile
+from datetime import datetime, timezone
 from pathlib import Path
 
 SKILL_NAME = "humanise"
@@ -169,18 +173,46 @@ Copyright (c) 2026 Keshav Maheshwari. Licensed under the MIT License; the full l
 """
 
 
-def install_to(skills_root: Path) -> Path:
+def backup_dir_from_env() -> Path:
+    return Path(os.environ.get("HUMANISE_BACKUP_DIR") or (Path.home() / ".humanise" / "backups")).expanduser()
+
+
+def backup_existing(destination: Path, backup_dir: Path) -> Path:
+    backup_dir.mkdir(parents=True, exist_ok=True)
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
+    backup_path = backup_dir / f"{SKILL_NAME}-{stamp}"
+    shutil.copytree(destination, backup_path, ignore=IGNORE)
+    print(f"  backed up previous copy to {backup_path}")
+    return backup_path
+
+
+def install_to(skills_root: Path, backup: bool = False) -> Path:
     """Copy the skill folder into skills_root/humanise, replacing any old copy."""
     destination = (skills_root / SKILL_NAME).resolve()
     if destination == SOURCE:
         print(f"  = {destination} (source folder; skipped)")
         return destination
     if destination.exists():
+        if backup:
+            backup_existing(destination, backup_dir_from_env())
         shutil.rmtree(destination)
     destination.parent.mkdir(parents=True, exist_ok=True)
     shutil.copytree(SOURCE, destination, ignore=IGNORE)
     print(f"  + {destination}")
     return destination
+
+
+def uninstall_from(skills_root: Path) -> None:
+    """Remove skills_root/humanise if it exists. Never remove the repository source folder."""
+    destination = (skills_root / SKILL_NAME).resolve()
+    if destination == SOURCE:
+        print(f"  = {destination} (source folder; skipped)")
+        return
+    if destination.exists():
+        shutil.rmtree(destination)
+        print(f"  - removed {destination}")
+    else:
+        print(f"  = not installed: {destination}")
 
 
 def build_zip(zip_path: Path, source: Path = SOURCE) -> Path:
@@ -583,7 +615,39 @@ def main(argv: list[str] | None = None) -> int:
         metavar="PATH",
         help="Build the full multi-file ZIP for claude.ai, Claude Desktop, ChatGPT, or sharing (default: dist/humanise.zip).",
     )
+    parser.add_argument(
+        "--uninstall",
+        action="store_true",
+        help="Remove installed humanise folders from the selected user-wide, project, or --target skills folders.",
+    )
+    parser.add_argument(
+        "--backup",
+        action="store_true",
+        help="Before replacing an existing installed copy, save it under HUMANISE_BACKUP_DIR or ~/.humanise/backups.",
+    )
     args = parser.parse_args(argv)
+
+    if args.uninstall and (args.gemini or args.zip is not None):
+        print("error: --uninstall cannot be combined with --gemini or --zip", file=sys.stderr)
+        return 2
+
+    explicit = bool(args.user or args.all or args.project or args.target)
+
+    if args.uninstall:
+        print(f"Uninstalling {SKILL_NAME}")
+        if args.all:
+            for root in user_skill_roots(Path.home(), all_platforms=True):
+                uninstall_from(root)
+        elif args.user or not explicit:
+            for root in user_skill_roots(Path.home()):
+                uninstall_from(root)
+        if args.project:
+            cwd = Path.cwd()
+            uninstall_from(cwd / ".agents" / "skills")
+            uninstall_from(cwd / ".claude" / "skills")
+        for target in args.target or []:
+            uninstall_from(Path(target).expanduser())
+        return 0
 
     if not (SOURCE / "SKILL.md").is_file():
         print(f"error: skill source not found at {SOURCE}", file=sys.stderr)
@@ -595,23 +659,22 @@ def main(argv: list[str] | None = None) -> int:
         print(f"error: {exc}", file=sys.stderr)
         return 2
 
-    explicit = bool(args.user or args.all or args.project or args.target)
     do_install = explicit or (args.zip is None and not args.gemini)
 
     if do_install:
         print(f"Installing {SKILL_NAME} from {SOURCE}")
         if args.all:
             for root in user_skill_roots(Path.home(), all_platforms=True):
-                install_to(root)
+                install_to(root, backup=args.backup)
         elif args.user or not explicit:
             for root in user_skill_roots(Path.home()):
-                install_to(root)
+                install_to(root, backup=args.backup)
         if args.project:
             cwd = Path.cwd()
-            install_to(cwd / ".agents" / "skills")
-            install_to(cwd / ".claude" / "skills")
+            install_to(cwd / ".agents" / "skills", backup=args.backup)
+            install_to(cwd / ".claude" / "skills", backup=args.backup)
         for target in args.target or []:
-            install_to(Path(target).expanduser())
+            install_to(Path(target).expanduser(), backup=args.backup)
 
     if args.gemini:
         print("Building single-file web edition")
