@@ -1,0 +1,505 @@
+import importlib.util
+import json
+import re
+import subprocess
+import sys
+import tempfile
+import unittest
+import zipfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+SKILL_DIR = ROOT / "skills" / "humanise"
+LINT_PATH = SKILL_DIR / "scripts" / "lint.py"
+INSTALL_PATH = ROOT / "scripts" / "install.py"
+FIXTURES = ROOT / "tests" / "fixtures"
+
+sys.dont_write_bytecode = True  # keep __pycache__ out of the skill folder
+
+spec = importlib.util.spec_from_file_location("humanise_lint", LINT_PATH)
+lint = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(lint)
+
+install_spec = importlib.util.spec_from_file_location("humanise_install", INSTALL_PATH)
+installer = importlib.util.module_from_spec(install_spec)
+install_spec.loader.exec_module(installer)
+
+
+def run_lint(*args: str) -> subprocess.CompletedProcess:
+    return subprocess.run(
+        [sys.executable, str(LINT_PATH), *args],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        check=False,
+    )
+
+
+class LintOnFixtures(unittest.TestCase):
+    def test_ai_dense_fixture_flags_expected_patterns(self):
+        proc = run_lint(str(FIXTURES / "ai_dense.md"), "--json")
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        data = json.loads(proc.stdout)
+
+        self.assertGreaterEqual(sum(d["count"] for d in data["em_dashes"]), 1)
+        # Some stock phrases ("pivotal role") claim their span before the
+        # single-word scan, so check the combined hits.
+        stock = [w["text"].lower() for w in data["stock_words"] + data["stock_phrases"]]
+        for expected in ("leveraging", "pivotal", "fostering", "game-changer"):
+            self.assertTrue(any(expected in hit for hit in stock), (expected, stock))
+        phrases = {w["text"].lower() for w in data["stock_phrases"]}
+        self.assertIn("in today's rapidly evolving", phrases)
+        connectors = {c["text"].lower() for c in data["connectors"]}
+        self.assertIn("furthermore", connectors)
+        self.assertTrue(data["negative_parallelism"], "not only ... but also should be flagged")
+        self.assertTrue(data["trailing_ing"], "highlighting clause should be flagged")
+        self.assertTrue(data["uniform_sentence_runs"])
+        self.assertTrue(data["findings"])
+
+    def test_reference_section_is_ignored_for_style(self):
+        proc = run_lint(str(FIXTURES / "ai_dense.md"), "--json")
+        data = json.loads(proc.stdout)
+        # "delve", "tapestry", "pivotal" and an em dash sit only in the References section.
+        texts = [w["text"].lower() for w in data["stock_words"]]
+        self.assertNotIn("delve", texts)
+        self.assertNotIn("tapestry", texts)
+        lines = {d["line"] for d in data["em_dashes"]}
+        self.assertTrue(all(line < 10 for line in lines), lines)
+
+    def test_human_fixture_has_no_warnings(self):
+        proc = run_lint(str(FIXTURES / "human_plain.md"), "--json")
+        data = json.loads(proc.stdout)
+        warns = [f for f in data["findings"] if f["level"] == "warn"]
+        self.assertEqual(warns, [], data["findings"])
+        self.assertEqual(data["em_dashes"], [], "em dash inside code or quotes must be ignored")
+        self.assertEqual(len(data["placeholders"]), 1)
+        self.assertIn("[CITATION NEEDED", data["placeholders"][0]["text"])
+
+    def test_text_output_runs_and_says_not_a_detector_score(self):
+        proc = run_lint(str(FIXTURES / "ai_dense.md"))
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertIn("not an AI-detector score", proc.stdout)
+        self.assertIn("RHYTHM", proc.stdout)
+        self.assertIn("Stock vocabulary", proc.stdout)
+
+    def test_missing_file_returns_error(self):
+        proc = run_lint("definitely_missing_file_12345.txt")
+        self.assertEqual(proc.returncode, 2)
+
+    def test_fail_on_findings_exit_code(self):
+        proc = run_lint(str(FIXTURES / "ai_dense.md"), "--fail-on-findings")
+        self.assertEqual(proc.returncode, 1)
+        proc = run_lint(str(FIXTURES / "human_plain.md"), "--fail-on-findings")
+        self.assertEqual(proc.returncode, 0)
+
+
+class LintOnConstructedText(unittest.TestCase):
+    def test_uniform_paragraphs_flagged(self):
+        para = "The team reviewed the survey data carefully and found that most respondents preferred shorter weekly reports over long monthly summaries."
+        text = "\n\n".join([para, para, para])
+        result = lint.analyse(text)
+        self.assertTrue(result["uniform_paragraph_runs"], result["paragraph_stats"])
+
+    def test_varied_rhythm_not_flagged(self):
+        text = (
+            "Most shop owners had tried the tool once. Few stayed. "
+            "The ones who did keep using it, and this surprised me, were the owners with the least spare time, "
+            "because a ten-minute task that used to eat a Sunday morning finally stopped eating it.\n\n"
+            "Cost was not the barrier. Confidence was."
+        )
+        result = lint.analyse(text)
+        self.assertEqual(result["uniform_sentence_runs"], [])
+        self.assertEqual(result["uniform_paragraph_runs"], [])
+
+    def test_repeated_openers_and_anaphora(self):
+        text = (
+            "The tool checks for missing files. The tool flags expired links. "
+            "The tool writes a report at the end. We sent it to the client."
+        )
+        result = lint.analyse(text)
+        self.assertTrue(result["anaphora_runs"])
+        self.assertTrue(any(o["opener"] == "the tool" and o["count"] == 3 for o in result["repeated_openers"]))
+
+    def test_negative_parallelism_and_trailing_ing(self):
+        text = (
+            "It's not just a faster build tool. It's a workflow upgrade for everyone. "
+            "Revenue grew 18% in Q3, underscoring strong execution."
+        )
+        result = lint.analyse(text)
+        self.assertTrue(result["negative_parallelism"], result["negative_parallelism"])
+        self.assertTrue(result["trailing_ing"], result["trailing_ing"])
+
+    def test_sentence_lengths_ignore_abbreviations(self):
+        result = lint.analyse("Dr. Rao met e.g. three students on 4.5 acres in the lab. They talked.")
+        lengths = result["sentence_stats"]["lengths"]
+        self.assertEqual(len(lengths), 2, lengths)
+
+
+class SkillPackage(unittest.TestCase):
+    def setUp(self):
+        self.skill_text = (SKILL_DIR / "SKILL.md").read_text(encoding="utf-8")
+
+    def test_frontmatter_is_valid_for_portable_skills(self):
+        self.assertTrue(self.skill_text.startswith("---\n"))
+        frontmatter = self.skill_text.split("---", 2)[1]
+        name = re.search(r"^name:\s*(\S+)\s*$", frontmatter, re.M)
+        self.assertIsNotNone(name)
+        self.assertEqual(name.group(1), "humanise")
+        self.assertEqual(SKILL_DIR.name, name.group(1))
+        self.assertRegex(name.group(1), r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
+        desc = re.search(r"^description:\s*(.+)$", frontmatter, re.M)
+        self.assertIsNotNone(desc)
+        self.assertLessEqual(len(desc.group(1)), 1024)
+        self.assertIn("humanise", desc.group(1).lower())
+        self.assertNotIn("humanize", desc.group(1).lower())
+        self.assertIn("writing and language voice", desc.group(1).lower())
+        self.assertIn("not audio or speech", desc.group(1).lower())
+        self.assertIn("Keshav Maheshwari", desc.group(1))
+        self.assertIn("withkeshav.com", desc.group(1))
+        self.assertIn("x.com/withkeshav", desc.group(1))
+
+    def test_skill_body_is_concise(self):
+        self.assertLess(len(self.skill_text.splitlines()), 500)
+        body = re.sub(r"^---\n.*?\n---\n", "", self.skill_text, count=1, flags=re.S)
+        self.assertLess(len(body.encode("utf-8")), 24_000, "keep the body under Antigravity's 24 KB preload limit")
+
+    def test_license_metadata_and_commands(self):
+        frontmatter = self.skill_text.split("---", 2)[1]
+        self.assertRegex(frontmatter, r"(?m)^license: MIT$")
+        self.assertIn("website: https://www.withkeshav.com", frontmatter)
+        self.assertIn("twitter: https://x.com/withkeshav", frontmatter)
+        self.assertIn("| `init` |", self.skill_text)
+        self.assertIn("| `voice` |", self.skill_text)
+        self.assertIn("| `checklist` |", self.skill_text)
+        self.assertIn("`VOICE.md`", self.skill_text)
+        self.assertIn("### 1. Read and plan", self.skill_text)
+        self.assertIn("## Commands and modes", self.skill_text)
+        self.assertIn("## Specialists", self.skill_text)
+        self.assertIn("references/triage.md", self.skill_text)
+        self.assertIn("references/specialists/legal-writing.md", self.skill_text)
+        self.assertIn("references/specialists/finance-writing.md", self.skill_text)
+        self.assertIn("never change the soul of the writing", self.skill_text.lower())
+        self.assertIn("meaning lock", self.skill_text.lower())
+
+    def test_referenced_files_exist(self):
+        refs = set(re.findall(r"`((?:references|assets|scripts)/[A-Za-z0-9_.\-/]+)`", self.skill_text))
+        self.assertGreaterEqual(len(refs), 6, refs)
+        for ref in refs:
+            target = SKILL_DIR / ref
+            self.assertTrue(target.is_file() or target.is_dir(), f"missing referenced file: {ref}")
+
+    def test_catalogue_has_36_numbered_patterns(self):
+        text = (SKILL_DIR / "references" / "patterns.md").read_text(encoding="utf-8")
+        numbers = [int(n) for n in re.findall(r"^### (\d+)\. ", text, re.M)]
+        self.assertEqual(numbers, list(range(1, 37)))
+
+    def test_no_em_dashes_in_skill_prose(self):
+        # patterns.md deliberately shows one em dash as the "before" example for pattern 30.
+        for rel in [
+            "SKILL.md",
+            "references/integrity-audit.md",
+            "references/research.md",
+            "references/submit-checklist.md",
+            "references/triage.md",
+            "assets/voice-profile-template.md",
+        ]:
+            text = (SKILL_DIR / rel).read_text(encoding="utf-8")
+            self.assertNotIn("\u2014", text, f"em dash found in {rel}")
+        for path in sorted((SKILL_DIR / "references" / "specialists").glob("*.md")):
+            self.assertNotIn("\u2014", path.read_text(encoding="utf-8"), f"em dash found in {path.name}")
+
+    def test_specialist_playbooks_exist(self):
+        expected = {
+            "academic-writing", "social-media", "copywriting", "blog-website", "email-workplace",
+            "fiction-narrative", "technical-docs", "voice-rhythm", "source-integrity",
+            "legal-writing", "finance-writing",
+        }
+        found = {p.stem for p in (SKILL_DIR / "references" / "specialists").glob("*.md")}
+        self.assertEqual(found, expected)
+        self.assertEqual({s["id"] for s in installer.SPECIALISTS}, expected)
+        for spec in installer.SPECIALISTS:
+            playbook = (SKILL_DIR / "references" / "specialists" / f"{spec['id']}.md").read_text(encoding="utf-8")
+            self.assertIn("## Subagent brief", playbook, spec["id"])
+            self.assertNotIn("\u2014", playbook, spec["id"])
+
+    def test_no_detector_promises(self):
+        lowered = self.skill_text.lower()
+        self.assertIn("does not evade ai detectors", lowered)
+        self.assertIn("never describe output as", lowered)
+
+    def test_optional_onboarding_and_provenance_rules(self):
+        lowered = self.skill_text.lower()
+        self.assertIn("never block help on voice setup", lowered)
+        self.assertIn("run `/humanise init` when you want", lowered)
+        self.assertIn("never strip provenance", lowered)
+        self.assertIn("watermarks, content credentials, metadata", lowered)
+        self.assertIn("writing voice skill", lowered)
+        self.assertIn("voice here means writing voice and language voice", lowered)
+        self.assertIn("does not mean audio, speech, or voice cloning", lowered)
+        self.assertIn("does not disguise ai-written text", lowered)
+
+    def test_research_covers_turnitin_and_other_detection_systems(self):
+        research = (SKILL_DIR / "references" / "research.md").read_text(encoding="utf-8")
+        for needle in (
+            "Turnitin AI writing detection",
+            "SynthID-Text",
+            "Anthropic Claude text watermark",
+            "textGrain",
+            "Grok text watermark",
+            "C2PA Content Credentials",
+            "Hadra",
+            "Article 50",
+            "Never strip, hide, or alter watermarks",
+        ):
+            self.assertIn(needle, research)
+
+    def test_openai_interface_metadata(self):
+        text = (SKILL_DIR / "agents" / "openai.yaml").read_text(encoding="utf-8")
+        self.assertIn('display_name: "Humanise"', text)
+        self.assertIn("short_description:", text)
+        self.assertIn("default_prompt:", text)
+        self.assertIn("not audio", text.lower())
+        self.assertNotIn("\u2014", text)
+
+    def test_launch_version_is_0_1_0(self):
+        frontmatter = self.skill_text.split("---", 2)[1]
+        self.assertIn('version: "0.1.0"', frontmatter)
+        plugin = json.loads((ROOT / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
+        self.assertEqual(plugin["version"], "0.1.0")
+        citation = (ROOT / "CITATION.cff").read_text(encoding="utf-8")
+        self.assertRegex(citation, r"(?m)^version: 0\.1\.0$")
+        changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+        self.assertIn("## [0.1.0] - 2026-12-20", changelog)
+        self.assertNotIn("## [1.0.0]", changelog)
+
+    def test_repo_license_and_claude_plugin_manifests(self):
+        license_text = (ROOT / "LICENSE").read_text(encoding="utf-8")
+        self.assertIn("MIT License", license_text)
+        self.assertIn("Copyright (c) 2026 Keshav Maheshwari", license_text)
+        self.assertEqual(license_text, (SKILL_DIR / "LICENSE").read_text(encoding="utf-8"))
+
+        plugin = json.loads((ROOT / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
+        self.assertEqual(plugin["name"], "humanise")
+        self.assertEqual(plugin["displayName"], "Humanise")
+        self.assertEqual(plugin["license"], "MIT")
+        self.assertEqual(plugin["repository"], "https://github.com/withkeshav/humanise")
+        self.assertEqual(plugin["author"]["url"], "https://www.withkeshav.com")
+        self.assertTrue((SKILL_DIR / "SKILL.md").is_file())
+
+        market = json.loads((ROOT / ".claude-plugin" / "marketplace.json").read_text(encoding="utf-8"))
+        self.assertEqual(market["name"], "humanise")
+        self.assertEqual(market["owner"]["name"], "Keshav Maheshwari")
+        self.assertEqual(market["owner"]["url"], "https://www.withkeshav.com")
+        self.assertEqual(len(market["plugins"]), 1)
+        entry = market["plugins"][0]
+        self.assertEqual(entry["name"], "humanise")
+        self.assertEqual(entry["source"], "./")
+        self.assertTrue((ROOT / "skills" / "humanise" / "SKILL.md").is_file())
+
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        self.assertIn("github.com/withkeshav/humanise", readme)
+        self.assertIn("npx skills add withkeshav/humanise", readme)
+        self.assertIn("/plugin marketplace add withkeshav/humanise", readme)
+        self.assertIn("https://www.withkeshav.com", readme)
+        self.assertIn("https://x.com/withkeshav", readme)
+        self.assertNotIn("humanise-by-keshav", readme)
+        self.assertNotIn("withkeshav/humanize", readme)
+        self.assertNotIn("humanize", plugin["keywords"])
+        self.assertNotIn("humanize", market["name"])
+        self.assertNotIn("Licence not yet chosen", readme)
+
+
+class Installer(unittest.TestCase):
+    def test_install_to_target_and_build_zip(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            target = tmp_path / "skills"
+            zip_path = tmp_path / "dist" / "humanise.zip"
+            proc = subprocess.run(
+                [sys.executable, str(INSTALL_PATH), "--target", str(target), "--zip", str(zip_path)],
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                check=False,
+            )
+            self.assertEqual(proc.returncode, 0, proc.stderr + proc.stdout)
+            installed = target / "humanise"
+            self.assertTrue((installed / "SKILL.md").is_file())
+            self.assertTrue((installed / "references" / "patterns.md").is_file())
+            self.assertTrue((installed / "scripts" / "lint.py").is_file())
+            self.assertTrue((installed / "agents" / "openai.yaml").is_file())
+            self.assertTrue((installed / "LICENSE").is_file())
+            self.assertFalse(any("__pycache__" in str(p) for p in installed.rglob("*")))
+
+            with zipfile.ZipFile(zip_path) as zf:
+                infos = zf.infolist()
+                names = zf.namelist()
+            self.assertIn("humanise/SKILL.md", names)
+            self.assertIn("humanise/references/patterns.md", names)
+            self.assertIn("humanise/references/triage.md", names)
+            self.assertIn("humanise/references/specialists/legal-writing.md", names)
+            self.assertIn("humanise/references/specialists/finance-writing.md", names)
+            self.assertIn("humanise/scripts/lint.py", names)
+            self.assertIn("humanise/agents/openai.yaml", names)
+            self.assertIn("humanise/agents/humanise_academic.toml", names)
+            self.assertIn("humanise/agents/humanise_legal_writing.toml", names)
+            self.assertIn("humanise/LICENSE", names)
+            self.assertTrue(all(n.startswith("humanise/") for n in names), names)
+            self.assertFalse(any("__pycache__" in n for n in names))
+            relative_order = [n.split("/", 1)[1] for n in names]
+            self.assertEqual(relative_order, sorted(relative_order), "ZIP entries sorted by POSIX path for cross-OS reproducibility")
+            self.assertTrue(all(info.date_time == (2026, 1, 1, 0, 0, 0) for info in infos), "fixed ZIP timestamps")
+            self.assertTrue(all(info.compress_type == zipfile.ZIP_STORED for info in infos), "stored ZIP for byte-identical rebuilds")
+
+    def test_user_skill_roots_cover_platforms(self):
+        home = Path("/home/example")
+        never = lambda name: False
+        base = [home / ".agents" / "skills", home / ".claude" / "skills", home / ".hermes" / "skills"]
+        self.assertEqual(installer.user_skill_roots(home, which=never, env={}), base)
+        native = [
+            home / ".config" / "opencode" / "skills",
+            home / ".gemini" / "config" / "skills",
+            home / ".gemini" / "skills",
+            home / ".cursor" / "skills",
+            home / ".copilot" / "skills",
+            home / ".grok" / "skills",
+        ]
+        self.assertEqual(installer.user_skill_roots(home, all_platforms=True, which=never, env={}), base + native)
+        detected = installer.user_skill_roots(home, which=lambda name: name == "opencode", env={})
+        self.assertEqual(detected, base + [home / ".config" / "opencode" / "skills"])
+        env = {"XDG_CONFIG_HOME": str(home / "xdg"), "HERMES_HOME": str(home / "hermes-home")}
+        override = installer.user_skill_roots(home, which=lambda name: name == "opencode", env=env)
+        self.assertIn(home / "hermes-home" / "skills", override)
+        self.assertIn(home / "xdg" / "opencode" / "skills", override)
+        self.assertNotIn(home / ".hermes" / "skills", override)
+
+    def test_specialist_manifests_are_current(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            outputs = installer.build_specialist_manifests(tmp_path / "agents", tmp_path / "codex", quiet=True)
+            self.assertEqual(len(outputs), 11)
+            for out in outputs:
+                committed_claude = ROOT / "agents" / out["claude_path"].name
+                committed_codex = SKILL_DIR / "agents" / out["codex_path"].name
+                self.assertTrue(committed_claude.is_file(), f"missing {committed_claude}")
+                self.assertTrue(committed_codex.is_file(), f"missing {committed_codex}")
+                self.assertEqual(committed_claude.read_bytes(), out["claude_path"].read_bytes())
+                self.assertEqual(committed_codex.read_bytes(), out["codex_path"].read_bytes())
+                self.assertEqual(out["claude_path"].read_bytes(), out["claude_text"].encode("utf-8"))
+                self.assertEqual(out["codex_path"].read_bytes(), out["codex_text"].encode("utf-8"))
+                self.assertNotIn("\u2014", out["claude_text"])
+                self.assertNotIn("\u2014", out["codex_text"])
+            self.assertIn('name = "humanise_academic"', outputs[0]["codex_text"])
+            self.assertIn("developer_instructions = '''", outputs[0]["codex_text"])
+            self.assertIn("name: humanise-academic", outputs[0]["claude_text"])
+            self.assertIn("https://www.withkeshav.com", outputs[0]["claude_text"])
+            try:
+                import tomllib
+            except ImportError:
+                tomllib = None
+            if tomllib is not None:
+                for out in outputs:
+                    parsed = tomllib.loads(out["codex_text"])
+                    self.assertTrue(parsed["name"].startswith("humanise_"))
+                    self.assertIn("developer_instructions", parsed)
+
+    def test_gemini_package_is_single_file_and_meets_upload_rules(self):
+        """The Gemini edition is one SKILL.md with a kebab-case name, all references
+        inlined, no scripts or web addresses, and humanise/ as the ZIP's top folder."""
+        with tempfile.TemporaryDirectory() as tmp:
+            dist = Path(tmp) / "dist"
+            folder, zip_path, prompt_path = installer.build_gemini_package(dist)
+            self.assertEqual(folder, (dist / "gemini" / "humanise").resolve())
+            self.assertEqual(zip_path, (dist / "gemini" / "humanise.zip").resolve())
+            self.assertEqual(prompt_path, (dist / "humanise-prompt.md").resolve())
+
+            files = [p for p in folder.rglob("*") if p.is_file()]
+            self.assertEqual([p.relative_to(folder).as_posix() for p in files], ["SKILL.md"])
+            raw = (folder / "SKILL.md").read_bytes()
+            self.assertFalse(raw.startswith(b"\xef\xbb\xbf"), "no BOM")
+            self.assertTrue(raw.startswith(b"---\n"), "frontmatter must start on line 1")
+            self.assertNotIn(b"\r\n", raw, "use LF line endings")
+            text = raw.decode("utf-8")
+            self.assertLess(len(text), 500_000)
+            self.assertLess(len(raw), 10 * 1024 * 1024)
+
+            front = re.match(r"^---\n(.*?)\n---\n", text, re.S).group(1)
+            keys = set(re.findall(r"^([a-z_]+):", front, re.M))
+            self.assertEqual(keys, {"name", "description"}, "keep Gemini frontmatter minimal")
+            name = re.search(r"^name:\s*(\S+)\s*$", front, re.M).group(1)
+            self.assertEqual(name, "humanise")
+            self.assertEqual(name, folder.name, "folder name must match the skill name")
+            self.assertRegex(name, r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
+            desc = re.search(r"^description:\s*(.+)$", front, re.M).group(1)
+            self.assertLessEqual(len(desc), 1024)
+
+            # No external files, scripts, or web addresses: everything is inlined.
+            for needle in ("scripts/lint.py", "scripts/", "references/", "assets/", "http://", "https://", "www."):
+                self.assertNotIn(needle, text)
+            self.assertGreater(len(text), len((SKILL_DIR / "SKILL.md").read_text(encoding="utf-8")))
+            catalogue = text.split("# Appendix A: Pattern catalogue", 1)[1].split("# Appendix B: Integrity audit", 1)[0]
+            self.assertEqual(
+                [int(n) for n in re.findall(r"^### (\d+)\. ", catalogue, re.M)],
+                list(range(1, 37)),
+                "all 36 patterns inlined",
+            )
+            for needle in (
+                "[CITATION NEEDED", "[UNVERIFIED", "| H | Unsupported claim",
+                "Rhythm plan", "Integrity audit table", "Source manifest", "AI use log entry",
+                "Pattern catalogue", "Integrity audit", "Submission checklist",
+                "# Appendix D: Voice profile template", "## Hard rules for me",
+                "# Appendix C: Submission checklist", "# Appendix E: Triage and meaning lock",
+                "# Appendix F: Specialist playbooks", "## Legal writing specialist", "## Finance writing specialist",
+                "[LEGAL REVIEW NEEDED", "[FINANCE REVIEW NEEDED", "never change the soul of the writing",
+                "## Commands and modes",
+                "| `init` |", "| `checklist` |", "`VOICE.md`",
+                "# License", "MIT License", "Copyright (c) 2026 Keshav Maheshwari",
+                "Keshav Maheshwari", "withkeshav.com", "x.com/withkeshav",
+                "does not evade AI detectors",
+            ):
+                self.assertIn(needle, text)
+
+            with zipfile.ZipFile(zip_path) as zf:
+                self.assertEqual(zf.namelist(), ["humanise/SKILL.md"])
+                self.assertEqual(zf.read("humanise/SKILL.md"), raw)
+
+            # Paste-ready body for chat tools without skill support: no frontmatter, same instructions.
+            prompt = prompt_path.read_text(encoding="utf-8")
+            expected = re.sub(r"^---\n.*?\n---\n", "", text, count=1, flags=re.S).lstrip("\n")
+            self.assertEqual(prompt, expected)
+            self.assertTrue(prompt.startswith("# Humanise\n"))
+            self.assertNotIn("---\nname: humanise", prompt)
+            self.assertNotIn("http://", prompt)
+            self.assertNotIn("https://", prompt)
+            self.assertIn("does not evade AI detectors", prompt)
+
+    def test_source_skill_folder_has_no_cache(self):
+        bad = [p for p in SKILL_DIR.rglob("*") if "__pycache__" in p.parts or p.suffix == ".pyc"]
+        self.assertEqual(bad, [], "run python -B or delete __pycache__ before uploading")
+
+    def test_public_docs_have_no_em_dashes(self):
+        files = [
+            "README.md", "CHANGELOG.md", "CONTRIBUTING.md", "SECURITY.md", "CITATION.cff",
+            "LICENSE", "install.sh", "install.ps1", ".gitignore", ".gitattributes",
+            ".github/PULL_REQUEST_TEMPLATE.md", ".claude-plugin/plugin.json", ".claude-plugin/marketplace.json",
+        ]
+        files += [p.relative_to(ROOT).as_posix() for p in sorted((ROOT / ".github" / "ISSUE_TEMPLATE").glob("*.yml"))]
+        for rel in files:
+            text = (ROOT / rel).read_text(encoding="utf-8")
+            self.assertNotIn("\u2014", text, f"em dash in public file: {rel}")
+        # AGENTS.md is local-only and absent in CI checkouts; check it when present.
+        if (ROOT / "AGENTS.md").exists():
+            self.assertNotIn("\u2014", (ROOT / "AGENTS.md").read_text(encoding="utf-8"), "em dash in AGENTS.md")
+
+    def test_local_only_files_are_ignored(self):
+        lines = [line.strip() for line in (ROOT / ".gitignore").read_text(encoding="utf-8").splitlines()]
+        for entry in ("AGENTS.md", ".progress/", ".agents/", ".opencode/"):
+            self.assertIn(entry, lines, f"{entry} must be ignored")
+        self.assertTrue((ROOT / "CHANGELOG.md").is_file())
+        changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+        self.assertIn("## [0.1.0] - 2026-12-20", changelog)
+        self.assertIn("## [Unreleased]", changelog)
+
+
+if __name__ == "__main__":
+    unittest.main()

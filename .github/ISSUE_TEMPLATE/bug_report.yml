@@ -1,0 +1,65 @@
+name: Bug report
+description: Report a problem with the skill, linter, installer, or packages.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: "Thanks for reporting. Do not include private drafts, secrets, or personal data."
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Where did you use Humanise?
+      options:
+        - Gemini Apps
+        - Grok
+        - Claude (web or desktop)
+        - Claude Code
+        - ChatGPT
+        - Codex
+        - OpenCode
+        - Cursor
+        - GitHub Copilot
+        - Antigravity
+        - Hermes Agent
+        - Grok Build
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: Describe the problem, including the exact error wording if there is one.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Installed with ...
+        2. Sent this request ...
+        3. Saw ...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version or commit
+      description: Release tag, commit hash, or "main".
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checks
+      options:
+        - label: I removed private text, secrets, and personal data from this report.
+          required: true
+        - label: I searched existing issues first.
+          required: true

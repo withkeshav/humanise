@@ -1,0 +1,32 @@
+name: Feature request
+description: Suggest an improvement to the skill, docs, or packaging.
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem would this solve?
+      description: Describe the writing, audit, or installation task that is hard today.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like to happen?
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives or examples
+      description: Optional examples, platform notes, or workarounds.
+  - type: checkboxes
+    id: scope
+    attributes:
+      label: Scope check
+      options:
+        - label: This request does not ask for detector evasion, detector-score promises, or invented citations.
+          required: true
+        - label: I searched existing issues first.
+          required: true
