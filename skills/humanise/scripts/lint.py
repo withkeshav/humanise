@@ -685,7 +685,7 @@ def render_text(r: dict) -> str:
         f"Words (prose): {r['words']} | Sentences: {r['sentence_count']} | Paragraphs: {r['paragraph_count']}"
     )
     out.append("")
-    out.append("RHYTHM (heuristic: similar-length runs need 3+ sentences, 8+ words on average)")
+    out.append("RHYTHM (heuristic: similar-length runs need 3+ sentences, 8+ words on average; review, never chop prose to break one)")
     ss = r["sentence_stats"]
     if ss:
         out.append(
@@ -784,7 +784,7 @@ def render_text(r: dict) -> str:
         )
     else:
         out.append("Summary: no countable findings.")
-    out.append("This is not an AI-detector score. Review each hit in context; single hits are often fine.")
+    out.append("This is not an AI-detector score. Review each hit in context; single hits are often fine, and clear parallel runs can stay.")
     return "\n".join(out)
 
 

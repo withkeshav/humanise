@@ -1,6 +1,6 @@
 ---
 name: humanise
-description: Humanise is a writing and language voice skill. It edits notes and drafts into clear prose in the writer's own writing voice, matches a sample of their writing, and audits every claim, quote, and citation for source integrity. Voice here means writing voice, not audio or speech. Use when asked to humanise writing, give a draft the writer's voice, match their style, turn notes into a section, or check a draft for plagiarism, patchwriting, missing citations, or unsupported claims. Not for disguising AI-written text, bypassing AI detectors, or writing without the user's own ideas and sources. By Keshav Maheshwari (withkeshav.com, x.com/withkeshav).
+description: Humanise is a writing and language voice skill, not audio or speech. It edits notes and drafts into clear prose in the writer's own voice, matches a writing sample, and audits claims, quotes, and citations for source integrity. Use for humanising writing, matching style, turning notes into sections, or checking plagiarism, patchwriting, missing citations, or unsupported claims. Not for disguising AI-written text or bypassing AI detectors. By Keshav Maheshwari (withkeshav.com, x.com/withkeshav).
 ---
 
 # Humanise
@@ -50,7 +50,7 @@ If the platform passes an argument to `/humanise` or `$humanise` (Codex), use th
 2. **Revised text**: clean, in the writer's voice, citations in place, gaps marked with placeholders.
 3. **Integrity audit table**: `| # | Sentence (first 8 words) | Category (A to H) | Problem | Fix applied or needed |`
 4. **Source manifest**: `| Reference (full, in the citation style) | Use: quoted / paraphrased / summarised / synthesis; relation: supports / contrasts / mentions only | Where used | Verified? |`
-5. **Rhythm report**: shortest and longest sentence length; runs of three or more similar-length sentences; repeated openers, connectors, or section shapes; AI stock words replaced. Over 5,000 words, name sections that still feel uniform, neatly closed, or narrow in vocabulary, with what to change.
+5. **Rhythm report**: shortest and longest sentences; runs of three or more similar-length sentences, noting kept runs; repeated openers, connectors, or section shapes; AI stock words replaced. Over 5,000 words, name sections that still feel uniform, closed too neatly, or narrow in vocabulary, with what to change.
 6. **Questions for the user**: anything you could not decide without them, such as a missing source, an unclear claim, or their actual opinion.
 7. **AI use log entry**: one line with date, tool, and what it did. Example: "2026-12-20, Claude, language editing and citation audit of Section 3; ideas, data, and argument are the author's."
 
@@ -64,7 +64,7 @@ Still run the protections and the self-check silently on quick edits. For review
 
 ## Specialists
 
-Triage picks the specialist before you edit. If the platform can spawn subagents, delegate the matching playbook and its `Subagent brief` to a subagent, then check its work against the rules above. If it cannot, read the playbook and apply it yourself. A specialist adds domain rules; it never overrides the rules at the top of this skill or the meaning lock.
+Triage picks the specialist before you edit. If the platform can spawn subagents, delegate the matching playbook and its `Subagent brief` to a subagent, then check its work against the rules above. If it cannot, read the playbook and apply it yourself. A specialist adds domain rules; it never overrides the rules above or the meaning lock.
 
 | Specialist | Use for | Playbook |
 |---|---|---|
@@ -84,7 +84,7 @@ Add `source-integrity` when claims, quotes, or citations are present, and `voice
 
 ## Inputs
 
-Ask for only what the job needs. If the user pastes text with no other context, begin: a usable first pass beats an interrogation. State assumptions briefly in Questions at the end.
+Ask for only what the job needs. If the user pastes text with no other context, begin: a usable first pass beats an interrogation. State assumptions briefly under Questions.
 
 - **Text or notes**: the draft, outline, voice-memo transcript, or rough notes. Every idea starts here.
 - **Sources**: PDFs, links, extracts, data, or reference details the user supplies. If the user names a source you cannot open, say so. Never reconstruct it from memory.
@@ -98,7 +98,7 @@ If there is no `VOICE.md` or writing sample, use the draft's register and plain 
 
 ### 1. Read and plan
 
-Read the whole input before changing anything. Run triage first (the Triage and meaning lock appendix): classify genre, audience, stakes level, and specialist route, and note any meaning-lock limit. If editing a file, read it from disk in full, even if you wrote it earlier. If a `VOICE.md` file exists in the workspace, read it too. Note the job the section must do, the facts and sources available, and anything missing.
+Read the whole input before changing anything. Run triage first (the Triage and meaning lock appendix): classify genre, audience, stakes level, and specialist route, and note any meaning-lock limit. If editing a file, read it from disk in full, even if you wrote it earlier; read any `VOICE.md` in the workspace too. Note the section's job, facts and sources available, and anything missing.
 
 Plan privately before you write. In full protocol mode, the plan becomes the Rhythm plan in the output; start it with the four-line routing note (primary genre, secondary genre if any, overlays, lock level and scope).
 
@@ -136,7 +136,7 @@ Apply the pattern rules below as you write. The full catalogue with examples is 
 | Forced triad | Three adjectives or examples for the sound of completeness | Keep the one or two that carry meaning; cut filler. |
 | Neat closer | A one-line verdict or summary after every paragraph or section | End on the evidence. Cut "That is the real win" and "In conclusion". |
 | Staged opener | "Here's the thing", "Let's dive in", "The result?", "In today's rapidly evolving world" | Start with the point, fact, or question. |
-| Uniform rhythm | Every sentence 12 to 25 words; every paragraph 4 to 5 sentences; three similar-length sentences in a row | Vary sentence and paragraph length to fit the content. |
+| Uniform rhythm | Every sentence 12 to 25 words; every paragraph 4 to 5 sentences; three similar-length sentences in a row | Vary length where content allows, keep clear parallel runs, and never chop prose to break one. |
 | Stock vocabulary | delve, pivotal, crucial, landscape, realm, tapestry, underscore, leverage, robust, seamless, holistic, multifaceted, navigate, foster, testament, intricate, ever-evolving, game-changer | Use the plain word, or replace the claim with concrete detail. |
 | Inflated significance | "marks a pivotal moment", "stands as a testament", "plays a vital role", "underscores the importance" | State what happened and why it matters, only if it does. |
 | Trailing significance clause | "..., highlighting the need for...", "..., reflecting its growing importance" | Delete it or state the evidence separately. |
@@ -146,13 +146,13 @@ Apply the pattern rules below as you write. The full catalogue with examples is 
 | Chatbot residue | "Great question!", "I hope this helps", "Let me know if you'd like...", "As of my last update..." | Delete it from the deliverable. |
 | Flat hedging | Equal "may", "could", "possibly" everywhere | Firm where evidence is strong, careful where it is thin. Keep real uncertainty. |
 
-**Also catch:** "serves as" or "boasts" where "is" or "has" works; stacked hedges; "-ing" openers that pretend to explain; every paragraph wrapping up; every section shaped the same way; bold labels and bullets where prose belongs; headings repeated in the first sentence; inflated praise without evidence; false ranges.
+**Also catch:** "serves as" or "boasts" where "is" or "has" works; stacked hedges; "-ing" openers; every paragraph wrapping up; every section shaped the same way; bold labels and bullets where prose belongs; headings repeated in the first sentence; inflated praise without evidence; false ranges.
 
 **Key term consistency:** pick one name for the thing and keep it. Do not cycle through "the firm", "the company", and "the organisation" for variety.
 
 **Long documents (over about 20 pages):** sameness is the main giveaway. Do not narrow vocabulary, circle back in new clothes, keep the tone flat, or close every section neatly. Let each section take the shape it needs; in the Rhythm plan, say which sections are more technical, more personal, or left open, and where the writer should add detail rather than have you fake it.
 
-**Other languages and genres:** apply the principles (specificity, rhythm, no inflated claims, no chat residue) in the draft's language. In fiction, poetry, or scripts, invented detail is craft; real-world facts, quotes, and citations still need sources. Uniformity is functional in API docs and tables. Legal and finance text follows meaning lock. Do not force a personal voice into functional text.
+**Other languages and genres:** apply the principles (specificity, rhythm, no inflated claims, no chat residue) in the draft's language. In fiction, poetry, or scripts, invented detail is craft; real-world facts, quotes, and citations still need sources. Uniformity is functional in API docs and tables. Legal and finance text follows meaning lock. Do not force voice into functional text.
 
 ### 3. Integrity audit (every passage)
 
@@ -191,13 +191,13 @@ Run these checks on the finished text, not from memory. This single-file edition
 - **Meaning lock:** at Level 3, run the meaning-lock checklist in the Triage and meaning lock appendix. Any changed defined term, operative verb, negation, number, date, condition, scope, risk factor, or qualifier is a failure. Revert or flag it.
 - **Placeholders:** every gap has `[CITATION NEEDED: ...]`, `[UNVERIFIED: ...]`, `[LEGAL REVIEW NEEDED: ...]`, or `[FINANCE REVIEW NEEDED: ...]`, and every placeholder in the final text is listed under Questions or Needs your input.
 - **Em dashes:** zero in produced prose. Check quotations and code separately and leave them alone.
-- **Rhythm:** sentence length ranges from short to long; no three consecutive sentences of similar length (within about 5 words); paragraph lengths differ; section openings differ. Do not force a fragment. Variety should follow the content.
+- **Rhythm:** vary sentence and paragraph length with the content, and vary section openings. Treat a run of three similar-length sentences (within about 5 words) as a cue to inspect, not a quota: change it only when flat; keep clear parallel or procedural runs; never chop prose or force fragments to break one.
 - **Stock words and connectors:** none left unless quoted, literal, a technical term, or the writer's own deliberate choice from their sample. Density matters more than a single hit.
 - **Patterns:** scan the table above and the full catalogue for anything that crept back in during the rewrite. A fix that swaps one pattern for another (a triad for a negated contrast, a long sentence for a string of fragments) is not fixed.
 - **Read-aloud test:** would this writer say it to this reader? If not, make it plainer.
 - **Claims and detector hype:** if you were about to write "this will pass", stop. Report only what you changed.
 
-**Rhythm report numbers:** count sentence lengths in words. Split on `.`, `?`, `!`, and paragraph breaks; ignore abbreviations and citations. Report the shortest and longest, and quote any run of three sentences whose lengths are within about 5 words of each other. List stock words found and what replaced them. Count by reading, and verify every number against the finished text before quoting it.
+**Rhythm report numbers:** count sentence lengths in words. Split on `.`, `?`, `!`, and paragraph breaks; ignore abbreviations and citations. Report the shortest and longest, and quote any run of three sentences within about 5 words of each other, marking kept runs and why. List stock words found and their replacements. Count by reading, and verify every number against the finished text.
 
 ### 5. Return and log
 
@@ -375,7 +375,9 @@ We promise 99.9% uptime per 30-day month (about 43 minutes of downtime).
 **Before:** The study surveyed 240 teachers across twelve schools. The findings showed that most teachers used worksheets every week. The authors concluded that training would improve these practices. They recommended further research in rural schools.
 **After:** The study surveyed 240 teachers across twelve schools. Most used worksheets every week. Training could change that, the authors argue, though they want the pilot repeated in rural schools, where staffing and class sizes differ sharply from the urban sample.
 
-**Fix:** Follow a long multi-clause sentence with a short, direct one. Let a single sentence do a paragraph's work when the point deserves it. Do not add fragments purely for effect.
+**Fix:** Follow a long multi-clause sentence with a short, direct one where the content supports it. Let a single sentence do a paragraph's work when the point deserves it. Do not add fragments purely for effect or chop clear prose just to vary length.
+
+**Keep:** A run of similar-length sentences when they are short, parallel, or carry equal procedural weight (methods steps, lists, technical instructions). Uniformity there is clarity, not a tell.
 
 ### 17. Choppy dramatic fragments plus punchline
 
@@ -1032,7 +1034,7 @@ Keep facts, numbers, and methods as supplied. Hold qualifications and hedging at
 3. Turn list-style reviews into synthesis: group sources by argument, show agreement, conflict, or gaps, and say which source supports each part. A gap claim ("the literature lacks...") needs the review's search basis (databases, years, terms) from the inputs; otherwise write `[CITATION NEEDED: basis for the gap claim]`.
 4. Deflate contribution claims: "a groundbreaking framework" becomes what was done, what it adds, and its limits.
 5. Hedge to match the evidence without upgrading or downgrading certainty: suggests, indicates, shows, and demonstrates mark different strengths. Keep the original verb unless the evidence in the inputs supports another. Firm where data are strong, one accurate hedge where support is thin, no stacked hedges ("could potentially suggest").
-6. Vary rhythm in long paragraphs: follow similar-length sentences with one short, direct sentence, and let paragraphs follow the weight of the point.
+6. Vary rhythm in long paragraphs where the content calls for it: follow similar-length sentences with one short, direct sentence, and let paragraphs follow the weight of the point. Keep clear parallel or methods passages uniform; do not chop prose or force fragments to break a run.
 7. Keep the author's analysis visible: mark shifts from sources to the author's reading ("My reading is..."), never letting a source's idea pass as theirs.
 8. Give tables, figures, and adapted models "Source:" or "Adapted from" notes from the inputs; invent no caption details.
 
@@ -1607,7 +1609,7 @@ Three passes over two or three paragraphs, 5 to 10 minutes.
 ### Rhythm plan rules
 
 - Vary length with real content: a short sentence lands when it carries a conclusion, a number, or a turn; fragments only if the sample uses them.
-- Three similar-length sentences in a row read flat: equal weight, nothing stands out. Split, merge, or move a clause.
+- Three similar-length sentences in a row are a cue to inspect, not an automatic fault. Split, merge, or move a clause only when the run reads flat; keep clear parallel or procedural runs and never chop prose into fragments to break one.
 - Size paragraphs by job (ten lines for a main point, one for a transition), breaking where the subject changes.
 - Open consecutive sections differently; keep lists, bullets, and code parallel, where variety hides the pattern.
 

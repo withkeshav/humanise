@@ -1,7 +1,7 @@
 {
   "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
   "name": "humanise",
-  "description": "Humanise, by Keshav Maheshwari: a writing and language voice skill, not audio, that gives your drafts your own voice and audits every claim, quote, and citation.",
+  "description": "Humanise, by Keshav Maheshwari: a writing and language voice skill, not audio or speech, that gives your drafts your own voice and audits every claim, quote, and citation for source integrity. Not for disguising AI-written text.",
   "owner": {
     "name": "Keshav Maheshwari",
     "url": "https://www.withkeshav.com"
@@ -10,7 +10,7 @@
     {
       "name": "humanise",
       "source": "./",
-      "description": "A writing and language voice skill that edits drafts in your own writing voice and audits claims, quotes, and citations for source integrity. Not audio or speech. Includes eleven specialist subagents and a meaning lock for legal, finance, and academic text.",
+      "description": "Humanise, by Keshav Maheshwari. A writing and language voice skill, not audio or speech. Edits drafts in your own writing voice and audits every claim, quote, and citation for source integrity. Not for disguising AI-written text. One skill, seven commands, eleven specialist subagents, and a meaning lock for legal, finance, and academic text.",
       "category": "writing",
       "tags": [
         "writing",

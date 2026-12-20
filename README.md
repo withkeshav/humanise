@@ -60,9 +60,10 @@ Restart or reload your tool if Humanise does not appear.
 If a user gives you this repository and asks you to install Humanise:
 
 1. In a local agent with shell and file access, clone the repo and run `python scripts/install.py` (or `python scripts/install.py --all` for every known user-wide folder). Without Python, run `sh install.sh --source .` on macOS or Linux, or `powershell -ExecutionPolicy Bypass -File .\install.ps1 -Source .` on Windows.
-2. In Claude Code, `/plugin marketplace add withkeshav/humanise` also works; then install **Humanise** from `/plugin`.
-3. In a chat or hosted app that cannot run local commands (claude.ai, Claude Desktop, Claude Duet, ChatGPT web, Gemini Apps, Grok web), upload `dist/humanise.zip` or `dist/gemini/humanise/SKILL.md` under Skills. You cannot install from a repo URL alone there.
-4. After install, read `skills/humanise/SKILL.md` or the installed skill before doing the task, then use `/humanise`, `$humanise`, or ask for the Humanise skill.
+2. In Claude Code, `/plugin marketplace add withkeshav/humanise` then install **Humanise** from `/plugin`, or run `/plugin install humanise --marketplace withkeshav/humanise`.
+3. In claude.ai, Claude Desktop, and Claude Duet, add the repository as a plugin marketplace: open **Plugins** (or **Customize > Plugins**), select **Add > Add marketplace**, enter `withkeshav/humanise` or `https://github.com/withkeshav/humanise`, install **Humanise**, and turn on **Sync automatically** if offered. Duet and Claude Code signed in to the same account use that account install. Do not ask Claude in a chat to install the repo URL or upload the skill ZIP when automatic updates are wanted; that path can become a converted My Uploads skill plugin.
+4. For a manual Claude upload, use `dist/humanise-plugin.zip` with **Plugins > Add > Upload plugin**. For ChatGPT web, Gemini Apps, and Grok web, upload `dist/humanise.zip` or `dist/gemini/humanise/SKILL.md` under Skills. Hosted apps that cannot run local commands need an uploaded package.
+5. After install, read `skills/humanise/SKILL.md` or the installed skill before doing the task, then use `/humanise`, `$humanise`, or ask for the Humanise skill.
 
 See [INSTALL.md](INSTALL.md) for platform folders, flags, checksum verification, backups, and uninstall.
 
@@ -124,14 +125,16 @@ Local agent tools that support subagents get eleven Claude Code plugin agents an
 | Claude Code, Codex, OpenCode, Cursor, Gemini CLI, GitHub Copilot, Antigravity, Hermes, Grok Build, ChatGPT desktop | `skills/humanise/` | One-line installer, Python installer, `npx skills add`, or copy the folder |
 | Gemini Apps (web and Mac app) | `dist/gemini/humanise/SKILL.md` | Customize > Skills > Create > Upload, choose the single file |
 | Grok (web, iOS, Android) | `dist/gemini/humanise/SKILL.md` | grok.com > Plugins > Skills > New Skill, upload the single file |
-| claude.ai, Claude Desktop, and Claude Duet | `dist/humanise.zip` | Customize > Skills > Add > Upload skill; Claude Duet uses account skills |
+| claude.ai, Claude Desktop, and Claude Duet | Repository marketplace `withkeshav/humanise` (recommended), `dist/humanise-plugin.zip` (manual plugin upload), or `dist/humanise.zip` (skill-only fallback) | Plugins > Add > Add marketplace with the repo, then install **Humanise** and turn on Sync automatically or use Check for updates. For manual upload use Plugins > Add > Upload plugin. Duet uses the account plugin. The skill-only ZIP becomes a My Uploads converted plugin with no automatic updates. |
 | ChatGPT on the web (where Skills is enabled) | `dist/humanise.zip` or the single `SKILL.md` | Plugins > Skills > Add > Upload from your computer |
 | Any chat tool without skill support | `dist/humanise-prompt.md` | Paste into custom instructions, or attach it and ask the model to follow it |
 
 ## Other install routes
 
 - Open skills CLI: `npx skills add withkeshav/humanise`
-- Claude Code plugin marketplace: `/plugin marketplace add withkeshav/humanise`
+- Claude Code plugin marketplace: `/plugin marketplace add withkeshav/humanise`, then `/plugin install humanise --marketplace withkeshav/humanise`
+- Claude Desktop, claude.ai, and Claude Duet marketplace: add `withkeshav/humanise` with **Add marketplace**, install **Humanise**, and enable **Sync automatically** or use **Check for updates**. Marketplace plugins update from the repository after a new release syncs, without another acceptance step.
+- Manual Claude upload: `dist/humanise-plugin.zip` under **Plugins > Add > Upload plugin**. Uploaded copies do not update automatically.
 - Full platform folders, Python and shell installer flags, checksum verification, update and backup behaviour, uninstall steps, and web app upload flows: [INSTALL.md](INSTALL.md).
 
 ## Usage examples
@@ -158,8 +161,9 @@ install.sh, install.ps1              one-line cross-platform installers
   ISSUE_TEMPLATE/                    bug report, feature request, contact links
   PULL_REQUEST_TEMPLATE.md           contributor checklist
 .claude-plugin/
-  plugin.json                        Claude Code plugin manifest (v0.1.1, MIT)
-  marketplace.json                   lets Claude Code install from this repo
+  plugin.json                        Claude plugin manifest (v0.1.2, MIT)
+  icon.png                           Claude plugin icon (1024 px PNG)
+  marketplace.json                   lets Claude Code, Claude Desktop, claude.ai, and Duet add this repo as a marketplace
 agents/                              eleven Claude Code plugin specialist agents
 skills/humanise/
   SKILL.md                           core instructions (licence MIT)
@@ -179,12 +183,13 @@ tests/test_lint.py                   unit tests for linter, package, installer, 
 dist/
   gemini/humanise/SKILL.md           single-file web edition for Gemini Apps and Grok
   gemini/humanise.zip                same single file zipped with humanise/ at the top (fallback)
-  humanise.zip                       full multi-file package for claude.ai, Claude Desktop, ChatGPT
+  humanise.zip                       full multi-file skill package for claude.ai skills, ChatGPT, and sharing
+  humanise-plugin.zip                authored Claude plugin for manual uploads: plugin.json, icon, skill, root agents, README, LICENSE
   humanise-prompt.md                 paste-ready prompt for chats without skill support
 human-writing-and-integrity-protocol.pdf   original protocol document; live source of truth is skills/humanise/
 ```
 
-The single-file edition, paste-ready prompt, Claude specialist agents, and Codex specialist agents are generated from `skills/humanise/` by `scripts/install.py`. Edit the source, not the generated copies.
+The single-file edition, paste-ready prompt, Claude specialist agents, Codex specialist agents, and `dist/humanise.zip` and `dist/humanise-plugin.zip` packages are generated from `skills/humanise/` by `scripts/install.py`. Edit the source, not the generated copies.
 
 ## Optional linter
 
@@ -198,7 +203,7 @@ python skills/humanise/scripts/lint.py draft.revised.md --locked-diff draft.md
 python skills/humanise/scripts/lint.py draft.md --allow-term robust --allow-term leverage
 ```
 
-It reports em dashes and spaced double hyphens; stock words and phrases; mechanical connectors; negative parallelism; trailing `-ing` clauses; sentence length range, median, mean, standard deviation, and similar-length runs; paragraph lengths; repeated openers; and placeholders. A single hit is often fine in context. Review the flagged passages instead of chasing a zero count.
+It reports em dashes and spaced double hyphens; stock words and phrases; mechanical connectors; negative parallelism; trailing `-ing` clauses; sentence length range, median, mean, standard deviation, and similar-length runs; paragraph lengths; repeated openers; and placeholders. A single hit is often fine in context. Review the flagged passages instead of chasing a zero count: keep clear parallel or procedural runs rather than chopping prose to break them.
 
 `--locked-diff BEFORE` compares locked tokens between the before file and the target file: numbers, dates, units, citations, quotes, URLs, and code spans. Changed tokens appear as removed and added items, so a style edit cannot silently alter a figure, date, quotation, or citation. Use `--allow-term WORD` to ignore a literal stock word or phrase for that run; repeat it as needed. A changed locked token exits with code 1 under `--fail-on-findings`. The extractor handles common forms and compares tokens as multisets per category, so treat it as a guardrail, not a formal proof.
 
@@ -208,14 +213,15 @@ It reports em dashes and spaced double hyphens; stock words and phrases; mechani
 python -B -m unittest discover -s tests -v
 ```
 
-The tests cover the linter, portable frontmatter, licence, commands, specialist playbooks, generated Claude and Codex agents, triage and meaning lock, installer target detection, ZIP reproducibility, and the single-file web edition.
+The tests cover the linter, portable frontmatter and 500-character description limit, licence, commands, specialist playbooks, generated Claude and Codex agents, triage and meaning lock, installer target detection, skill and plugin ZIP layouts and reproducibility, and the single-file web edition.
 
 ## Rebuild and update
 
 ```bash
 python scripts/install.py --gemini        # dist/gemini/humanise/SKILL.md, dist/gemini/humanise.zip, dist/humanise-prompt.md
-python scripts/install.py --zip           # dist/humanise.zip (full multi-file package)
-python scripts/install.py --gemini --zip  # both packages, plus fresh specialist manifests
+python scripts/install.py --zip           # dist/humanise.zip and dist/humanise-plugin.zip
+python scripts/install.py --plugin-zip    # dist/humanise-plugin.zip only
+python scripts/install.py --gemini --zip  # all packages, plus fresh specialist manifests
 python scripts/install.py --all           # refresh every known user-wide agent install
 ```
 
@@ -230,8 +236,8 @@ python scripts/install.py --all           # refresh every known user-wide agent 
 
 ## Publishing and marketplaces
 
-- Repository: [github.com/withkeshav/humanise](https://github.com/withkeshav/humanise). Share the one-line installers for local tools, `npx skills add withkeshav/humanise`, the single file for Gemini Apps and Grok, and `dist/humanise.zip` for claude.ai, Claude Desktop, and ChatGPT.
-- **No official marketplace listing yet.** Official Claude and ChatGPT plugin directories need review processes and real usage evidence. The GitHub repo, one-line installers, skills CLI, uploadable packages, and Claude Code's repo-based plugin marketplace are enough to prove the skill first. Apply for listings later, once there are users and feedback to point to.
+- Repository: [github.com/withkeshav/humanise](https://github.com/withkeshav/humanise). Share the one-line installers for local tools, `npx skills add withkeshav/humanise`, the single file for Gemini Apps and Grok, the repository marketplace (`withkeshav/humanise`) for Claude Desktop, claude.ai, Claude Duet, and Claude Code, `dist/humanise-plugin.zip` for manual Claude plugin uploads, and `dist/humanise.zip` for skill-only uploads and ChatGPT.
+- **No official marketplace listing yet.** Official Claude and ChatGPT plugin directories need review processes and real usage evidence. The GitHub repo, one-line installers, skills CLI, uploadable packages, and the repo-based plugin marketplace are enough to prove the skill first. Apply for listings later, once there are users and feedback to point to.
 - Impeccable-style installer polish (interactive provider detection, update command, hooks, and a dedicated site) is optional future work.
 
 ## Credits and sources
@@ -240,7 +246,7 @@ python scripts/install.py --all           # refresh every known user-wide agent 
 - Pattern research draws on Wikipedia's *Signs of AI writing* (WikiProject AI Cleanup), and on the public discussion of humaniser skills such as `blader/humanizer`. All before/after examples here are original.
 - Packaging and context-file ideas (`VOICE.md`, commands, specialist subagents, multi-agent manifests) are inspired by [Impeccable](https://github.com/pbakaus/impeccable) by Paul Bakaus. No Impeccable content is included here.
 - Turnitin product claims and provider watermark and provenance details in `references/research.md` were checked against primary sources on 20 December 2026. Figures the original brief could not trace are flagged and are not repeated as fact.
-- Platform packaging was checked against current documentation on 20 December 2026 for Gemini Apps, Grok, Claude skills, Claude Code plugins, ChatGPT and Codex skills, OpenCode, Antigravity, Hermes Agent, and the skills CLI.
+- Platform packaging and plugin update behavior were checked against current documentation on 20 December 2026 for Gemini Apps, Grok, Claude skills, Claude plugins and marketplaces, Claude Desktop, Claude Duet, Claude Code plugins, ChatGPT and Codex skills, OpenCode, Antigravity, Hermes Agent, and the skills CLI.
 
 ## How these docs are written
 

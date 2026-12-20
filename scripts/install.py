@@ -8,8 +8,9 @@ Examples:
     python scripts/install.py --target DIR    # custom skills folder: DIR/humanise
     python scripts/install.py --gemini        # web single file, ZIP fallback, and paste-ready prompt
     python scripts/install.py --web           # alias for --gemini
-    python scripts/install.py --zip           # full multi-file dist/humanise.zip for claude.ai, ChatGPT, sharing
-    python scripts/install.py --gemini --zip  # both packages
+    python scripts/install.py --zip           # skill ZIP and authored plugin ZIP under dist/
+    python scripts/install.py --plugin-zip    # authored Claude plugin ZIP (with icon) for manual uploads or sharing
+    python scripts/install.py --gemini --zip  # all packages
     python scripts/install.py --uninstall     # remove installed copies from selected user-wide folders
     python scripts/install.py --target DIR --uninstall
     python scripts/install.py --backup        # save the old installed copy under ~/.humanise/backups before updating
@@ -26,7 +27,10 @@ User-wide folders:
 Web uploads:
     Gemini Apps (web and Mac app): Customize > Skills > Create > Upload, choose dist/gemini/humanise/SKILL.md
     Grok (web, iOS, Android): Plugins > Skills > New Skill, upload dist/gemini/humanise/SKILL.md
-    claude.ai and Claude Desktop: Customize > Skills > Add > Upload skill, choose dist/humanise.zip
+    claude.ai, Claude Desktop, and Claude Duet: Plugins (or Customize > Plugins) > Add > Add marketplace,
+        enter withkeshav/humanise, install Humanise, then turn on Sync automatically or use Check for updates.
+        For a manual upload, choose Plugins > Add > Upload plugin with dist/humanise-plugin.zip (authored
+        plugin) or dist/humanise.zip (skill-only fallback).
     ChatGPT (where Skills is enabled): Plugins > Skills > Add > Upload from your computer
 
 Generated specialist manifests:
@@ -215,10 +219,23 @@ def uninstall_from(skills_root: Path) -> None:
         print(f"  = not installed: {destination}")
 
 
-def build_zip(zip_path: Path, source: Path = SOURCE) -> Path:
-    """Write a ZIP whose top-level folder is humanise/, with SKILL.md inside it."""
+def _write_reproducible_zip(zip_path: Path, entries: list[tuple[str, bytes]]) -> int:
+    """Write stored ZIP entries under a single humanise/ top-level folder, reproducibly."""
     zip_path = zip_path.resolve()
     zip_path.parent.mkdir(parents=True, exist_ok=True)
+    with zipfile.ZipFile(zip_path, "w", compression=zipfile.ZIP_STORED) as zf:
+        for relative, data in sorted(entries, key=lambda item: item[0]):
+            arcname = f"{SKILL_NAME}/{relative}"
+            info = zipfile.ZipInfo(arcname, date_time=FIXED_ZIP_TIME)
+            info.compress_type = zipfile.ZIP_STORED
+            info.create_system = 3
+            info.external_attr = 0o644 << 16
+            zf.writestr(info, data, compress_type=zipfile.ZIP_STORED)
+    return len(entries)
+
+
+def build_zip(zip_path: Path, source: Path = SOURCE) -> Path:
+    """Write a ZIP whose top-level folder is humanise/, with SKILL.md inside it."""
     files = sorted(
         (
             p for p in source.rglob("*") if p.is_file() and not any(
@@ -227,17 +244,42 @@ def build_zip(zip_path: Path, source: Path = SOURCE) -> Path:
         ),
         key=lambda p: p.relative_to(source).as_posix(),
     )
-    with zipfile.ZipFile(zip_path, "w", compression=zipfile.ZIP_STORED) as zf:
-        for path in files:
-            arcname = f"{SKILL_NAME}/{path.relative_to(source).as_posix()}"
-            info = zipfile.ZipInfo(arcname, date_time=FIXED_ZIP_TIME)
-            info.compress_type = zipfile.ZIP_STORED
-            info.create_system = 3
-            info.external_attr = 0o644 << 16
-            zf.writestr(info, path.read_bytes(), compress_type=zipfile.ZIP_STORED)
-    label = "file" if len(files) == 1 else "files"
-    print(f"  + {zip_path} ({len(files)} {label}, top-level folder: {SKILL_NAME}/)")
-    return zip_path
+    entries = [(path.relative_to(source).as_posix(), path.read_bytes()) for path in files]
+    count = _write_reproducible_zip(zip_path, entries)
+    label = "file" if count == 1 else "files"
+    print(f"  + {zip_path.resolve()} ({count} {label}, top-level folder: {SKILL_NAME}/)")
+    return zip_path.resolve()
+
+
+def build_plugin_zip(zip_path: Path) -> Path:
+    """Write the authored Claude plugin ZIP with humanise/ as its single top-level folder.
+
+    The archive holds only plugin files: .claude-plugin/plugin.json, .claude-plugin/icon.png,
+    skills/humanise/, the eleven root agents/*.md, README.md, and LICENSE. It excludes
+    marketplace.json, tests, dist, repository docs, and local-only files.
+    """
+    entries: list[tuple[str, bytes]] = [
+        (".claude-plugin/plugin.json", (ROOT / ".claude-plugin" / "plugin.json").read_bytes()),
+        (".claude-plugin/icon.png", (ROOT / ".claude-plugin" / "icon.png").read_bytes()),
+        ("README.md", (ROOT / "README.md").read_bytes()),
+        ("LICENSE", (ROOT / "LICENSE").read_bytes()),
+    ]
+    for path in sorted((ROOT / "agents").glob("*.md"), key=lambda item: item.name):
+        entries.append((f"agents/{path.name}", path.read_bytes()))
+    skill_files = sorted(
+        (
+            p for p in SOURCE.rglob("*") if p.is_file() and not any(
+                part in {"__pycache__", ".DS_Store"} for part in p.parts
+            ) and p.suffix != ".pyc"
+        ),
+        key=lambda p: p.relative_to(SOURCE).as_posix(),
+    )
+    for path in skill_files:
+        entries.append((f"skills/{SKILL_NAME}/{path.relative_to(SOURCE).as_posix()}", path.read_bytes()))
+    count = _write_reproducible_zip(zip_path, entries)
+    label = "file" if count == 1 else "files"
+    print(f"  + {zip_path.resolve()} ({count} {label}, top-level folder: {SKILL_NAME}/, authored Claude plugin)")
+    return zip_path.resolve()
 
 
 def _split_frontmatter(text: str, label: str) -> tuple[str, str]:
@@ -402,7 +444,8 @@ def build_gemini_skill_md() -> str:
     """Build the single-file web edition of SKILL.md for Gemini Apps, Grok, and other single-file uploads.
 
     The edition:
-    - keeps frontmatter to name and description (valid kebab-case name, under 1024 chars);
+    - keeps frontmatter to name and description (valid kebab-case name, at most 500 chars so Claude
+      Desktop converted uploads do not truncate it, and always under the Agent Skills limit of 1024);
     - inlines the pattern catalogue, integrity audit, submission checklist, voice profile template,
       triage and meaning lock protocol, and all eleven specialist playbooks;
     - contains no scripts, no reference-file paths, and no web addresses;
@@ -426,8 +469,8 @@ def build_gemini_skill_md() -> str:
     description = desc_match.group(1)
     if not NAME_RE.fullmatch(name):
         raise ValueError(f"SKILL.md: name {name!r} is not lowercase kebab-case")
-    if not (1 <= len(description) <= 1024):
-        raise ValueError("SKILL.md: description must be 1 to 1024 characters")
+    if not (1 <= len(description) <= 500):
+        raise ValueError("SKILL.md: description must be 1 to 500 characters")
     if ": " in description or description[:1] in "!&*[]{}|>@`\"'#%":
         raise ValueError("SKILL.md: description needs quoting for YAML; simplify it before building")
 
@@ -442,14 +485,14 @@ def build_gemini_skill_md() -> str:
     )
     body = _replace_once(
         body,
-        "Run these checks on the finished text, not from memory. `scripts/lint.py` does the countable parts if Python 3 is available. Use it when editing a file, and do the rest by reading.",
+        "Run these checks on the finished text, not from memory. `scripts/lint.py` does the countable parts when Python 3 is available; use it on files; read for the rest.",
         "Run these checks on the finished text, not from memory. This single-file edition has no script; do every check by reading the finished text.",
         "lint script paragraph",
     )
     body = _replace_once(
         body,
-        "If you run the script, verify its counts against the text before quoting them.",
-        "Count by reading, and verify every number against the finished text before quoting it.",
+        "Verify script counts against the text.",
+        "Count by reading, and verify every number against the finished text.",
         "lint script sentence",
     )
     body = _adapt_for_single_file(body)
@@ -613,7 +656,14 @@ def main(argv: list[str] | None = None) -> int:
         nargs="?",
         const=str(ROOT / "dist" / f"{SKILL_NAME}.zip"),
         metavar="PATH",
-        help="Build the full multi-file ZIP for claude.ai, Claude Desktop, ChatGPT, or sharing (default: dist/humanise.zip).",
+        help="Build the full multi-file skill ZIP for claude.ai, ChatGPT, or sharing (default: dist/humanise.zip). With the default path, also builds dist/humanise-plugin.zip.",
+    )
+    parser.add_argument(
+        "--plugin-zip",
+        nargs="?",
+        const=str(ROOT / "dist" / f"{SKILL_NAME}-plugin.zip"),
+        metavar="PATH",
+        help="Build the authored Claude plugin ZIP for manual upload, marketplaces, or sharing (default: dist/humanise-plugin.zip).",
     )
     parser.add_argument(
         "--uninstall",
@@ -627,9 +677,16 @@ def main(argv: list[str] | None = None) -> int:
     )
     args = parser.parse_args(argv)
 
-    if args.uninstall and (args.gemini or args.zip is not None):
-        print("error: --uninstall cannot be combined with --gemini or --zip", file=sys.stderr)
+    if args.uninstall and (args.gemini or args.zip is not None or args.plugin_zip is not None):
+        print("error: --uninstall cannot be combined with --gemini, --zip, or --plugin-zip", file=sys.stderr)
         return 2
+
+    if (
+        args.zip is not None
+        and args.plugin_zip is None
+        and Path(args.zip).expanduser().resolve() == (ROOT / "dist" / f"{SKILL_NAME}.zip").resolve()
+    ):
+        args.plugin_zip = str(ROOT / "dist" / f"{SKILL_NAME}-plugin.zip")
 
     explicit = bool(args.user or args.all or args.project or args.target)
 
@@ -659,7 +716,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"error: {exc}", file=sys.stderr)
         return 2
 
-    do_install = explicit or (args.zip is None and not args.gemini)
+    do_install = explicit or (args.zip is None and not args.gemini and args.plugin_zip is None)
 
     if do_install:
         print(f"Installing {SKILL_NAME} from {SOURCE}")
@@ -691,7 +748,11 @@ def main(argv: list[str] | None = None) -> int:
         print("Packaging full multi-file skill")
         build_zip(Path(args.zip).expanduser())
 
-    if do_install or args.gemini or args.zip is not None:
+    if args.plugin_zip is not None:
+        print("Packaging authored Claude plugin")
+        build_plugin_zip(Path(args.plugin_zip).expanduser())
+
+    if do_install or args.gemini or args.zip is not None or args.plugin_zip is not None:
         print()
         print("Next steps:")
         if do_install:
@@ -705,8 +766,14 @@ def main(argv: list[str] | None = None) -> int:
             print("    or say 'Use the Humanise skill to ...'.")
             print("  - Any chat without skill support: paste dist/humanise-prompt.md into custom instructions,")
             print("    or attach it and ask the model to follow it.")
-        if args.zip is not None:
-            print("  - claude.ai / Claude Desktop: Customize > Skills > Add > Upload skill, choose dist/humanise.zip.")
+        if args.zip is not None or args.plugin_zip is not None:
+            print("  - claude.ai / Claude Desktop / Claude Duet: Plugins (or Customize > Plugins) > Add >")
+            print("    Add marketplace, enter withkeshav/humanise, install Humanise, then turn on")
+            print("    Sync automatically or use Check for updates. Duet uses the same account install.")
+            print("  - Manual Claude upload: Plugins > Add > Upload plugin with dist/humanise-plugin.zip for")
+            print("    the authored plugin (icon, metadata, README, license, and eleven subagents), or")
+            print("    dist/humanise.zip for a skill-only fallback. A skill-only upload is wrapped as a")
+            print("    My Uploads plugin and needs manual replacement to update.")
             print("  - ChatGPT (where Skills is enabled): Plugins > Skills > Add > Upload from your computer,")
             print("    choose dist/humanise.zip or the single file dist/gemini/humanise/SKILL.md.")
     return 0

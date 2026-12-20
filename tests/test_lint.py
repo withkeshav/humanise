@@ -2,6 +2,7 @@ import importlib.util
 import json
 import os
 import re
+import struct
 import subprocess
 import sys
 import tempfile
@@ -81,6 +82,8 @@ class LintOnFixtures(unittest.TestCase):
         self.assertEqual(proc.returncode, 0, proc.stderr)
         self.assertIn("not an AI-detector score", proc.stdout)
         self.assertIn("RHYTHM", proc.stdout)
+        self.assertIn("review, never chop prose to break one", proc.stdout)
+        self.assertIn("clear parallel runs can stay", proc.stdout)
         self.assertIn("Stock vocabulary", proc.stdout)
 
     def test_missing_file_returns_error(self):
@@ -234,6 +237,11 @@ class SkillPackage(unittest.TestCase):
         self.assertRegex(name.group(1), r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
         desc = re.search(r"^description:\s*(.+)$", frontmatter, re.M)
         self.assertIsNotNone(desc)
+        self.assertLessEqual(
+            len(desc.group(1)),
+            500,
+            "keep the description at 500 characters or fewer so Claude Desktop converted uploads do not truncate it",
+        )
         self.assertLessEqual(len(desc.group(1)), 1024)
         self.assertIn("humanise", desc.group(1).lower())
         self.assertNotIn("humanize", desc.group(1).lower())
@@ -312,6 +320,18 @@ class SkillPackage(unittest.TestCase):
         self.assertIn("does not evade ai detectors", lowered)
         self.assertIn("never describe output as", lowered)
 
+    def test_rhythm_guidance_balances_variety_against_choppy_prose(self):
+        lowered = self.skill_text.lower()
+        self.assertIn("cue to inspect, not a quota", lowered)
+        self.assertIn("never chop prose or force fragments", lowered)
+        rhythm = (SKILL_DIR / "references" / "specialists" / "voice-rhythm.md").read_text(encoding="utf-8").lower()
+        self.assertIn("cue to inspect, not an automatic fault", rhythm)
+        self.assertIn("never chop prose into fragments", rhythm)
+        patterns = (SKILL_DIR / "references" / "patterns.md").read_text(encoding="utf-8")
+        self.assertIn("Uniformity there is clarity, not a tell.", patterns)
+        academic = (SKILL_DIR / "references" / "specialists" / "academic-writing.md").read_text(encoding="utf-8")
+        self.assertIn("do not chop prose or force fragments to break a run", academic)
+
     def test_optional_onboarding_and_provenance_rules(self):
         lowered = self.skill_text.lower()
         self.assertIn("never block help on voice setup", lowered)
@@ -346,16 +366,19 @@ class SkillPackage(unittest.TestCase):
         self.assertIn("not audio", text.lower())
         self.assertNotIn("\u2014", text)
 
-    def test_launch_version_is_0_1_1(self):
+    def test_launch_version_is_0_1_2(self):
         frontmatter = self.skill_text.split("---", 2)[1]
-        self.assertIn('version: "0.1.1"', frontmatter)
+        self.assertIn('version: "0.1.2"', frontmatter)
         plugin = json.loads((ROOT / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
-        self.assertEqual(plugin["version"], "0.1.1")
+        self.assertEqual(plugin["version"], "0.1.2")
         citation = (ROOT / "CITATION.cff").read_text(encoding="utf-8")
-        self.assertRegex(citation, r"(?m)^version: 0\.1\.1$")
+        self.assertRegex(citation, r"(?m)^version: 0\.1\.2$")
         changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+        self.assertIn("## [0.1.2] - 2026-12-20", changelog)
         self.assertIn("## [0.1.1] - 2026-12-20", changelog)
         self.assertIn("## [0.1.0] - 2026-12-20", changelog)
+        self.assertIn("[Unreleased]: https://github.com/withkeshav/humanise/compare/v0.1.2...HEAD", changelog)
+        self.assertIn("[0.1.2]: https://github.com/withkeshav/humanise/releases/tag/v0.1.2", changelog)
         self.assertNotIn("## [1.0.0]", changelog)
 
     def test_repo_license_and_claude_plugin_manifests(self):
@@ -371,21 +394,52 @@ class SkillPackage(unittest.TestCase):
         self.assertEqual(plugin["repository"], "https://github.com/withkeshav/humanise")
         self.assertEqual(plugin["author"]["url"], "https://www.withkeshav.com")
         self.assertTrue((SKILL_DIR / "SKILL.md").is_file())
+        icon_path = ROOT / ".claude-plugin" / "icon.png"
+        self.assertTrue(icon_path.is_file(), "plugin icon.png is required to clear the validator icon warning")
+        icon = icon_path.read_bytes()
+        self.assertTrue(icon.startswith(b"\x89PNG\r\n\x1a\n"), "plugin icon must be a PNG")
+        width, height = struct.unpack(">II", icon[16:24])
+        self.assertEqual(width, height, "plugin icon must be square")
+        self.assertGreaterEqual(width, 512)
+        self.assertLessEqual(width, 2048)
+        self.assertLess(len(icon), 2 * 1024 * 1024, "plugin icon must be under 2 MB")
+        self.assertLessEqual(len(plugin["description"]), 500)
+        self.assertIn("Keshav Maheshwari", plugin["description"])
+        self.assertIn("Not for disguising AI-written text", plugin["description"])
+        self.assertIn("not audio or speech", plugin["description"].lower())
 
         market = json.loads((ROOT / ".claude-plugin" / "marketplace.json").read_text(encoding="utf-8"))
         self.assertEqual(market["name"], "humanise")
         self.assertEqual(market["owner"]["name"], "Keshav Maheshwari")
         self.assertEqual(market["owner"]["url"], "https://www.withkeshav.com")
+        self.assertLessEqual(len(market["description"]), 500)
+        self.assertIn("Keshav Maheshwari", market["description"])
+        self.assertIn("Not for disguising AI-written text", market["description"])
         self.assertEqual(len(market["plugins"]), 1)
         entry = market["plugins"][0]
         self.assertEqual(entry["name"], "humanise")
         self.assertEqual(entry["source"], "./")
+        self.assertLessEqual(len(entry["description"]), 500)
+        self.assertIn("Keshav Maheshwari", entry["description"])
+        self.assertIn("Not for disguising AI-written text", entry["description"])
+        self.assertIn("not audio or speech", entry["description"].lower())
         self.assertTrue((ROOT / "skills" / "humanise" / "SKILL.md").is_file())
 
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        install = (ROOT / "INSTALL.md").read_text(encoding="utf-8")
         self.assertIn("github.com/withkeshav/humanise", readme)
         self.assertIn("npx skills add withkeshav/humanise", readme)
         self.assertIn("/plugin marketplace add withkeshav/humanise", readme)
+        self.assertIn("/plugin install humanise --marketplace withkeshav/humanise", readme)
+        self.assertIn("Add marketplace", readme)
+        self.assertIn("Sync automatically", readme)
+        self.assertIn("dist/humanise-plugin.zip", readme)
+        self.assertIn("Add marketplace", install)
+        self.assertIn("Sync automatically", install)
+        self.assertIn("dist/humanise-plugin.zip", install)
+        self.assertIn("/plugin install humanise --marketplace withkeshav/humanise", install)
+        self.assertNotIn("You cannot install from a repo URL alone there", readme)
+        self.assertNotIn("You cannot install from a repo URL alone there", install)
         self.assertIn("https://www.withkeshav.com", readme)
         self.assertIn("https://x.com/withkeshav", readme)
         self.assertNotIn("humanise-by-keshav", readme)
@@ -436,6 +490,91 @@ class Installer(unittest.TestCase):
             self.assertEqual(relative_order, sorted(relative_order), "ZIP entries sorted by POSIX path for cross-OS reproducibility")
             self.assertTrue(all(info.date_time == (2026, 1, 1, 0, 0, 0) for info in infos), "fixed ZIP timestamps")
             self.assertTrue(all(info.compress_type == zipfile.ZIP_STORED for info in infos), "stored ZIP for byte-identical rebuilds")
+
+    def test_plugin_zip_has_authored_plugin_layout(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            zip_path = tmp_path / "dist" / "humanise-plugin.zip"
+            env = {**os.environ, "HOME": str(tmp_path), "USERPROFILE": str(tmp_path)}
+            proc = subprocess.run(
+                [sys.executable, str(INSTALL_PATH), "--plugin-zip", str(zip_path)],
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                check=False,
+                env=env,
+            )
+            self.assertEqual(proc.returncode, 0, proc.stderr + proc.stdout)
+            self.assertFalse((tmp_path / ".agents").exists(), "--plugin-zip must not install into user folders")
+            with zipfile.ZipFile(zip_path) as zf:
+                infos = zf.infolist()
+                names = zf.namelist()
+                manifest = zf.read("humanise/.claude-plugin/plugin.json")
+                icon = zf.read("humanise/.claude-plugin/icon.png")
+                readme = zf.read("humanise/README.md")
+                license_text = zf.read("humanise/LICENSE")
+                skill_md = zf.read("humanise/skills/humanise/SKILL.md")
+
+            self.assertTrue(all(n.startswith("humanise/") for n in names), names)
+            required = {
+                "humanise/.claude-plugin/plugin.json",
+                "humanise/.claude-plugin/icon.png",
+                "humanise/README.md",
+                "humanise/LICENSE",
+                "humanise/skills/humanise/SKILL.md",
+                "humanise/skills/humanise/LICENSE",
+                "humanise/skills/humanise/references/patterns.md",
+                "humanise/skills/humanise/scripts/lint.py",
+                "humanise/skills/humanise/agents/openai.yaml",
+                "humanise/skills/humanise/agents/humanise_academic.toml",
+                "humanise/agents/humanise-academic.md",
+                "humanise/agents/humanise-voice-rhythm.md",
+            }
+            for name in sorted(required):
+                self.assertIn(name, names)
+            for forbidden in (
+                "humanise/.claude-plugin/marketplace.json",
+                "/tests/",
+                "/dist/",
+                "/.github/",
+                "/.progress/",
+                "AGENTS.md",
+                "humanise-writing-and-integrity-protocol.pdf",
+                "/scripts/install.py",
+                "__pycache__",
+            ):
+                self.assertFalse(any(forbidden in n for n in names), f"{forbidden} must not be in the plugin ZIP")
+            agent_files = [n for n in names if n.startswith("humanise/agents/") and n.endswith(".md")]
+            self.assertEqual(len(agent_files), len(installer.SPECIALISTS))
+            expected_skill_files = len([
+                p for p in SKILL_DIR.rglob("*")
+                if p.is_file() and "__pycache__" not in p.parts and p.suffix != ".pyc"
+            ])
+            skill_files = [n for n in names if n.startswith("humanise/skills/humanise/")]
+            self.assertEqual(len(skill_files), expected_skill_files)
+            self.assertEqual(manifest, (ROOT / ".claude-plugin" / "plugin.json").read_bytes())
+            self.assertEqual(icon, (ROOT / ".claude-plugin" / "icon.png").read_bytes())
+            self.assertEqual(readme, (ROOT / "README.md").read_bytes())
+            self.assertEqual(license_text, (ROOT / "LICENSE").read_bytes())
+            self.assertEqual(skill_md, (SKILL_DIR / "SKILL.md").read_bytes())
+            relative_order = [n.split("/", 1)[1] for n in names]
+            self.assertEqual(relative_order, sorted(relative_order), "ZIP entries sorted by POSIX path for cross-OS reproducibility")
+            self.assertTrue(all(info.date_time == (2026, 1, 1, 0, 0, 0) for info in infos), "fixed ZIP timestamps")
+            self.assertTrue(all(info.compress_type == zipfile.ZIP_STORED for info in infos), "stored ZIP for byte-identical rebuilds")
+
+    def test_dist_packages_are_current(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            skill_zip = tmp_path / "humanise.zip"
+            plugin_zip = tmp_path / "humanise-plugin.zip"
+            installer.build_zip(skill_zip)
+            installer.build_plugin_zip(plugin_zip)
+            dist_skill = ROOT / "dist" / "humanise.zip"
+            dist_plugin = ROOT / "dist" / "humanise-plugin.zip"
+            self.assertTrue(dist_skill.is_file(), "missing dist/humanise.zip; run scripts/install.py --zip")
+            self.assertTrue(dist_plugin.is_file(), "missing dist/humanise-plugin.zip; run scripts/install.py --zip")
+            self.assertEqual(dist_skill.read_bytes(), skill_zip.read_bytes(), "dist/humanise.zip is stale; rebuild with scripts/install.py --gemini --zip")
+            self.assertEqual(dist_plugin.read_bytes(), plugin_zip.read_bytes(), "dist/humanise-plugin.zip is stale; rebuild with scripts/install.py --gemini --zip")
 
     def test_user_skill_roots_cover_platforms(self):
         home = Path("/home/example")
@@ -489,6 +628,8 @@ class Installer(unittest.TestCase):
             self.assertIn("not installed", proc.stdout)
 
             proc = subprocess.run([sys.executable, str(INSTALL_PATH), "--uninstall", "--gemini"], capture_output=True, text=True, encoding="utf-8", check=False)
+            self.assertEqual(proc.returncode, 2)
+            proc = subprocess.run([sys.executable, str(INSTALL_PATH), "--uninstall", "--plugin-zip"], capture_output=True, text=True, encoding="utf-8", check=False)
             self.assertEqual(proc.returncode, 2)
 
     def test_specialist_manifests_are_current(self):
@@ -615,6 +756,7 @@ class Installer(unittest.TestCase):
             self.assertIn(entry, lines, f"{entry} must be ignored")
         self.assertTrue((ROOT / "CHANGELOG.md").is_file())
         changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+        self.assertIn("## [0.1.2] - 2026-12-20", changelog)
         self.assertIn("## [0.1.1] - 2026-12-20", changelog)
         self.assertIn("## [Unreleased]", changelog)
 

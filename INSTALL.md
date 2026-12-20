@@ -7,9 +7,10 @@ Humanise is a writing and language voice skill by Keshav Maheshwari. See [README
 If a user gives you this repository and asks you to install Humanise:
 
 1. In a local agent with shell and file access, clone the repo and run `python scripts/install.py` (or `python scripts/install.py --all` for every known user-wide folder). Without Python, run `sh install.sh --source .` on macOS or Linux, or `powershell -ExecutionPolicy Bypass -File .\install.ps1 -Source .` on Windows. Add `--uninstall` to either installer to remove the installed copies.
-2. In Claude Code, `/plugin marketplace add withkeshav/humanise` also works; then install **Humanise** from `/plugin`.
-3. In a chat or hosted app that cannot run local commands (claude.ai, Claude Desktop, Claude Duet, ChatGPT web, Gemini Apps, Grok web), upload `dist/humanise.zip` or `dist/gemini/humanise/SKILL.md` under Skills. You cannot install from a repo URL alone there.
-4. After install, read `skills/humanise/SKILL.md` or the installed skill before doing the task, then use `/humanise`, `$humanise`, or ask for the Humanise skill.
+2. In Claude Code, `/plugin marketplace add withkeshav/humanise` then install **Humanise** from `/plugin`, or run `/plugin install humanise --marketplace withkeshav/humanise` in one step on Claude Code 2.1.275 or later.
+3. In claude.ai, Claude Desktop, or Claude Duet, add the repository as a plugin marketplace: open **Plugins** (or **Customize > Plugins** if the sidebar still says Customize), select **Add > Add marketplace**, enter `withkeshav/humanise` or `https://github.com/withkeshav/humanise`, install **Humanise**, and turn on **Sync automatically** if the option appears. Do not ask Claude in a chat to install from the repo URL or upload the skill ZIP if the user wants automatic updates; that path can become a My Uploads converted skill plugin.
+4. For a manual Claude upload, use `dist/humanise-plugin.zip` with **Plugins > Add > Upload plugin**. For ChatGPT web, Gemini Apps, and Grok web, upload `dist/humanise.zip` or `dist/gemini/humanise/SKILL.md` under Skills. Hosted apps that cannot run local commands need an uploaded package.
+5. After install, read `skills/humanise/SKILL.md` or the installed skill before doing the task, then use `/humanise`, `$humanise`, or ask for the Humanise skill.
 
 ## One-line install
 
@@ -31,7 +32,7 @@ Restart or reload your tool if Humanise does not appear.
 
 ## Installer behaviour and trust
 
-- **Version pinning:** `install.sh` accepts `--ref REF`; `install.ps1` accepts `-Ref REF`. Both also read `HUMANISE_REF`. The default is `main`; pin a release tag such as `v0.1.1` for repeatable installs.
+- **Version pinning:** `install.sh` accepts `--ref REF`; `install.ps1` accepts `-Ref REF`. Both also read `HUMANISE_REF`. The default is `main`; pin a release tag such as `v0.1.2` for repeatable installs.
 - **Checksum verification:** pass `--sha256 HASH` to `install.sh`, `-Sha256 HASH` to `install.ps1`, or set `HUMANISE_SHA256` to verify the downloaded archive before extraction. Shell installs use `sha256sum`, `shasum`, or `openssl`; Windows uses `Get-FileHash`. A mismatch stops the install. The Python installer works from a local checkout and downloads nothing.
 - **Updates and local edits:** each run replaces the installed `humanise` folder in every selected target. Local edits inside an installed copy are overwritten and not merged; keep custom changes in a fork or source checkout. Add `--backup` to `install.sh`, `-Backup` to `install.ps1`, or `--backup` to `scripts/install.py` to copy the previous installed folder to `HUMANISE_BACKUP_DIR` or `~/.humanise/backups/` before replacing it. Backup folders are named `humanise-` plus a UTC timestamp and a counter.
 - **Uninstall:** `install.sh --uninstall` (or `curl ... | sh -s -- --uninstall`), `install.ps1 -Uninstall`, or `python scripts/install.py --uninstall` removes `humanise` from the same target roots the installer uses. Combine with `--all`, `--project`, `--target DIR`, or `--dry-run`. Uninstall leaves `VOICE.md` and backup folders alone.
@@ -64,9 +65,12 @@ The CLI reads this repository, shows the `humanise` skill, and links it into the
 
 ```text
 /plugin marketplace add withkeshav/humanise
+/plugin install humanise --marketplace withkeshav/humanise
 ```
 
-Then open `/plugin`, install **Humanise**, and use the skill. Plugin skills are namespaced by plugin and skill name, so the slash command is `/humanise:humanise`. For the plain `/humanise` command, use the one-line installer or the skills CLI instead.
+Then open `/plugin` if you still need to install **Humanise**, and use the skill. Plugin skills are namespaced by plugin and skill name, so the slash command is `/humanise:humanise`. For the plain `/humanise` command, use the one-line installer or the skills CLI instead.
+
+Marketplace auto-update is off by default for most third-party marketplaces in Claude Code. Turn it on for `humanise` under `/plugin` > **Marketplaces**, or install the plugin on your claude.ai account and let Claude Code sync it at the next session start. When an update is available, run `/reload-plugins` or start a new session.
 
 ### Where each agent looks
 
@@ -119,9 +123,33 @@ Grok has native skills on grok.com, iOS, and Android. Upload the same single-fil
 
 Grok Build reads the portable folder from `~/.agents/skills/humanise`, so the one-line installer or `npx skills add` covers it. The web and mobile apps use the uploaded single file.
 
-## claude.ai and Claude Desktop
+## claude.ai, Claude Desktop, and Claude Duet
 
-Upload `dist/humanise.zip` at [claude.ai/customize/skills/yours](https://claude.ai/customize/skills/yours) or, in the desktop app, under **Customize > Skills > Add > Upload skill**. The archive's top level is the `humanise/` folder, with `SKILL.md`, `LICENSE`, `references/`, `assets/`, `scripts/`, and `agents/` inside. Claude also accepts a `.skill` file, or a single `.md` file whose frontmatter has `name` and `description` (the single-file `dist/gemini/humanise/SKILL.md` works as that fallback). Turn the skill on after upload.
+The recommended route installs the authored plugin from this repository and enables automatic updates from GitHub:
+
+1. Open **Plugins** in the sidebar, or go to [claude.ai/plugins](https://claude.ai/plugins). If the sidebar still shows **Customize**, open **Customize > Plugins**.
+2. Select **Add > Add marketplace** and enter `withkeshav/humanise` or `https://github.com/withkeshav/humanise`. On Team and Enterprise plans, an Owner may need to allow personal marketplaces.
+3. Install **Humanise** from the marketplace. Open the plugin page to confirm it lists the `humanise` skill. The eleven specialist subagents load in Cowork and Claude Code; chat ignores agents and uses the skill playbooks.
+4. Turn on **Sync automatically** for the marketplace if the option appears, or select **Check for updates** to pull the latest release. Automatic sync on GitHub uses a webhook and may ask for the Claude GitHub App and admin access to the repository; the repository owner can grant it. Without automatic sync, use **Check for updates** after a release.
+5. Claude Duet uses the same Claude account, so the account plugin and its skills carry over without another upload. Claude Code signed in to the same account syncs the plugin at the next session start.
+
+Updates work this way: after a new release is pushed to GitHub with a higher version in `.claude-plugin/plugin.json`, a synced marketplace picks it up and the plugin updates on your account without another acceptance step. A marketplace with automatic sync off updates when you select **Check for updates**. If the plugin does not appear or an update stalls, remove the marketplace and add it again, and check that an older My Uploads copy with the same name is not installed.
+
+### Manual plugin upload
+
+If you prefer a file upload, use `dist/humanise-plugin.zip`, generated by `python scripts/install.py --plugin-zip`. The archive has one top-level folder, `humanise/`, containing `.claude-plugin/plugin.json`, `.claude-plugin/icon.png`, `skills/humanise/`, the eleven root `agents/*.md` subagents, `README.md`, and `LICENSE`.
+
+1. Open **Plugins > Add > Upload plugin** (in the older UI, open [claude.ai/customize/plugins/yours](https://claude.ai/customize/plugins/yours)).
+2. Choose `dist/humanise-plugin.zip`, upload it, and turn the plugin on.
+3. To update later, remove the old uploaded copy and upload the rebuilt plugin ZIP. Uploaded copies have no GitHub source link, so they do not update automatically.
+
+### Skill-only upload fallback
+
+`dist/humanise.zip` is the portable skill package, with `humanise/` at the top level containing `SKILL.md`, `LICENSE`, `references/`, `assets/`, `scripts/`, and Codex TOML files in `agents/`. You can upload it at [claude.ai/customize/skills/yours](https://claude.ai/customize/skills/yours), or under **Plugins > Add > Upload plugin** in the unified UI (previously **Customize > Skills > Add > Upload skill**). Claude also accepts a `.skill` file, or a single `.md` file whose frontmatter has `name` and `description` (the single-file `dist/gemini/humanise/SKILL.md` works as that fallback).
+
+Claude Desktop converts a skill-only upload into a plugin under **My Uploads**: the skill lands at `skills/humanise/SKILL.md`, while Claude Desktop creates a minimal `.claude-plugin/plugin.json` with only a name and description. The `SKILL.md` description is kept at 500 characters or fewer so that wrapper does not cut it off. The wrapper still has no root subagents, version, repository link, or README, and it does not update automatically. Use this fallback only when you want a standalone skill or the marketplace and plugin upload paths are unavailable. To update it, upload the new ZIP or remove the old copy first and upload again.
+
+Do not rely on asking Claude in a chat to install the repository URL. That flow can upload the skill and produce a converted My Uploads plugin instead of adding the repository as a marketplace, which loses the authored plugin metadata and automatic updates.
 
 ## ChatGPT
 

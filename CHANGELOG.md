@@ -4,6 +4,21 @@ All notable changes to Humanise are recorded here. The format follows [Keep a Ch
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-12-20
+
+### Added
+
+- Authored Claude plugin ZIP at `dist/humanise-plugin.zip`, built by `scripts/install.py --plugin-zip` (and alongside the default `--zip` build), with `.claude-plugin/plugin.json`, `.claude-plugin/icon.png`, `skills/humanise/`, the eleven root Claude subagents, `README.md`, and `LICENSE`.
+- Square 1024 px PNG plugin icon at `.claude-plugin/icon.png`, clearing the optional Claude plugin validator icon warning.
+- Claude Desktop, claude.ai, and Claude Duet marketplace install instructions using Add > Add marketplace with `withkeshav/humanise`, Sync automatically or Check for updates, and the Claude Code one-line install `/plugin install humanise --marketplace withkeshav/humanise`.
+
+### Changed
+
+- Shortened the `SKILL.md` description to 499 characters so Claude Desktop's converted skill wrapper does not truncate it, and aligned the plugin and marketplace descriptions with the no-detector-evasion positioning and author credit.
+- Corrected the public install docs: removed the claim that a repository URL cannot be used in Claude Desktop, documented the unified Plugins page and the limits of My Uploads converted skill plugins, and explained that marketplace plugins update from the repository while uploaded copies need manual replacement.
+- Updated tests, CI package rebuilding, README, and INSTALL for the authored plugin package and update paths.
+- Clarified rhythm guidance and linter wording so similar-length runs are a cue to inspect, not a quota to break by chopping prose or forcing fragments. Clear parallel, methods, and procedural runs can stay.
+
 ## [0.1.1] - 2026-12-20
 
 ### Added
@@ -39,6 +54,7 @@ All notable changes to Humanise are recorded here. The format follows [Keep a Ch
 - Python installer with automatic user-wide folder detection and `--all`, `--project`, `--target`, `--gemini`/`--web`, and `--zip`.
 - Unit tests, GitHub Actions CI, MIT licence, README, contributing guide, security policy, citation file, issue and pull request templates, and GitHub wiki.
 
-[Unreleased]: https://github.com/withkeshav/humanise/compare/v0.1.1...HEAD
+[Unreleased]: https://github.com/withkeshav/humanise/compare/v0.1.2...HEAD
+[0.1.2]: https://github.com/withkeshav/humanise/releases/tag/v0.1.2
 [0.1.1]: https://github.com/withkeshav/humanise/releases/tag/v0.1.1
 [0.1.0]: https://github.com/withkeshav/humanise/releases/tag/v0.1.0

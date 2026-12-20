@@ -151,7 +151,9 @@ We promise 99.9% uptime per 30-day month (about 43 minutes of downtime).
 **Before:** The study surveyed 240 teachers across twelve schools. The findings showed that most teachers used worksheets every week. The authors concluded that training would improve these practices. They recommended further research in rural schools.
 **After:** The study surveyed 240 teachers across twelve schools. Most used worksheets every week. Training could change that, the authors argue, though they want the pilot repeated in rural schools, where staffing and class sizes differ sharply from the urban sample.
 
-**Fix:** Follow a long multi-clause sentence with a short, direct one. Let a single sentence do a paragraph's work when the point deserves it. Do not add fragments purely for effect.
+**Fix:** Follow a long multi-clause sentence with a short, direct one where the content supports it. Let a single sentence do a paragraph's work when the point deserves it. Do not add fragments purely for effect or chop clear prose just to vary length.
+
+**Keep:** A run of similar-length sentences when they are short, parallel, or carry equal procedural weight (methods steps, lists, technical instructions). Uniformity there is clarity, not a tell.
 
 ### 17. Choppy dramatic fragments plus punchline
 

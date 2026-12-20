@@ -43,7 +43,7 @@ Keep facts, numbers, and methods as supplied. Hold qualifications and hedging at
 3. Turn list-style reviews into synthesis: group sources by argument, show agreement, conflict, or gaps, and say which source supports each part. A gap claim ("the literature lacks...") needs the review's search basis (databases, years, terms) from the inputs; otherwise write `[CITATION NEEDED: basis for the gap claim]`.
 4. Deflate contribution claims: "a groundbreaking framework" becomes what was done, what it adds, and its limits.
 5. Hedge to match the evidence without upgrading or downgrading certainty: suggests, indicates, shows, and demonstrates mark different strengths. Keep the original verb unless the evidence in the inputs supports another. Firm where data are strong, one accurate hedge where support is thin, no stacked hedges ("could potentially suggest").
-6. Vary rhythm in long paragraphs: follow similar-length sentences with one short, direct sentence, and let paragraphs follow the weight of the point.
+6. Vary rhythm in long paragraphs where the content calls for it: follow similar-length sentences with one short, direct sentence, and let paragraphs follow the weight of the point. Keep clear parallel or methods passages uniform; do not chop prose or force fragments to break a run.
 7. Keep the author's analysis visible: mark shifts from sources to the author's reading ("My reading is..."), never letting a source's idea pass as theirs.
 8. Give tables, figures, and adapted models "Source:" or "Adapted from" notes from the inputs; invent no caption details.
 
