@@ -56,6 +56,7 @@ All notable changes to Humanise are recorded here. The format follows [Keep a Ch
 ### Fixed
 
 - `README.md` and `INSTALL.md` no longer claim that every claim is audited; they say claims are checked against supplied sources and unverifiable gaps are marked.
+- Restored Python 3.9 compatibility in the rater pack builder and release manifest writer by opening files with `newline` support instead of passing `newline` to `Path.write_text`.
 
 ## [0.1.3] - 2026-12-20
 

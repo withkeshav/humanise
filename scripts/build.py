@@ -160,7 +160,8 @@ def verify_release_manifest(expected: dict[str, bytes]) -> list[str]:
 
 def write_release_manifest(expected: dict[str, bytes]) -> None:
     payload = manifest_payload(expected)
-    RELEASE_MANIFEST.write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n", encoding="utf-8", newline="\n")
+    with RELEASE_MANIFEST.open("w", encoding="utf-8", newline="\n") as handle:
+        handle.write(json.dumps(payload, indent=2, sort_keys=True) + "\n")
     print(f"Wrote {RELEASE_MANIFEST.name} for {len(payload['artifacts'])} artifacts")
 
 

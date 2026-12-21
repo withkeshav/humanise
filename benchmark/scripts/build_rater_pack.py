@@ -38,7 +38,8 @@ def build_rater_pack(input_path: Path, out_dir: Path, key_dir: Path, seed: str =
         shutil.copy2(pack_src / name, out_dir / name)
     template_dir = ROOT / "benchmark" / "templates"
     for name, header in RATER_SHEETS.items():
-        (out_dir / name).write_text(header, encoding="utf-8", newline="")
+        with (out_dir / name).open("w", encoding="utf-8", newline="") as handle:
+            handle.write(header)
     shutil.copy2(template_dir / MEANING_SHEET, out_dir / MEANING_SHEET)
     (out_dir / "rater-items.json").write_text(
         json.dumps(rater_bundle, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
