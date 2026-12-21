@@ -12,18 +12,18 @@ plus native folders for tools already present on this machine. No admin rights a
 
 Options when run as a file:
   .\install.ps1 -All          Install into every known user-wide agent folder.
-  .\install.ps1 -Project      Install into .agents\skills, .claude\skills, and .grok\skills in the current folder.
+  .\install.ps1 -Project      Install into .agents\skills, .claude\skills, .grok\skills, and .codex\agents in the current folder.
   .\install.ps1 -Source DIR   Use a local skill folder or repository checkout.
-  .\install.ps1 -Ref REF      Branch or tag to download (default: main).
-  .\install.ps1 -Sha256 HASH  Verify the downloaded archive against this SHA-256 digest.
+  .\install.ps1 -Ref REF      Release tag to download, or main/branch/commit for a source archive (default: latest).
+  .\install.ps1 -Sha256 HASH  Verify the download against this SHA-256 digest (release assets verify SHA256SUMS.txt by default).
   .\install.ps1 -Backup       Save an existing installed copy under HUMANISE_BACKUP_DIR before replacing it.
   .\install.ps1 -Uninstall    Remove installed copies from the selected target folders.
   .\install.ps1 -DryRun       Print the target folders without copying or removing anything.
 
 Environment overrides:
-  HUMANISE_REF         Branch or tag to download (default: main).
+  HUMANISE_REF         Release tag, branch, commit, or latest to download (default: latest).
   HUMANISE_HOME        Home folder to install under (default: $HOME).
-  HUMANISE_SHA256      SHA-256 digest to verify the downloaded archive.
+  HUMANISE_SHA256      SHA-256 digest to verify the download.
   HUMANISE_BACKUP_DIR  Folder for -Backup copies (default: $HOME\.humanise\backups).
 #>
 [CmdletBinding()]
@@ -41,7 +41,7 @@ param(
 $ErrorActionPreference = "Stop"
 $Repo = "withkeshav/humanise"
 $Name = "humanise"
-if (-not $Ref) { $Ref = if ($env:HUMANISE_REF) { $env:HUMANISE_REF } else { "main" } }
+if (-not $Ref) { $Ref = if ($env:HUMANISE_REF) { $env:HUMANISE_REF } else { "latest" } }
 $Hash = if ($Sha256) { $Sha256 } elseif ($env:HUMANISE_SHA256) { $env:HUMANISE_SHA256 } else { "" }
 $HomeDir = if ($env:HUMANISE_HOME) { $env:HUMANISE_HOME } else { $HOME }
 
@@ -78,21 +78,55 @@ try {
     }
 
     if (-not $Src) {
-      $archive = "https://github.com/$Repo/archive/$Ref.zip"
       $zipPath = Join-Path $TmpDir "humanise.zip"
-      Write-Host "Downloading Humanise ($Ref)..."
-      Invoke-WebRequest -Uri $archive -OutFile $zipPath -UseBasicParsing
+      $assetName = "humanise.zip"
+      $releaseBase = $null
+      if ($Ref -eq "latest") {
+        $releaseBase = "https://github.com/$Repo/releases/latest/download"
+      } elseif ($Ref -match '^v[0-9]') {
+        $releaseBase = "https://github.com/$Repo/releases/download/$Ref"
+      }
+
+      if ($releaseBase) {
+        Write-Host "Downloading Humanise ($Ref release asset)..."
+        try {
+          Invoke-WebRequest -Uri "$releaseBase/$assetName" -OutFile $zipPath -UseBasicParsing
+        } catch {
+          if ($Ref -eq "latest") {
+            Write-Host "Latest release has no $assetName yet; using the main branch archive."
+            Invoke-WebRequest -Uri "https://github.com/$Repo/archive/main.zip" -OutFile $zipPath -UseBasicParsing
+          } else {
+            Write-Host "Release $Ref has no $assetName; using its source archive."
+            Invoke-WebRequest -Uri "https://github.com/$Repo/archive/$Ref.zip" -OutFile $zipPath -UseBasicParsing
+          }
+          $releaseBase = $null
+        }
+        if ($releaseBase -and -not $Hash) {
+          $sumsPath = Join-Path $TmpDir "SHA256SUMS.txt"
+          Invoke-WebRequest -Uri "$releaseBase/SHA256SUMS.txt" -OutFile $sumsPath -UseBasicParsing
+          $sumsText = Get-Content -LiteralPath $sumsPath -Raw
+          $Hash = ($sumsText -split "`r?`n") | ForEach-Object {
+            $parts = $_.Trim() -split '\s+'
+            if ($parts.Count -ge 2 -and $parts[1] -eq $assetName) { $parts[0] }
+          } | Select-Object -First 1
+          if (-not $Hash) { throw "No SHA-256 entry for $assetName in release SHA256SUMS.txt" }
+        }
+      } else {
+        Write-Host "Downloading Humanise ($Ref archive)..."
+        Invoke-WebRequest -Uri "https://github.com/$Repo/archive/$Ref.zip" -OutFile $zipPath -UseBasicParsing
+      }
+
       if ($Hash) {
         if ($Hash.Trim() -notmatch '^[0-9a-fA-F]{64}$') { throw "-Sha256 needs a 64-character hex digest" }
         $actual = (Get-FileHash -LiteralPath $zipPath -Algorithm SHA256).Hash.ToLowerInvariant()
-        if ($actual -ne $Hash.Trim().ToLowerInvariant()) { throw "SHA-256 mismatch for downloaded archive" }
+        if ($actual -ne $Hash.Trim().ToLowerInvariant()) { throw "SHA-256 mismatch for download" }
         Write-Host "Verified SHA-256."
       }
       Expand-Archive -LiteralPath $zipPath -DestinationPath $TmpDir -Force
       $skillFile = Get-ChildItem -LiteralPath $TmpDir -Recurse -Filter "SKILL.md" |
-        Where-Object { $_.Directory.Name -eq $Name -and $_.Directory.Parent.Name -eq "skills" } |
+        Where-Object { $_.Directory.Name -eq $Name } |
         Select-Object -First 1
-      if (-not $skillFile) { throw "SKILL.md was not found in the downloaded archive" }
+      if (-not $skillFile) { throw "SKILL.md was not found in the download" }
       $Src = $skillFile.Directory.FullName
     }
   }
@@ -106,10 +140,12 @@ try {
   $XdgConfig = if ($env:XDG_CONFIG_HOME) { $env:XDG_CONFIG_HOME } else { Join-Path $HomeDir ".config" }
   $OpenCodeSkills = Join-Path (Join-Path $XdgConfig "opencode") "skills"
 
+  $CodexAgentsRoot = $null
   if ($Project) {
     Add-Target (Join-Path (Join-Path (Get-Location).Path ".agents") "skills")
     Add-Target (Join-Path (Join-Path (Get-Location).Path ".claude") "skills")
     Add-Target (Join-Path (Join-Path (Get-Location).Path ".grok") "skills")
+    $CodexAgentsRoot = Join-Path (Join-Path (Get-Location).Path ".codex") "agents"
   } elseif ($All) {
     Add-Target (Join-Path (Join-Path $HomeDir ".agents") "skills")
     Add-Target (Join-Path (Join-Path $HomeDir ".claude") "skills")
@@ -118,6 +154,7 @@ try {
     Add-Target (Join-Path (Join-Path (Join-Path $HomeDir ".gemini") "config") "skills")
     Add-Target (Join-Path (Join-Path $HomeDir ".cursor") "skills")
     Add-Target (Join-Path (Join-Path $HomeDir ".grok") "skills")
+    $CodexAgentsRoot = Join-Path (Join-Path $HomeDir ".codex") "agents"
   } else {
     Add-Target (Join-Path (Join-Path $HomeDir ".agents") "skills")
     Add-Target (Join-Path (Join-Path $HomeDir ".claude") "skills")
@@ -135,6 +172,9 @@ try {
     if ((Test-Path -LiteralPath (Join-Path $HomeDir ".grok")) -or (Has-Command "grok")) {
       Add-Target (Join-Path (Join-Path $HomeDir ".grok") "skills")
     }
+    if ((Test-Path -LiteralPath (Join-Path $HomeDir ".codex")) -or (Has-Command "codex")) {
+      $CodexAgentsRoot = Join-Path (Join-Path $HomeDir ".codex") "agents"
+    }
   }
 
   $BackupRoot = if ($env:HUMANISE_BACKUP_DIR) { $env:HUMANISE_BACKUP_DIR } else { Join-Path $HomeDir ".humanise\backups" }
@@ -151,6 +191,21 @@ try {
         Write-Host "  - removed $dest"
       } else {
         Write-Host "  = not installed: $dest"
+      }
+    }
+    if ($CodexAgentsRoot) {
+      if ($DryRun) {
+        Write-Host "  would remove Codex custom agents from $CodexAgentsRoot"
+      } else {
+        $existingAgents = @(Get-ChildItem -LiteralPath $CodexAgentsRoot -Filter "humanise_*.toml" -File -ErrorAction SilentlyContinue)
+        if ($existingAgents.Count -gt 0) {
+          foreach ($agentFile in $existingAgents) {
+            Remove-Item -LiteralPath $agentFile.FullName -Force
+          }
+          Write-Host "  - removed $($existingAgents.Count) Codex custom agent file(s) from $CodexAgentsRoot"
+        } else {
+          Write-Host "  = not installed: Codex custom agents in $CodexAgentsRoot"
+        }
       }
     }
     return
@@ -178,6 +233,30 @@ try {
     New-Item -ItemType Directory -Path $root -Force | Out-Null
     Copy-Item -LiteralPath $Src -Destination $dest -Recurse -Force
     Write-Host "  + $dest"
+  }
+
+  if ($CodexAgentsRoot) {
+    if ($DryRun) {
+      Write-Host "  would install Codex custom agents to $CodexAgentsRoot"
+    } else {
+      New-Item -ItemType Directory -Path $CodexAgentsRoot -Force | Out-Null
+      $existingAgents = @(Get-ChildItem -LiteralPath $CodexAgentsRoot -Filter "humanise_*.toml" -File -ErrorAction SilentlyContinue)
+      if ($Backup -and $existingAgents.Count -gt 0) {
+        New-Item -ItemType Directory -Path $BackupRoot -Force | Out-Null
+        $stamp = (Get-Date).ToUniversalTime().ToString("yyyyMMdd'T'HHmmss'Z'")
+        $backupPath = Join-Path $BackupRoot ("humanise-codex-agents-" + $stamp)
+        New-Item -ItemType Directory -Path $backupPath -Force | Out-Null
+        foreach ($agentFile in $existingAgents) {
+          Copy-Item -LiteralPath $agentFile.FullName -Destination (Join-Path $backupPath $agentFile.Name) -Force
+        }
+        Write-Host "  backed up previous Codex custom agents to $backupPath"
+      }
+      foreach ($agentFile in $existingAgents) {
+        Remove-Item -LiteralPath $agentFile.FullName -Force
+      }
+      Copy-Item -Path (Join-Path (Join-Path $Src "agents") "humanise_*.toml") -Destination $CodexAgentsRoot -Force
+      Write-Host "  + Codex custom agents in $CodexAgentsRoot"
+    }
   }
 
   if (-not $DryRun) {

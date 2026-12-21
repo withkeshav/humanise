@@ -26,7 +26,7 @@ Use for hyped, padded, tangled, or disclaimer-heavy drafts in these genres.
 - Numbers, formulas, tables, units, currencies.
 - Periods, dates, comparatives, prior-period figures, restatements.
 - Entity, legal, segment, and product names; job titles.
-- Accounting and audit terms, defined terms, capitalization.
+- Accounting and audit terms, defined terms, capitalisation.
 - Regulatory wording, disclosures, forward-looking statements, disclaimers, source notes.
 
 ## What to change
@@ -56,23 +56,24 @@ Audit with `references/integrity-audit.md`:
 
 ## Worked example
 
-Fictional example; each figure, period, and comparator is supplied.
+Fictional example; each figure, period, comparator, guidance range, board approval, and dividend figure is supplied.
 
 **Before:**
-> [Company] delivered strong growth in [period], underscoring our resilience. Management expects continued momentum, and it was decided to raise the dividend.
+> [Company] delivered strong growth in [period], underscoring our resilience. Revenue was [currency][amount], up [X]% on [prior period]. Guidance stayed at [supplied range], and management expects continued momentum. The board approved a [W]% dividend increase.
 
 **After:**
-> [Company] reported revenue of [currency][amount] in [period], up [X]% on [prior period]. Guidance stayed at [supplied range], and the board approved a [W]% dividend increase.
+> [Company] reported revenue of [currency][amount] in [period], up [X]% on [prior period]. Guidance stayed at [supplied range]. Management expects continued momentum [FINANCE REVIEW NEEDED: confirm the basis and period for this forecast]. The board approved a [W]% dividend increase.
 
-**Flag, do not rewrite:** Keep "management expects continued momentum" with `[FINANCE REVIEW NEEDED: figure, period, basis for this claim]`; it stays a forecast.
+**Flag, do not rewrite:** Keep "management expects continued momentum" with a finance review flag; it stays a forecast.
 
-- Cut the hype, "underscoring" clause, and "it was decided"; figures keep supplied periods and comparators.
-- Guidance stays a forecast with its range.
-- The outlook claim is flagged, not guessed.
+- Cut the hype and "underscoring" clause; figures keep supplied periods and comparators.
+- Guidance stayed at the supplied range as a forecast.
+- The board approval and dividend figure were supplied; the outlook claim is flagged, not guessed.
 
 ## Output notes
 
-- **Returns:** minimal revised text, meaning-lock notes, unverified figure flags, and questions.
+- **Quick edit:** minimal revised text first, then `Needs your input:` bullets for unverified figures, unclear basis, or missing source notes.
+- **Full protocol:** keep all seven parts; the Rhythm plan includes the finance route and Level 3 lock; the audit table covers figures, periods, comparators, forecasts, guidance, risk factors, disclosures, and qualifiers; add meaning-lock notes and flags under Questions; include the AI-use log.
 - **Never claim** a figure or disclosure is accurate, compliant, or financially sound, or give financial advice. Report edits and flags only.
 - **Never touch** numbers, terms, disclosures, risk language, guidance, or source notes (see Meaning lock); flag suspected errors under Questions.
 

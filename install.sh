@@ -6,26 +6,26 @@
 #
 # Options (when run as a file or with `sh -s --`):
 #   --all            install into every known user-wide agent folder
-#   --project        install into .agents/skills, .claude/skills, and .grok/skills in the current folder
+#   --project        install into .agents/skills, .claude/skills, .grok/skills, and .codex/agents in the current folder
 #   --source DIR     install from a local skill folder or repository checkout
-#   --ref REF        branch or tag to download (default: main)
-#   --sha256 HASH    verify the downloaded archive against this SHA-256 digest
+#   --ref REF        release tag to download, or main/branch/commit for a source archive (default: latest)
+#   --sha256 HASH    verify the download against this SHA-256 digest (release assets verify SHA256SUMS.txt by default)
 #   --backup         save an existing installed copy under HUMANISE_BACKUP_DIR before replacing it
 #   --uninstall      remove installed copies from the selected target folders
 #   --dry-run        print the target folders without copying or removing anything
 #   --help           show this help
 #
 # Environment overrides:
-#   HUMANISE_REF         branch or tag to download (default: main)
+#   HUMANISE_REF         release tag, branch, commit, or latest to download (default: latest)
 #   HUMANISE_HOME        home folder to install under (default: $HOME)
-#   HUMANISE_SHA256      SHA-256 digest to verify the downloaded archive
+#   HUMANISE_SHA256      SHA-256 digest to verify the download
 #   HUMANISE_BACKUP_DIR  folder for --backup copies (default: $HOME/.humanise/backups)
 
 set -eu
 
 REPO="withkeshav/humanise"
 NAME="humanise"
-REF="${HUMANISE_REF:-main}"
+REF="${HUMANISE_REF:-latest}"
 HASH="${HUMANISE_SHA256:-}"
 HOME_DIR="${HUMANISE_HOME:-$HOME}"
 ALL=0
@@ -45,19 +45,19 @@ Usage:
 
 Options:
   --all            Install into every known user-wide agent folder.
-  --project        Install into .agents/skills, .claude/skills, and .grok/skills in the current folder.
+  --project        Install into .agents/skills, .claude/skills, .grok/skills, and .codex/agents in the current folder.
   --source DIR     Use a local skill folder or repository checkout instead of downloading.
-  --ref REF        Branch or tag to download (default: main).
-  --sha256 HASH    Verify the downloaded archive against this SHA-256 digest.
+  --ref REF        Release tag to download, or main/branch/commit for a source archive (default: latest).
+  --sha256 HASH    Verify the download against this SHA-256 digest (release assets verify SHA256SUMS.txt by default).
   --backup         Save an existing installed copy under HUMANISE_BACKUP_DIR before replacing it.
   --uninstall      Remove installed copies from the selected target folders.
   --dry-run        Print the target folders without copying or removing anything.
   --help           Show this help.
 
 Environment:
-  HUMANISE_REF         Branch or tag to download (default: main).
+  HUMANISE_REF         Release tag, branch, commit, or latest to download (default: latest).
   HUMANISE_HOME        Home folder to install under (default: $HOME).
-  HUMANISE_SHA256      SHA-256 digest to verify the downloaded archive.
+  HUMANISE_SHA256      SHA-256 digest to verify the download.
   HUMANISE_BACKUP_DIR  Folder for --backup copies (default: $HOME/.humanise/backups).
 EOF
 }
@@ -143,9 +143,56 @@ if [ -z "$SRC" ]; then
     echo "install.sh: tar is required for the one-line installer" >&2
     exit 1
   fi
-  ARCHIVE="https://github.com/$REPO/archive/$REF.tar.gz"
-  echo "Downloading Humanise ($REF)..."
-  curl -fsSL "$ARCHIVE" -o "$TMP_DIR/humanise.tar.gz"
+
+  DOWNLOAD_NAME="$NAME.tar.gz"
+  DOWNLOAD_FILE="$TMP_DIR/$DOWNLOAD_NAME"
+  RELEASE_BASE=""
+  USE_ARCHIVE=1
+  ARCHIVE=""
+
+  if [ "$REF" = "latest" ]; then
+    RELEASE_BASE="https://github.com/$REPO/releases/latest/download"
+    USE_ARCHIVE=0
+  elif [ "$REF" = "main" ] || [ "$REF" = "master" ]; then
+    ARCHIVE="https://github.com/$REPO/archive/$REF.tar.gz"
+  else
+    case "$REF" in
+      v[0-9]*) RELEASE_BASE="https://github.com/$REPO/releases/download/$REF"; USE_ARCHIVE=0 ;;
+      *) ARCHIVE="https://github.com/$REPO/archive/$REF.tar.gz" ;;
+    esac
+  fi
+
+  if [ "$USE_ARCHIVE" -eq 0 ]; then
+    ARCHIVE="$RELEASE_BASE/$DOWNLOAD_NAME"
+    echo "Downloading Humanise ($REF release asset)..."
+    if ! curl -fsSL "$ARCHIVE" -o "$DOWNLOAD_FILE"; then
+      USE_ARCHIVE=1
+      DOWNLOAD_FILE="$TMP_DIR/humanise.tar.gz"
+      if [ "$REF" = "latest" ]; then
+        echo "install.sh: latest release has no $DOWNLOAD_NAME yet; using the main branch archive" >&2
+        ARCHIVE="https://github.com/$REPO/archive/main.tar.gz"
+      else
+        echo "install.sh: release $REF has no $DOWNLOAD_NAME; using its source archive" >&2
+        ARCHIVE="https://github.com/$REPO/archive/$REF.tar.gz"
+      fi
+      curl -fsSL "$ARCHIVE" -o "$DOWNLOAD_FILE"
+    fi
+    if [ "$USE_ARCHIVE" -eq 0 ] && [ -z "$HASH" ]; then
+      if ! curl -fsSL "$RELEASE_BASE/SHA256SUMS.txt" -o "$TMP_DIR/SHA256SUMS.txt"; then
+        echo "install.sh: could not download SHA256SUMS.txt for $REF" >&2
+        exit 1
+      fi
+      HASH=$(awk -v file="$DOWNLOAD_NAME" '$2 == file {print $1}' "$TMP_DIR/SHA256SUMS.txt" | head -n 1)
+      if [ -z "$HASH" ]; then
+        echo "install.sh: no SHA-256 entry for $DOWNLOAD_NAME in release SHA256SUMS.txt" >&2
+        exit 1
+      fi
+    fi
+  else
+    echo "Downloading Humanise ($REF branch archive)..."
+    curl -fsSL "$ARCHIVE" -o "$DOWNLOAD_FILE"
+  fi
+
   if [ -n "$HASH" ]; then
     EXPECTED=$(printf '%s' "$HASH" | tr 'A-F' 'a-f' | tr -d '[:space:]')
     case "$EXPECTED" in
@@ -156,26 +203,27 @@ if [ -z "$SRC" ]; then
       exit 2
     fi
     if has_cmd sha256sum; then
-      ACTUAL=$(sha256sum "$TMP_DIR/humanise.tar.gz" | awk '{print $1}')
+      ACTUAL=$(sha256sum "$DOWNLOAD_FILE" | awk '{print $1}')
     elif has_cmd shasum; then
-      ACTUAL=$(shasum -a 256 "$TMP_DIR/humanise.tar.gz" | awk '{print $1}')
+      ACTUAL=$(shasum -a 256 "$DOWNLOAD_FILE" | awk '{print $1}')
     elif has_cmd openssl; then
-      ACTUAL=$(openssl dgst -sha256 "$TMP_DIR/humanise.tar.gz" | awk '{print $NF}')
+      ACTUAL=$(openssl dgst -sha256 "$DOWNLOAD_FILE" | awk '{print $NF}')
     else
       echo "install.sh: no SHA-256 tool found (sha256sum, shasum, or openssl)" >&2
       exit 1
     fi
     ACTUAL=$(printf '%s' "$ACTUAL" | tr 'A-F' 'a-f')
     if [ "$ACTUAL" != "$EXPECTED" ]; then
-      echo "install.sh: SHA-256 mismatch for downloaded archive" >&2
+      echo "install.sh: SHA-256 mismatch for download" >&2
       exit 1
     fi
     echo "Verified SHA-256."
   fi
-  tar -xzf "$TMP_DIR/humanise.tar.gz" -C "$TMP_DIR"
-  SKILL_FILE=$(find "$TMP_DIR" -maxdepth 5 -type f -path "*/skills/$NAME/SKILL.md" | head -n 1)
+
+  tar -xzf "$DOWNLOAD_FILE" -C "$TMP_DIR"
+  SKILL_FILE=$(find "$TMP_DIR" -maxdepth 5 -type f \( -path "*/skills/$NAME/SKILL.md" -o -path "*/$NAME/SKILL.md" \) | head -n 1)
   if [ -z "$SKILL_FILE" ]; then
-    echo "install.sh: SKILL.md was not found in the downloaded archive" >&2
+    echo "install.sh: SKILL.md was not found in the download" >&2
     exit 1
   fi
   SRC=$(dirname -- "$SKILL_FILE")
@@ -199,10 +247,12 @@ add_root() {
 XDG_CONFIG="${XDG_CONFIG_HOME:-$HOME_DIR/.config}"
 HERMES_SKILLS="${HERMES_HOME:-$HOME_DIR/.hermes}/skills"
 
+CODEX_AGENTS_ROOT=""
 if [ "$PROJECT" -eq 1 ]; then
   add_root "$PWD/.agents/skills"
   add_root "$PWD/.claude/skills"
   add_root "$PWD/.grok/skills"
+  CODEX_AGENTS_ROOT="$PWD/.codex/agents"
 elif [ "$ALL" -eq 1 ]; then
   add_root "$HOME_DIR/.agents/skills"
   add_root "$HOME_DIR/.claude/skills"
@@ -211,6 +261,7 @@ elif [ "$ALL" -eq 1 ]; then
   add_root "$HOME_DIR/.gemini/config/skills"
   add_root "$HOME_DIR/.cursor/skills"
   add_root "$HOME_DIR/.grok/skills"
+  CODEX_AGENTS_ROOT="$HOME_DIR/.codex/agents"
 else
   add_root "$HOME_DIR/.agents/skills"
   add_root "$HOME_DIR/.claude/skills"
@@ -227,6 +278,9 @@ else
   fi
   if [ -d "$HOME_DIR/.grok" ] || has_cmd grok; then
     add_root "$HOME_DIR/.grok/skills"
+  fi
+  if [ -d "$HOME_DIR/.codex" ] || has_cmd codex; then
+    CODEX_AGENTS_ROOT="$HOME_DIR/.codex/agents"
   fi
 fi
 
@@ -248,6 +302,24 @@ if [ "$UNINSTALL" -eq 1 ]; then
       echo "  = not installed: $dest"
     fi
   done < "$ROOTS_FILE"
+  if [ -n "$CODEX_AGENTS_ROOT" ]; then
+    if [ "$DRY_RUN" -eq 1 ]; then
+      echo "  would remove Codex custom agents from $CODEX_AGENTS_ROOT"
+    else
+      REMOVED_CODEX=0
+      for f in "$CODEX_AGENTS_ROOT"/humanise_*.toml; do
+        if [ -e "$f" ]; then
+          rm -f -- "$f"
+          REMOVED_CODEX=1
+        fi
+      done
+      if [ "$REMOVED_CODEX" -eq 1 ]; then
+        echo "  - removed Codex custom agents from $CODEX_AGENTS_ROOT"
+      else
+        echo "  = not installed: Codex custom agents in $CODEX_AGENTS_ROOT"
+      fi
+    fi
+  fi
   exit 0
 fi
 
@@ -276,6 +348,26 @@ while IFS= read -r root; do
   cp -R -- "$SRC" "$dest"
   echo "  + $dest"
 done < "$ROOTS_FILE"
+
+if [ -n "$CODEX_AGENTS_ROOT" ]; then
+  if [ "$DRY_RUN" -eq 1 ]; then
+    echo "  would install Codex custom agents to $CODEX_AGENTS_ROOT"
+  else
+    mkdir -p -- "$CODEX_AGENTS_ROOT"
+    if [ "$BACKUP" -eq 1 ] && ls "$CODEX_AGENTS_ROOT"/humanise_*.toml >/dev/null 2>&1; then
+      BACKUP_ROOT="${HUMANISE_BACKUP_DIR:-$HOME_DIR/.humanise/backups}"
+      mkdir -p -- "$BACKUP_ROOT"
+      STAMP=$(date -u +%Y%m%dT%H%M%SZ)
+      BACKUP_PATH="$BACKUP_ROOT/$NAME-codex-agents-$STAMP"
+      mkdir -p -- "$BACKUP_PATH"
+      cp -R -- "$CODEX_AGENTS_ROOT"/humanise_*.toml "$BACKUP_PATH"/
+      echo "  backed up previous Codex custom agents to $BACKUP_PATH"
+    fi
+    rm -f -- "$CODEX_AGENTS_ROOT"/humanise_*.toml
+    cp "$SRC"/agents/humanise_*.toml "$CODEX_AGENTS_ROOT"/
+    echo "  + Codex custom agents in $CODEX_AGENTS_ROOT"
+  fi
+fi
 
 if [ "$DRY_RUN" -eq 1 ]; then
   exit 0

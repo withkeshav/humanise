@@ -1,36 +1,39 @@
 # Install Humanise
 
-Humanise is a writing and language voice skill by Keshav Maheshwari. See [README](README.md) for what it does and what it refuses to do.
+Humanise is a writing and language voice and integrity skill by Keshav Maheshwari. It never invents facts, names, numbers, or citations. See [README](README.md) for what it does and what it refuses to do.
 
-Every supported app has a folder under [`platforms/`](platforms/) with the exact file or folder to use and a short README. Open [`platforms/README.md`](platforms/README.md) to pick your app.
+Every supported local app and several web apps have a folder under [`platforms/`](platforms/) with the exact file or folder to use and a short README. ChatGPT on the web and chats without skill support use the shared packages under `dist/`. Open [`platforms/README.md`](platforms/README.md) to pick your app. The claims register at the end of this file records each install claim, its official source, and the date checked.
 
 ## Choose your app
 
 | App | Repo folder | Quick route |
 |---|---|---|
 | Claude Desktop, claude.ai, and Cowork | `platforms/claude-desktop/` | **Add > Add marketplace** with `withkeshav/humanise`, or upload `platforms/claude-desktop/humanise-plugin.zip` |
-| Claude Duet | `platforms/claude-duet/` | Uses the Claude account plugin and skills. Install once on the account. |
-| Claude Code | `platforms/claude-code/` | Plugin marketplace, or copy `.claude/skills/humanise/` |
-| Codex | `platforms/codex/` | Copy `.agents/skills/humanise/` |
-| Cursor and Grok Build Agents Window | `platforms/cursor/` | Copy `.cursor/skills/humanise/` |
-| Grok CLI (Grok Build Terminal UI) | `platforms/grok-cli/` | Copy `.grok/skills/humanise/` |
-| OpenCode | `platforms/opencode/` | Copy `.opencode/skills/humanise/` |
-| Hermes Agent | `platforms/hermes/` | Copy `.hermes/skills/humanise/` |
-| Gemini web app | `platforms/gemini-web-app/` | Upload `platforms/gemini-web-app/SKILL.md` under **Customise > Skills** |
-| Grok web app | `platforms/grok-web-app/` | Upload `platforms/grok-web-app/SKILL.md` under Skills |
-| Antigravity | `platforms/antigravity/` | Copy `.agents/skills/humanise/` |
-| ChatGPT on the web | `dist/humanise.zip` or `platforms/gemini-web-app/SKILL.md` | **Plugins > Skills > Add > Upload from your computer** |
+| Claude Duet | `platforms/claude-duet/` | Uses the Claude account skills, memory, and connectors; supports account plugins |
+| Claude Code | `platforms/claude-code/` | Plugin marketplace, or copy `skills/humanise/` to `.claude/skills/humanise/` |
+| Codex | `platforms/codex/` | Copy `skills/humanise/` to `.agents/skills/humanise/`; installers also copy the TOML agents to `~/.codex/agents/` or `.codex/agents/` |
+| Cursor and Grok Build Agents Window | `platforms/cursor/` | Copy `skills/humanise/` to `.cursor/skills/humanise/` |
+| Grok CLI (Grok Build Terminal UI) | `platforms/grok-cli/` | Copy `skills/humanise/` to `.grok/skills/humanise/` |
+| OpenCode | `platforms/opencode/` | Copy `skills/humanise/` to `.opencode/skills/humanise/` |
+| Hermes Agent | `platforms/hermes/` | Copy `skills/humanise/` to `.hermes/skills/humanise/` |
+| Antigravity | `platforms/antigravity/` | Copy `skills/humanise/` to `.agents/skills/humanise/` in a project, or `~/.gemini/config/skills/humanise` user-wide |
+| Gemini web app | `platforms/gemini-web-app/` | Upload `platforms/gemini-web-app/SKILL.md` under **Customise > Skills** (Google writes **Customize**) |
+| Grok web app | `platforms/grok-web-app/` | Upload `platforms/grok-web-app/SKILL.md` under **Skills**; labels vary by build |
+| ChatGPT on the web (where Skills is enabled) | `dist/humanise.zip` or the shared single-file web edition `platforms/gemini-web-app/SKILL.md` | **Plugins > Skills > Add > Upload from your computer**; formats vary by build |
+| Portable Agent Plugins 1.1.0 clients | Repository root (`plugin.json` and `skills/humanise/`) or `dist/humanise-plugin.zip` | Load the folder or archive with the client's plugin loader |
 
 ## For AI agents installing from this repo
 
 If a user gives you this repository and asks you to install Humanise:
 
-1. Read `platforms/README.md` and choose the folder for the user's app. Each platform README has exact copy or upload steps and exact file names.
-2. For a local coding agent with shell and file access, clone the repo and run `python scripts/install.py` (or `python scripts/install.py --all` for every known user-wide folder). Without Python, run `sh install.sh --source .` on macOS or Linux, or `powershell -ExecutionPolicy Bypass -File .\install.ps1 -Source .` on Windows. Add `--uninstall` or `-Uninstall` to either installer to remove installed copies. `--project` installs `.agents/skills`, `.claude/skills`, and `.grok/skills` in the current folder; `--target DIR` installs into a chosen skills root.
-3. In Claude Code, `/plugin marketplace add withkeshav/humanise` then install **Humanise** from `/plugin`, or run `/plugin install humanise --marketplace withkeshav/humanise` in one step on Claude Code 2.1.275 or later.
-4. In claude.ai, Claude Desktop, or Claude Duet, add the repository as a plugin marketplace: open **Plugins** (or **Customize > Plugins** if the sidebar still says Customize), select **Add > Add marketplace**, enter `withkeshav/humanise` or `https://github.com/withkeshav/humanise`, install **Humanise**, and turn on **Sync automatically** if the option appears. Do not ask Claude in a chat to install from the repo URL or upload the skill ZIP if the user wants automatic updates; that path can become a My Uploads converted skill plugin.
-5. For Gemini web app, upload `platforms/gemini-web-app/SKILL.md`. For Grok web app, upload `platforms/grok-web-app/SKILL.md`. Use the exact file name `SKILL.md`; neither accepts a repository URL import. For a manual Claude upload, use `platforms/claude-desktop/humanise-plugin.zip` with **Plugins > Add > Upload plugin**. For ChatGPT web, use `dist/humanise.zip` or `platforms/gemini-web-app/SKILL.md` under **Plugins > Skills**.
-6. After install, read `skills/humanise/SKILL.md` or the installed skill before doing the task, then use `/humanise`, `$humanise`, or ask for the Humanise skill.
+1. Read `platforms/README.md` and choose the folder for the user's app. Each platform README has exact copy or upload steps and file names.
+2. **Confirm install scope with the user before writing outside the current project.** `--project` or `--scope project` writes only inside the repository. `--all`, `--scope user`, the default installer, the one-line scripts, and `--target DIR` (which writes to whatever DIR points at) all write outside the repository or to a chosen folder and require explicit consent. Name the target folders before running anything.
+3. For a local coding agent with shell and file access from a clone, run `sh install.sh --source . --project` on macOS or Linux, or `powershell -ExecutionPolicy Bypass -File .\install.ps1 -Source . -Project` on Windows, after confirming project scope. With Python, use `python scripts/install.py --project`, or `python scripts/install.py --target DIR` only with explicit consent for that target folder. `--project` also writes `.codex/agents/humanise_*.toml` for Codex custom agents; `--target` writes only the skill folder under DIR. Use user-wide flags only with explicit consent.
+4. In Claude Code, `/plugin marketplace add withkeshav/humanise` then `/plugin install humanise --marketplace withkeshav/humanise` (Claude Code 2.1.275 or later for the one-step slash form), or install **Humanise** from `/plugin`.
+5. In claude.ai, Claude Desktop, and Claude Duet, open **Plugins** (or **Customize > Plugins**), select **Add > Add marketplace**, enter `withkeshav/humanise` or `https://github.com/withkeshav/humanise`, install **Humanise**, and turn on **Sync automatically** if offered. Do not ask Claude in a chat to install the repo URL or upload the skill ZIP when automatic updates are wanted; that path can become a converted My Uploads plugin in observed behaviour.
+6. For Gemini web app, upload `platforms/gemini-web-app/SKILL.md`; for Grok web app, upload `platforms/grok-web-app/SKILL.md`. Use the exact file name `SKILL.md`. For a manual Claude upload, use `platforms/claude-desktop/humanise-plugin.zip` with **Plugins > Add > Upload plugin**.
+7. After install, read `skills/humanise/SKILL.md` or the installed skill before doing the task, then use `/humanise`, `$humanise`, or ask for the Humanise skill.
+8. Do not upload the user's drafts to a third-party service or website while installing. Never put credentials or private drafts in files, issues, or prompts.
 
 ## Windows, macOS, and Linux
 
@@ -48,7 +51,7 @@ Windows PowerShell:
 irm https://raw.githubusercontent.com/withkeshav/humanise/main/install.ps1 | iex
 ```
 
-The script downloads Humanise from GitHub (`main` by default) and installs it for your user account. No admin rights, Python, Node, or git are needed. It always creates the shared folders at `~/.agents/skills/humanise`, `~/.claude/skills/humanise`, and `~/.hermes/skills/humanise`, then adds native folders for local tools already present on the machine (`~/.config/opencode/skills`, `~/.gemini/config/skills`, `~/.cursor/skills`, `~/.grok/skills`). Run the same line again to update.
+The script downloads the published release package from GitHub Releases (`humanise.tar.gz` for shell, `humanise.zip` for PowerShell), verifies its SHA-256 against the release `SHA256SUMS.txt` by default, and installs the skill for your user account. No admin rights, Python, Node, or git are needed. It always creates the shared folders at `~/.agents/skills/humanise`, `~/.claude/skills/humanise`, and `~/.hermes/skills/humanise`, then adds native folders for local tools already present on the machine (`~/.config/opencode/skills`, `~/.gemini/config/skills`, `~/.cursor/skills`, `~/.grok/skills`). When Codex is detected through `~/.codex` or the `codex` command, it also copies the eleven `humanise_*.toml` custom agents to `~/.codex/agents/`; `--all` does this even when Codex is not detected, and `--project` writes them to `.codex/agents/`. Run the same line again to update.
 
 On Windows, `~` means `%USERPROFILE%` in File Explorer and `$HOME` in PowerShell. The same folders apply: `$HOME\.agents\skills\humanise`, `$HOME\.claude\skills\humanise`, `$HOME\.hermes\skills\humanise`, `$HOME\.cursor\skills\humanise`, `$HOME\.grok\skills\humanise`, and so on.
 
@@ -56,72 +59,79 @@ Restart or reload your tool if Humanise does not appear.
 
 ### Other cross-agent installers
 
-Open skills CLI:
+Open skills CLI (Node.js 22.20 or newer):
 
 ```bash
 npx skills add withkeshav/humanise
 ```
 
-GitHub CLI:
+It installs into the current project by default. Add `-g` for a user-wide install. Check the project before committing a project-scope install.
+
+GitHub CLI (v2.90.0 or newer):
 
 ```bash
-gh skill install withkeshav/humanise --agent codex --scope user
-gh skill install withkeshav/humanise --agent claude-code --scope project
+gh skill install withkeshav/humanise humanise --agent codex --scope user
+gh skill install withkeshav/humanise humanise --agent claude-code --scope project
 ```
 
-`gh skill install` supports `claude-code`, `codex`, `cursor`, `grok`, `opencode`, `antigravity`, and other agents. Use `--scope user` for a user-wide copy or `--scope project` for a project copy. At project scope, several tools share `.agents/skills/`.
+The repository and skill name are both required for non-interactive use. `gh skill install` supports agent IDs such as `claude-code`, `codex`, `cursor`, `grok`, `opencode`, and `antigravity`, with `--scope user` or `--scope project`. At project scope, several tools share `.agents/skills/`.
 
 ### Python installer
 
 ```bash
-python scripts/install.py           # universal folders plus detected native tool folders
-python scripts/install.py --all     # every known user-wide agent folder
-python scripts/install.py --project # .agents/skills, .claude/skills, and .grok/skills in the current folder
+python scripts/install.py           # universal folders, detected native folders, and detected Codex custom agents
+python scripts/install.py --all     # every known user-wide agent folder, including ~/.codex/agents
+python scripts/install.py --project # .agents/skills, .claude/skills, .grok/skills, and .codex/agents in the current folder
+python scripts/install.py --project --copy # real copies instead of links to .agents/skills
 python scripts/install.py --target DIR
 python scripts/install.py --target DIR --backup
 python scripts/install.py --target DIR --uninstall
+python scripts/install.py --dry-run # print skill and Codex custom-agent targets without writing anything
 ```
 
-Python 3.9 or newer is the only requirement, and the installer, linter, and package generator use the standard library only. `--target` installs into `DIR/humanise` and can be repeated. `--backup` saves the previous installed copy before replacing it; `--uninstall` removes it from the selected roots. The installed folder is the full portable skill: `SKILL.md`, `LICENSE`, `references/`, `assets/`, `scripts/`, and `agents/`.
+Python 3.9 or newer is the only requirement, and the installer, linter, and package generator use the standard library only. `--target` installs into `DIR/humanise` and can be repeated; it does not touch Codex custom-agent folders. `--backup` saves the previous installed copy, and for Codex agents saves existing `humanise_*.toml` files under `HUMANISE_BACKUP_DIR` or `~/.humanise/backups/humanise-codex-agents-<timestamp>/`. `--uninstall` removes the installed skill and only files named `humanise_*.toml` in selected Codex agent folders, leaving other agents alone. The installed folder is the full portable skill: `SKILL.md`, `LICENSE`, `references/`, `assets/`, `scripts/`, and `agents/`.
 
 ## Installer behaviour and trust
 
-- **Version pinning:** `install.sh` accepts `--ref REF`; `install.ps1` accepts `-Ref REF`. Both also read `HUMANISE_REF`. The default is `main`; pin a release tag such as `v0.1.3` for repeatable installs.
-- **Checksum verification:** pass `--sha256 HASH` to `install.sh`, `-Sha256 HASH` to `install.ps1`, or set `HUMANISE_SHA256` to verify the downloaded archive before extraction. Shell installs use `sha256sum`, `shasum`, or `openssl`; Windows uses `Get-FileHash`. A mismatch stops the install. The Python installer works from a local checkout and downloads nothing.
-- **Updates and local edits:** each run replaces the installed `humanise` folder in every selected target. Local edits inside an installed copy are overwritten and not merged; keep custom changes in a fork or source checkout. Add `--backup` to `install.sh`, `-Backup` to `install.ps1`, or `--backup` to `scripts/install.py` to copy the previous installed folder to `HUMANISE_BACKUP_DIR` or `~/.humanise/backups/` before replacing it. Backup folders are named `humanise-` plus a UTC timestamp and a counter.
-- **Uninstall:** `install.sh --uninstall` (or `curl ... | sh -s -- --uninstall`), `install.ps1 -Uninstall`, or `python scripts/install.py --uninstall` removes `humanise` from the same target roots the installer uses. Combine with `--all`, `--project`, `--target DIR`, or `--dry-run`. Uninstall leaves `VOICE.md` and backup folders alone.
-- **Dry run:** `--dry-run` or `-DryRun` prints the target folders without copying or removing anything.
+- **Version pinning:** `install.sh` accepts `--ref REF`; `install.ps1` accepts `-Ref REF`. Both also read `HUMANISE_REF`. The default is `latest`, which downloads the published release asset from GitHub Releases (`humanise.tar.gz` for shell, `humanise.zip` for PowerShell). Pass a release tag such as `v0.1.4` to pin a release, or `main`, a branch, or a commit hash to use the source archive. The `irm ... | iex` form cannot take script flags; set `HUMANISE_REF` and `HUMANISE_SHA256` in the environment before running it.
+- **Checksum verification:** release downloads verify against the release `SHA256SUMS.txt` by default before extraction. Pass `--sha256 HASH` to `install.sh`, `-Sha256 HASH` to `install.ps1`, or set `HUMANISE_SHA256` to verify a specific digest instead. Shell installs use `sha256sum`, `shasum`, or `openssl`; Windows uses `Get-FileHash`. A mismatch stops the install after download and before extraction. The two release assets have different digests. Source archives from branches or commits verify only when a SHA-256 digest is supplied. If the latest release does not publish the checksummed installer assets yet (releases before 0.1.4), the installer falls back to the `main` source archive and prints a notice.
+- **What is not verified and when downloads happen:** there is no GPG signature, signed release attestation, or pinned TLS certificate check. `SHA256SUMS.txt` comes from the same GitHub release, so it detects corrupted or mismatched downloads but does not provide an independent trust anchor beyond GitHub TLS. Branch archives and the `main` fallback can change between runs. `--source` local installs skip the download and checksum. Running a copy of `install.sh` or `install.ps1` from a repository checkout also auto-detects the adjacent `skills/humanise/` folder and installs from it without downloading, so `--ref`/`-Ref` and `--sha256`/`-Sha256` do not apply in that case; run the script from another folder or use the one-line pipe to force the download. The Python installer works from a local checkout, makes no network requests, and downloads nothing. Always read a piped installer before running it.
+- **Updates and local edits:** each run replaces the installed `humanise` folder in every selected target and replaces only matching `humanise_*.toml` Codex custom agents in selected Codex agent folders. Local edits inside an installed copy are overwritten and not merged; keep custom changes in a fork or source checkout. Add `--backup` to `install.sh`, `-Backup` to `install.ps1`, or `--backup` to `scripts/install.py` to copy the previous installed folder to `HUMANISE_BACKUP_DIR` or `~/.humanise/backups/` before replacing it, and to save existing `humanise_*.toml` Codex agents under `humanise-codex-agents-<timestamp>/`. Backup folders use a UTC timestamp.
+- **Uninstall:** `install.sh --uninstall` (or `curl ... | sh -s -- --uninstall`), `install.ps1 -Uninstall`, or `python scripts/install.py --uninstall` removes `humanise` from the same target roots the installer uses and removes only `humanise_*.toml` files from selected Codex agent folders. Combine with `--all`, `--project`, `--target DIR`, or `--dry-run`. Uninstall leaves `VOICE.md`, your other Codex agents, and backup folders alone.
+- **Dry run:** `--dry-run` or `-DryRun` prints the target skill folders and Codex custom-agent folders without copying or removing anything.
 
-## Claude Desktop, claude.ai, and Cowork
+## Platform details
 
-The recommended route installs the authored plugin from this repository and enables automatic updates from GitHub. See [`platforms/claude-desktop/README.md`](platforms/claude-desktop/README.md).
+### Claude Desktop, claude.ai, and Cowork
 
-1. Open **Plugins** in the sidebar, or go to [claude.ai/plugins](https://claude.ai/plugins). If the sidebar still shows **Customize**, open **Customize > Plugins**.
+The recommended route installs the authored plugin from this repository and enables updates from GitHub. See [`platforms/claude-desktop/README.md`](platforms/claude-desktop/README.md).
+
+1. Open **Plugins** in the sidebar, or go to [claude.ai/customize/plugins](https://claude.ai/customize/plugins). If the sidebar shows **Customize**, open **Customize > Plugins**.
 2. Select **Add > Add marketplace** and enter `withkeshav/humanise` or `https://github.com/withkeshav/humanise`. On Team and Enterprise plans, an Owner may need to allow personal marketplaces.
-3. Install **Humanise** from the marketplace. Open the plugin page to confirm it lists the `humanise` skill, the icon, and the current version. The eleven specialist subagents load in Cowork and Claude Code; chat ignores agents and uses the skill playbooks.
+3. Install **Humanise** from the marketplace. Open the plugin page to confirm it lists the `humanise` skill, the icon, and the current version. The eleven specialist subagents load in Cowork and Claude Code; chat loads the skill and skips agents.
 4. Turn on **Sync automatically** for the marketplace if the option appears, or select **Check for updates** to pull the latest release. Automatic sync on GitHub uses a webhook and may ask for the Claude GitHub App and admin access to the repository; the repository owner can grant it. Without automatic sync, use **Check for updates** after a release.
 
-Updates work this way: after a new release is pushed to GitHub with a higher version in `.claude-plugin/plugin.json`, a synced marketplace picks it up and the plugin updates on your account without another acceptance step. A marketplace with automatic sync off updates when you select **Check for updates**. If the plugin does not appear or an update stalls, remove the marketplace and add it again, and check that an older My Uploads copy with the same name is not installed.
+After a new release is pushed with a higher version in `.claude-plugin/plugin.json`, a synced marketplace picks it up. If the plugin does not appear or an update stalls, remove the marketplace and add it again, and check that an older My Uploads copy with the same name is not installed.
 
-### Manual plugin upload
+#### Manual plugin upload
 
-If you prefer a file upload, use `platforms/claude-desktop/humanise-plugin.zip`, generated by `python scripts/install.py --platforms` (also built at `dist/humanise-plugin.zip`). The archive has one top-level folder, `humanise/`, containing `.claude-plugin/plugin.json`, `.claude-plugin/icon.png`, `skills/humanise/`, the eleven root `agents/*.md` subagents, `README.md`, and `LICENSE`.
+Use `platforms/claude-desktop/humanise-plugin.zip`, generated by `python scripts/install.py --platforms` (also at `dist/humanise-plugin.zip`). The archive has one top-level folder, `humanise/`, containing `.claude-plugin/plugin.json`, `.claude-plugin/icon.png`, the portable Agent Plugins `plugin.json`, `skills/humanise/`, the eleven root `agents/*.md` subagents, `README.md`, and `LICENSE`.
 
 1. Open **Plugins > Add > Upload plugin** (in the older UI, open [claude.ai/customize/plugins/yours](https://claude.ai/customize/plugins/yours)).
 2. Choose `humanise-plugin.zip`, upload it, and turn the plugin on.
 3. To update later, remove the old uploaded copy and upload the rebuilt plugin ZIP. Uploaded copies have no GitHub source link, so they do not update automatically.
 
-### Skill-only upload fallback
+#### Skill-only upload fallback
 
-`dist/humanise.zip` is the portable skill package, with `humanise/` at the top level containing `SKILL.md`, `LICENSE`, `references/`, `assets/`, `scripts/`, and Codex TOML files in `agents/`. You can upload it at [claude.ai/customize/skills/yours](https://claude.ai/customize/skills/yours), or under **Plugins > Add > Upload plugin** in the unified UI (previously **Customize > Skills > Add > Upload skill**). Claude also accepts a `.skill` file, or a single `.md` file whose frontmatter has `name` and `description`.
+`dist/humanise.zip` is the portable skill package, with `humanise/` at the top level containing `SKILL.md`, `LICENSE`, `references/`, `assets/`, `scripts/`, and Codex TOML files in `agents/`. You can upload it at [claude.ai/customize/skills/yours](https://claude.ai/customize/skills/yours), or under **Plugins > Add > Upload plugin** in the unified UI. Claude also documents `.skill` files and single `.md` files with `name` and `description` frontmatter.
 
-Claude Desktop converts a skill-only upload into a plugin under **My Uploads**: the skill lands at `skills/humanise/SKILL.md`, while Claude Desktop creates a minimal `.claude-plugin/plugin.json` with only a name and description. The `SKILL.md` description is kept at 500 characters or fewer so that wrapper does not cut it off. The wrapper still has no root subagents, version, repository link, or README, and it does not update automatically. Use this fallback only when you want a standalone skill or the marketplace and plugin upload paths are unavailable. To update it, upload the new ZIP or remove the old copy first and upload again.
+In observed Claude Desktop behaviour, a skill-only upload becomes a plugin under **My Uploads**: the skill lands at `skills/humanise/SKILL.md`, while the wrapper has minimal metadata, no root subagents, version, repository link, or README, and no automatic updates. The `SKILL.md` description is kept at 500 characters or fewer as a safety margin for that wrapper; the official Agent Skills limit is 1,024. Use this fallback only when the marketplace and plugin upload paths are unavailable. To update, upload the new ZIP or remove the old copy first.
 
-Do not rely on asking Claude in a chat to install the repository URL. That flow can upload the skill and produce a converted My Uploads plugin instead of adding the repository as a marketplace, which loses the authored plugin metadata and automatic updates.
+Do not rely on asking Claude in a chat to install the repository URL. In observed behaviour that can upload the skill and produce a converted My Uploads plugin instead of adding the repository as a marketplace, losing the authored plugin metadata and automatic updates.
 
-## Claude Duet
+### Claude Duet
 
-Claude Duet uses your Claude account. Skills, memory, connectors, and plugins set up in Claude are there from the first message. There is no separate Duet upload or update step.
+Claude Duet runs on your Claude account. Memory, skills, and connectors set up in Claude are available there from the first message, and Claude Duet supports plugins. There is no separate Duet upload or update step.
 
 1. Install Humanise on your Claude account using the Claude Desktop or claude.ai marketplace steps above, or upload `platforms/claude-desktop/humanise-plugin.zip`.
 2. Make sure the plugin is turned on for your account.
@@ -129,7 +139,7 @@ Claude Duet uses your Claude account. Skills, memory, connectors, and plugins se
 
 See [`platforms/claude-duet/README.md`](platforms/claude-duet/README.md).
 
-## Claude Code
+### Claude Code
 
 See [`platforms/claude-code/README.md`](platforms/claude-code/README.md).
 
@@ -140,120 +150,150 @@ Plugin marketplace (includes the skill and eleven subagents):
 /plugin install humanise --marketplace withkeshav/humanise
 ```
 
-Then open `/plugin` if you still need to install **Humanise**, and use the skill. Plugin skills are namespaced by plugin and skill name, so the slash command is `/humanise:humanise`. For the plain `/humanise` command, use the one-line installer, copy the skill folder, or use the skills CLI.
+The one-step in-session form needs Claude Code 2.1.275 or later; the shell form `claude plugin install ... --marketplace` needs 2.1.292 or later. Use `/humanise:humanise` for the plugin skill. For plain `/humanise`, use the one-line installer, copy the skill folder, or use the skills CLI.
 
-Marketplace auto-update is off by default for most third-party marketplaces in Claude Code. Turn it on for `humanise` under `/plugin` > **Marketplaces**, or install the plugin on your claude.ai account and let Claude Code sync it at the next session start. When an update is available, run `/reload-plugins` or start a new session.
+Marketplace auto-update is off by default for most third-party marketplaces in Claude Code. Turn it on for `humanise` under `/plugin` > **Marketplaces**, or install the plugin on your claude.ai account and let Claude Code sync it at the next session start (2.1.273 or later for terminal account sync). When an update is available, run `/reload-plugins` or start a new session.
 
 Manual skill copy, without plugin subagents:
 
 ```bash
 mkdir -p ~/.claude/skills
-cp -R platforms/claude-code/.claude/skills/humanise ~/.claude/skills/
+cp -R skills/humanise ~/.claude/skills/
 ```
 
-For one project, copy `platforms/claude-code/.claude/skills/humanise` to `<project>/.claude/skills/humanise` and commit it. Invoke with `/humanise`.
+For one project, copy `skills/humanise` to `<project>/.claude/skills/humanise` and commit it. Invoke with `/humanise`.
 
-## Codex
+### Codex
 
 See [`platforms/codex/README.md`](platforms/codex/README.md).
 
-Codex reads `.agents/skills` in the current folder and each parent up to the repository root, plus `~/.agents/skills` for the current user. Copy `platforms/codex/.agents/skills/humanise` to `~/.agents/skills/humanise` or a project's `.agents/skills/humanise`. The folder includes the Codex TOML specialist subagents in `agents/`.
+Codex CLI and the IDE extension read `.agents/skills` in the current folder and each parent up to the repository root, plus `~/.agents/skills` for the current user. Copy `skills/humanise` to `~/.agents/skills/humanise` or a project's `.agents/skills/humanise`.
 
-Invoke with `$humanise` in Codex CLI or the IDE extension, or run `/skills` and pick `humanise`. In ChatGPT desktop, use `@humanise`. Codex detects skill changes automatically; restart Codex if an update does not appear.
+Codex custom agents are standalone TOML files in `~/.codex/agents/` or `.codex/agents/`, not files discovered inside a skill's `agents/` folder. The generated TOMLs ship inside the skill; the repository Python, shell, and PowerShell installers copy the eleven `humanise_*.toml` files to `~/.codex/agents/` when Codex is detected or `--all` is used, and to `.codex/agents/` with `--project`. Existing `humanise_*.toml` files are replaced; `--backup` saves copies first, `--dry-run`/`-DryRun` prints targets without writing, and uninstall removes only `humanise_*.toml` files, leaving other custom agents intact. The `npx skills add` and `gh skill install` routes install the skill only; copy `skills/humanise/agents/humanise_*.toml` to `~/.codex/agents/` yourself if you use them.
 
-## Cursor and Grok Build Agents Window
+Invoke with `$humanise` in Codex CLI or the IDE extension, or run `/skills` and pick `humanise`. In ChatGPT desktop, type `@` to select a skill where skills are available. Codex detects skill changes automatically; restart Codex if an update does not appear.
+
+### Cursor and Grok Build Agents Window
 
 See [`platforms/cursor/README.md`](platforms/cursor/README.md).
 
-Copy `platforms/cursor/.cursor/skills/humanise` to `~/.cursor/skills/humanise` or a project's `.cursor/skills/humanise`. In a monorepo, a nested `.cursor/skills/` folder is scoped to files inside that subfolder. Both Cursor and the Grok Build Agents Window also read `.agents/skills/` and `~/.agents/skills/`.
+Copy `skills/humanise` to `~/.cursor/skills/humanise` or a project's `.cursor/skills/humanise`. In a monorepo, a nested `.cursor/skills/` folder is scoped to files inside that subfolder. Both Cursor and the Grok Build Agents Window also read `.agents/skills/` and `~/.agents/skills/`, and both read `.claude/skills/` and `.codex/skills/` compatibility folders.
 
 Personal skills in `~/.cursor/skills/` stay local until you turn on **Sync Skills for Cloud Agents** under Settings > Agents > Context and Tools. Only `~/.cursor/skills/` syncs to Cloud Agents.
 
-## Grok CLI (Grok Build Terminal UI)
+### Grok CLI (Grok Build Terminal UI)
 
 See [`platforms/grok-cli/README.md`](platforms/grok-cli/README.md).
 
-Copy `platforms/grok-cli/.grok/skills/humanise` to `~/.grok/skills/humanise` or a project's `.grok/skills/humanise`. The Terminal UI discovers `./.grok/skills/` by walking up to the repository root, plus `~/.grok/skills/` and the shared `~/.agents/skills/` folder. The repository installer writes both the shared copy and `.grok/skills` when Grok is detected. Use `/humanise`, or open `/skills` to inspect loaded skills.
+Copy `skills/humanise` to `~/.grok/skills/humanise` or a project's `.grok/skills/humanise`. The Terminal UI discovers `./.grok/skills/` by walking up to the repository root, plus `~/.grok/skills/` and the shared `~/.agents/skills/` folder. The repository installer writes both the shared copy and `.grok/skills` when Grok is detected. Use `/humanise`, or open `/skills` to inspect loaded skills.
 
-## OpenCode
+### OpenCode
 
 See [`platforms/opencode/README.md`](platforms/opencode/README.md).
 
-Copy `platforms/opencode/.opencode/skills/humanise` to `~/.config/opencode/skills/humanise` or a project's `.opencode/skills/humanise`. OpenCode also reads `.claude/skills/`, `.agents/skills/`, `~/.claude/skills/`, and `~/.agents/skills/` for compatibility. Ask for the Humanise skill by name in an OpenCode session. The optional linter can run with `python .../scripts/lint.py <file>`.
+Copy `skills/humanise` to `~/.config/opencode/skills/humanise` or a project's `.opencode/skills/humanise`. OpenCode also reads `.claude/skills/`, `.agents/skills/`, `~/.claude/skills/`, and `~/.agents/skills/` for compatibility. Ask for the Humanise skill by name or mention it as a skill where supported. The optional linter can run with `python .../scripts/lint.py <file>`.
 
-## Hermes Agent
+### Hermes Agent
 
 See [`platforms/hermes/README.md`](platforms/hermes/README.md).
 
-Hermes keeps all skills in `~/.hermes/skills/` (or `$HERMES_HOME/skills/`). Copy `platforms/hermes/.hermes/skills/humanise` there, or use the repository installer. For a project, copy the skill to `<project>/.hermes/skills/humanise` or `<project>/.agents/skills/humanise`, then run `hermes skills trust` once from inside the repository. Hermes does not load project skills from a clone until the repository is trusted.
+Hermes keeps all skills in `~/.hermes/skills/` (or `$HERMES_HOME/skills/`). Copy `skills/humanise` there, or use the repository installer. For a project, copy the skill to `<project>/.hermes/skills/humanise` or `<project>/.agents/skills/humanise`, then run `hermes skills trust` once from inside the repository. Hermes does not load project skills from a clone until the repository is trusted.
 
 Verify with `hermes skills list` or `/skills`. Invoke `/humanise Your task...`. A newly installed skill takes effect in a new session, or after `/reset` in the current session.
 
-## Gemini web app
+### Gemini web app
 
-See [`platforms/gemini-web-app/README.md`](platforms/gemini-web-app/README.md). Gemini does not import a repository URL or other link. Upload the exact file `platforms/gemini-web-app/SKILL.md`.
+See [`platforms/gemini-web-app/README.md`](platforms/gemini-web-app/README.md). Gemini does not document a repository URL import. Download and upload the exact file `platforms/gemini-web-app/SKILL.md`.
 
 1. Go to [gemini.google.com](https://gemini.google.com) and sign in.
-2. Open **Customise > Skills**. If Customise is hidden, open **More** first.
+2. Open **Customise > Skills** (Google's docs use **Customize**). If it is hidden, open **More** first.
 3. For a new skill, select **Create > Upload** and choose `platforms/gemini-web-app/SKILL.md`. If the file picker accepts folders or ZIPs instead, choose the `platforms/gemini-web-app/` folder or a ZIP with `SKILL.md` at its root.
 4. Select **Open**, review the skill, and select **Upload** and then **Create**.
 5. To update an existing skill, open **humanise** under Installed, select **More > Replace skill**, choose the new `SKILL.md`, and select **Save**.
 
-The single file inlines every reference and all eleven specialist playbooks. It has no scripts and no external files. Gemini's limits are 100 MB total, 100 files, and a `SKILL.md` under 10 MB; this file stays far below them. The description is under 1,024 characters and the name is kebab-case.
+The compact web edition keeps the skill instructions, integrity audit, submission checklist, voice profile template, triage and meaning lock, a quick pattern guide with all 36 pattern titles and Tell lines, condensed specialist rules for all eleven domains, and the message layout and names appendix. Full pattern examples and full specialist playbooks live in the repository skill. It has no scripts and no external files. Google's documented limits are 100 MB total, 100 files, a `SKILL.md` under 10 MB, a kebab-case name up to 64 characters, and a description up to 1,024 characters. This file is below the 120,000-character compact budget and far below the vendor size limits. The current web edition is about 119 KB (roughly 18,800 whitespace tokens), down from about 141 KB (roughly 22,000 tokens), which uses noticeably more context per conversation than a local install and must be replaced manually after each release.
 
-Official docs: https://support.google.com/gemini/answer/17094296 and https://support.google.com/gemini/answer/18977944.
-
-## Grok web app
+### Grok web app
 
 See [`platforms/grok-web-app/README.md`](platforms/grok-web-app/README.md).
 
 1. Go to [grok.com](https://grok.com) or open the Grok app and sign in.
-2. Open **Skills** under **Settings** or **Customise**; labels vary by build.
+2. Open **Skills** under **Settings** or **Customise**; labels vary by build and no official web help page documents the exact menu.
 3. Choose **Upload** and select `platforms/grok-web-app/SKILL.md`.
-4. If your build shows only **New Skill**, create a skill named `humanise`, copy the description from the YAML frontmatter into the description field, and paste the body after the frontmatter into the instructions field. Save it.
+4. If your build shows only **New Skill**, create a skill named `humanise`, paste the description from the YAML frontmatter, and paste the body after the frontmatter into the instructions field. Save it.
 5. In a new chat, ask for Humanise by name or describe the writing task.
 
-Grok web does not sync skills from GitHub. Update the skill by editing or replacing it with the new `SKILL.md` from this folder.
+Grok web has no documented GitHub sync for personal skills. Update the skill by editing or replacing it with the new `SKILL.md` from this folder.
 
-Official sources: https://grok.com/news/grok-skills and https://docs.grok.com/build/agents-window/help/customization/skills.
-
-## Antigravity
+### Antigravity
 
 See [`platforms/antigravity/README.md`](platforms/antigravity/README.md).
 
-Antigravity defaults to `.agents/skills` and still reads the legacy `.agent/skills` folder. Copy `platforms/antigravity/.agents/skills/humanise` to a project's `.agents/skills/humanise`, or copy the folder to `~/.gemini/config/skills/humanise` for user-wide use. Antigravity also reads `~/.agents/skills/`; `~/.gemini/config/skills/` takes precedence for user installs. The repository installer writes the shared `~/.agents/skills/humanise` copy and adds `~/.gemini/config/skills/humanise` when Antigravity is detected. Invoke `/humanise` where supported, or ask for the Humanise skill.
+Antigravity defaults to `.agents/skills` and still reads the legacy `.agent/skills` folder. Copy `skills/humanise` to a project's `.agents/skills/humanise`, or copy the folder to `~/.gemini/config/skills/humanise` for user-wide use. Antigravity also reads `~/.agents/skills/`; `~/.gemini/config/skills/` takes precedence for user installs. The repository installer writes the shared `~/.agents/skills/humanise` copy and adds `~/.gemini/config/skills/humanise` when Antigravity is detected. Invoke `/humanise` where supported, or ask for the Humanise skill.
 
-## ChatGPT
+The portable `SKILL.md` body is about 22.9 KB (23,452 bytes), under Antigravity's 24,000-byte preload limit with 548 bytes to spare. References load separately.
 
-On the web, open **Plugins > Skills**, select **Add > Upload from your computer**, and choose `dist/humanise.zip` (the full package) or `platforms/gemini-web-app/SKILL.md` (the single file). Skills are available on eligible ChatGPT Business, Enterprise, Healthcare, and Edu workspaces, subject to workspace settings and rollout. In a chat, type `@` to select the skill. Uploaded skills are scanned before they become available and may be marked for review.
+### ChatGPT
 
-ChatGPT desktop and Codex read the shared `~/.agents/skills/` folder, so the Codex steps or one-line installer cover them.
+On the web, open **Plugins > Skills**, select **Add > Upload from your computer**, and choose `dist/humanise.zip` (the full package) or `platforms/gemini-web-app/SKILL.md` (the single file). Official help documents skills on eligible ChatGPT Business, Enterprise, Healthcare, and Edu workspaces, subject to workspace settings and rollout, but does not list accepted upload formats; formats vary by build. In a chat, type `@` to select a skill. Uploaded skills are scanned before they become available and may be marked for review or blocked.
 
-## Any chat without skill support
+For local files, Codex CLI and the IDE extension read `~/.agents/skills/`. ChatGPT desktop documents standalone skills and `@` selection, but its local skill loading path is not documented in the Codex skills page; do not assume it reads `~/.agents/skills/` without checking your build.
+
+### Any chat without skill support
 
 Use `dist/humanise-prompt.md`, the single-file instructions without YAML frontmatter: no scripts, no external files, no web addresses.
 
 - Paste it into the custom instructions of a custom GPT, a Claude Project, a Gemini Gem, or any assistant that accepts long instructions.
 - Or attach it to a conversation and say: "Follow the Humanise instructions in this file for this draft."
 
-## Where each agent looks
+### Where each agent looks
 
 | Platform | Global skills folder | Project skills folder | How to invoke |
 |---|---|---|---|
 | Claude Code | `~/.claude/skills/` | `.claude/skills/` | `/humanise` or `/humanise:humanise` in the plugin |
-| Codex (CLI, IDE, ChatGPT desktop) | `~/.agents/skills/` | `.agents/skills/` | `$humanise`, or `/skills` and pick it; `@humanise` in ChatGPT desktop |
-| OpenCode | `~/.config/opencode/skills/` (also `~/.claude/skills/` and `~/.agents/skills/`) | `.opencode/skills/` (also `.claude/skills/` and `.agents/skills/`) | Ask for the Humanise skill |
+| Codex (CLI and IDE extension) | `~/.agents/skills/` | `.agents/skills/` | `$humanise`, or `/skills` and pick it |
+| OpenCode | `~/.config/opencode/skills/` (also `~/.claude/skills/` and `~/.agents/skills/`) | `.opencode/skills/` (also `.claude/skills/` and `.agents/skills/`) | Ask for the Humanise skill or mention it where supported |
 | Cursor and Grok Build Agents Window | `~/.cursor/skills/` and `~/.agents/skills/` | `.cursor/skills/` and `.agents/skills/` | `/humanise` or `/` picker |
 | Grok CLI (Terminal UI) | `~/.grok/skills/` and `~/.agents/skills/` | `.grok/skills/` | `/humanise` or `/skills` |
 | Hermes Agent | `~/.hermes/skills/` or `$HERMES_HOME/skills/` | `.hermes/skills/` and `.agents/skills/` (run `hermes skills trust`) | `/humanise` |
-| Antigravity | `~/.gemini/config/skills/` or `~/.agents/skills/` | `.agents/skills/` (legacy `.agent/skills/` also read) | `/humanise`, or automatic |
+| Antigravity | `~/.gemini/config/skills/` or `~/.agents/skills/` | `.agents/skills/` (legacy `.agent/skills` also read) | `/humanise`, or automatic |
 
 Platform notes:
 
-- **Codex** scans `.agents/skills` in the current folder and each parent up to the repository root, plus `~/.agents/skills`. Its picker lists skills by name; type `$` in the CLI or IDE extension to mention one.
-- **OpenCode** reads `~/.config/opencode/skills/`, `~/.claude/skills/`, `~/.agents/skills/`, and project `.opencode/skills/`, `.claude/skills/`, `.agents/skills/`. Installing the default `.agents` and `.claude` copy already covers OpenCode.
+- **Codex** scans `.agents/skills` in the current folder and each parent up to the repository root, plus `~/.agents/skills`. Its picker lists skills by name; type `$` in the CLI or IDE extension to mention one. Custom agents live in `~/.codex/agents/` or `.codex/agents/`.
+- **OpenCode** reads `~/.config/opencode/skills/`, `~/.claude/skills/`, `~/.agents/skills/`, and project `.opencode/skills/`, `.claude/skills/`, `.agents/skills/`.
 - **Grok CLI and Grok Build** read `.grok/skills/` and `~/.grok/skills/` for the Terminal UI, and `.cursor/skills/`, `~/.cursor/skills/`, `.agents/skills/`, `~/.agents/skills/` for the Agents Window. `~/.agents/skills/` is shared by both Grok surfaces. Grok also reads Claude Code and Codex skill folders for compatibility.
 - **Hermes Agent** keeps all skills in `~/.hermes/skills/`. Project skills live in `.hermes/skills/` or `.agents/skills/` and require `hermes skills trust` once per repository. Check with `hermes skills list`; start a new session or use `/reset` if a new skill is not visible.
-- **Antigravity** defaults to `.agents/skills/` and still reads `.agent/skills/` for compatibility. User-level skills live in `~/.gemini/config/skills/` (higher precedence) or `~/.agents/skills/`. Its preloaded `SKILL.md` body cap is 24,000 bytes; the portable body is 23,464 bytes and fits.
+- **Antigravity** defaults to `.agents/skills/` and still reads `.agent/skills/` for compatibility. User-level skills live in `~/.gemini/config/skills/` (higher precedence) or `~/.agents/skills/`. Its preloaded `SKILL.md` body cap is 24,000 bytes; the portable body is 23,452 bytes and fits with 548 bytes to spare.
 - **Claude Desktop, claude.ai, and Claude Duet** use account plugins and skills. Add the repository as a marketplace, install Humanise, and turn on **Sync automatically** or use **Check for updates**. Manual plugin uploads use `platforms/claude-desktop/humanise-plugin.zip`.
 - **Gemini web app and Grok web app** use uploaded files, not local folders or repository links. Gemini takes `platforms/gemini-web-app/SKILL.md`; Grok takes `platforms/grok-web-app/SKILL.md`.
+
+## Platform claims register
+
+Checked 21 December 2026 against the sources below. App menus change; recheck before a release.
+
+| Claim | Official source URL | Date checked |
+|---|---|---|
+| Claude plugin marketplace add, install, update, Sync automatically, manual plugin upload, and upload archive layout | https://claude.com/docs/plugins/overview | 2026-12-21 |
+| Claude plugin component support by app (chat loads skills and skips agents; Cowork and Claude Code load agents) | https://claude.com/docs/plugins/platform-support | 2026-12-21 |
+| Claude plugin manifest fields, validation, and repository marketplace layout | https://claude.com/docs/plugins/build ; https://code.claude.com/docs/en/plugins/manifest-reference ; https://code.claude.com/docs/en/plugins/create-marketplace | 2026-12-21 |
+| Claude skill upload formats and `claude.ai/customize/skills/yours` | https://claude.com/docs/skills/how-to | 2026-12-21 |
+| Claude Code one-step slash plugin install requires 2.1.275 (shell form 2.1.292); third-party auto-update default off; account sync 2.1.273+ | https://code.claude.com/docs/en/plugins/install ; https://code.claude.com/docs/en/plugins/loading | 2026-12-21 |
+| Claude Code skill paths `~/.claude/skills/`, `.claude/skills/`, namespaced plugin skill `/humanise:humanise` | https://code.claude.com/docs/en/skills | 2026-12-21 |
+| Claude Duet account memory, skills, connectors, and plugin support | https://support.claude.com/en/articles/17631495-get-started-with-claude-duet | 2026-12-21 |
+| Codex `.agents/skills` discovery, `$skill`, `/skills`, automatic change detection | https://developers.openai.com/codex/skills | 2026-12-21 |
+| Codex custom agents live in `~/.codex/agents/` or `.codex/agents/`, not inside a skill folder | https://learn.chatgpt.com/docs/agent-configuration/subagents | 2026-12-21 |
+| ChatGPT Skills UI, upload, workspace eligibility, scan states, `@` selection | https://help.openai.com/en/articles/20001066-skills-in-chatgpt | 2026-12-21 |
+| Cursor and Grok Build Agents Window skill paths, directory scoping, cloud sync setting | https://cursor.com/docs/context/skills ; https://docs.grok.com/build/agents-window/help/customization/skills | 2026-12-21 |
+| Grok CLI `.grok/skills`, `~/.grok/skills`, `~/.agents/skills`, `/skills`, plugin and compatibility support | https://docs.grok.com/build/features/skills-plugins-marketplaces | 2026-12-21 |
+| OpenCode skill discovery paths and compatibility folders | https://opencode.ai/docs/skills/ | 2026-12-21 |
+| Hermes Agent paths, project trust, `hermes skills list`, `/reset` | https://hermesagent.com/docs/user-guide/features/skills ; https://hermesagent.com/docs/guides/work-with-skills | 2026-12-21 |
+| Antigravity `.agents/skills` default, legacy `.agent/skills`, user paths, precedence, 24,000-byte preload cap | https://antigravity.google/docs/skills | 2026-12-21 |
+| Gemini web app upload and replace flow, limits, name and description rules, no documented URL import | https://support.google.com/gemini/answer/17094296 ; https://support.google.com/gemini/answer/18977944 | 2026-12-21 |
+| Grok web app skills on web and mobile; upload or create from scratch; no documented personal-skill GitHub sync | https://grok.com/news/grok-skills | 2026-12-21 |
+| `npx skills add` usage, Node.js 22.20+, project default and `-g` user scope | https://github.com/vercel-labs/skills | 2026-12-21 |
+| `gh skill install <repo> <skill> --agent --scope`, agent IDs, GitHub CLI v2.90.0+ | https://cli.github.com/manual/gh_skill_install | 2026-12-21 |
+| Agent Skills `name` and `description` constraints | https://agentskills.io/specification | 2026-12-21 |
+| Agent Plugins 1.1.0 root `plugin.json` manifest fields, closed schema, and `skills/` discovery | https://agent-plugins.org/plugin-authors/manifest ; https://agent-plugins.org/schemas/1.1.0/plugin.schema.json | 2026-12-21 |
+
+Claims that are observed behaviour rather than documented vendor rules are labelled as observed in the platform sections: Claude Desktop My Uploads conversion details, the 500-character description safety margin, Grok web menu labels, and ChatGPT upload format support.

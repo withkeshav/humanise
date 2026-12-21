@@ -1,0 +1,21 @@
+{
+  "schema_version": "0.1",
+  "notice": "Fictional writers and voice samples written for Humanise. Use for blind voice matching only. Do not cite as real writing.",
+  "writers": {
+    "writer-iyer": {
+      "label": "Academic writer, Indian English",
+      "features": "Cautious first-person plural in methods, longer explanatory sentences with one qualifier, spelling of organisation and analyse, few adjectives, ends on evidence rather than a slogan.",
+      "sample": "The survey ran across six wards between March and June, and we kept the wording of the heat question unchanged so that responses could be compared with the earlier round. We did not ask vendors to estimate lost income, because pilot interviews showed that the figures were unreliable when recalled weeks later. Our analysis therefore treats stall movement as an observed behaviour and not as a measure of hardship. The limits of that choice are set out below, along with the two wards where enumerators could not complete the full schedule."
+    },
+    "writer-rao": {
+      "label": "Operations and social writer, Indian English",
+      "features": "Direct first person, short declarative sentences, concrete numbers and places, a plain aside, no hashtags in prose, occasional Indian English phrasing, ends on what is known or next.",
+      "sample": "We tried the new route for three weeks before changing anything else. Two drivers hated it on day one and liked it by Friday, mostly because the afternoon return trip stopped sitting in traffic near the old market. The numbers were small: eleven vans, four stops removed, about forty minutes saved per shift. I am not going to pretend that fixed the whole depot. It fixed the evening handover, and that was the thing making people stay late. Next month we will test it on the west side and see whether the saving holds."
+    },
+    "writer-menon": {
+      "label": "Legal and finance reviewer, British English",
+      "features": "Precise, qualified, moderate sentence length, defined terms kept exact, active where the actor is clear, no hype, separates facts from forecasts, uses British spelling such as organisation and programme.",
+      "sample": "The draft treats the figure as a forecast, but the basis of preparation is not stated. Management expects margin improvement in the second half, subject to freight costs and the monsoon, and that expectation should remain attached to the period and the conditions given in the filing. The historical comparison is on an adjusted basis and should be labelled as such wherever it appears. I would not change the number or the qualifier. I would make the actor clear and remove the claim that the result proves the strategy is working, because the filing does not support that conclusion."
+    }
+  }
+}

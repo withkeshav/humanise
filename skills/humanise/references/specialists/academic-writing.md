@@ -63,6 +63,8 @@ Fix clusters of empty stock phrasing, not legitimate conventions. If a pattern s
 
 Rhythm, register, and first person vary by discipline and section: methods sections stay impersonal; humanities and social science arguments use "I"; introductions expand, results tighten, discussions interpret. Uniformity is functional in methods, tables, captions, and grant aim boxes; leave it.
 
+Voice can differ by genre without complicating setup. Keep one `VOICE.md` per writer or project, and label the sample genres inside it (for example "academic paper", "email", "social post"). A sample from another genre in the same language variant may inform rhythm and is style evidence only, never a licence to invent academic content. If no per-genre sample exists, use the closest register and say so; never force a blog voice into a methods section or flatten Indian English academic prose into a generic house style.
+
 ## Integrity checks
 
 Audit with `references/integrity-audit.md`. A: mark the shift from source to the author's analysis. B: cite when unsure. C to E: keep qualifications; synthesis names each source's part. F: exact quotes, double quotation marks, page numbers, block format at 40+ words. G: close paraphrase hides in reviews; run the 3-word, 6-word, and skeleton tests. Secondary citations stay marked ("as cited in"); cite the author's earlier work like anyone else's. DOIs where supplied, or `[UNVERIFIED: check DOI or URL]`; H gaps get `[CITATION NEEDED: what is missing]`. One study or a contested finding stays hedged ("one study suggests"). For each cited source, record whether it supports, contrasts with, or only mentions the claim; a citation that does not support the sentence is a flag, not decoration.
@@ -76,12 +78,21 @@ Treat every reported figure as meaning-critical, even at Level 2:
 - Keep "significant" as the statistical term the inputs use; do not turn it into "important" or remove it as stock wording.
 - If a figure, denominator, test, or rounding is unclear, keep it and flag `[CITATION NEEDED: sample size, test, or source for ...]`.
 
+## Disclosure by rule type
+
+AI disclosure depends on the rule that governs the submission, not on the tool. Name the applicable rule and use its wording.
+
+- **Journal or publisher:** ICMJE expects disclosure in the cover letter and the submitted work; COPE asks for the Materials and Methods or a similar section; Elsevier uses a separate declaration immediately before the references; Wiley often uses Acknowledgements; some journals ban AI first drafts or generated sections outright. Check the target journal's current policy before editing. Basic grammar, spelling, and punctuation checks are exempt in some policies, but substantive changes to structure, wording, or whole sections are not.
+- **University or thesis:** many institutions permit language and readability editing only, require a declaration even when permitted, and prohibit AI rewriting of argument or translation of assessed text. Follow the exact rule; if the AI draft is the starting point, the writer must say so and should not present the result as solely their own drafted work.
+- **Funder or client:** funders may ask for transparency about AI use, and clients may forbid uploading confidential drafts to third-party tools. Ask which rule applies and follow it.
+- Record draft origin, tool and model if known, sources used, what the tool changed, the extent of human revision, and who is responsible. The AI-use log line is a record, not a substitute for the required disclosure wording.
+
 ## Worked example
 
 **Before:**
 > In today's rapidly evolving higher education landscape, it is crucial to delve into the multifaceted effects of library hours. Furthermore, this study leverages a comprehensive survey to show that extended hours play a pivotal role, underscoring the importance of student services. This research not only fills a gap but also provides a groundbreaking framework.
 
-**After** (fictional notes: exam-week survey of [number] students; [number]% used the library after midnight, mostly final-year students [source]; grades unknown):
+**After** (fictional notes: [fictional college] kept the library open until 2 a.m. during exam weeks; survey of [number] students; [number]% used the library after midnight, mostly final-year students [source]; grades unknown):
 > In exam weeks, [fictional college] kept its library open until 2 a.m. and surveyed [number] students. [Number]% used it after midnight, mostly final-year students [Author, Year]. My reading is that the later closing helped them, though the survey cannot show whether grades changed.
 
 - Cut the opener, stock words, "not only" pair, and significance clause.

@@ -1,6 +1,6 @@
 # Hermes Agent
 
-This folder carries Humanise for Hermes Agent: `platforms/hermes/.hermes/skills/humanise/`.
+This folder explains how to install Humanise for Hermes Agent. The canonical skill folder is `skills/humanise/`.
 
 ## Install
 
@@ -10,7 +10,7 @@ User-wide on macOS, Linux, or WSL:
 
 ```bash
 mkdir -p ~/.hermes/skills
-cp -R platforms/hermes/.hermes/skills/humanise ~/.hermes/skills/
+cp -R skills/humanise ~/.hermes/skills/
 ```
 
 User-wide on Windows PowerShell, from the repository root:
@@ -32,4 +32,4 @@ Verify the install with `hermes skills list`, or type `/skills` in a chat. Invok
 
 Replace the installed `humanise` folder with a newer release or rerun the repository installer. Check with `hermes skills list`; start a new session if the update is not visible.
 
-Official docs: https://hermesagent.com/docs/user-guide/features/skills and https://hermesagent.com/docs/guides/work-with-skills
+Official docs checked 2026-12-21: https://hermesagent.com/docs/user-guide/features/skills and https://hermesagent.com/docs/guides/work-with-skills

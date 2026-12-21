@@ -12,7 +12,7 @@ Include what you found, how to reproduce it, and what an attacker could do. You 
 
 ## Scope
 
-- `skills/humanise/scripts/lint.py` and `scripts/install.py` use only the Python standard library and make no network requests.
+- Python scripts under `skills/`, `scripts/`, and `benchmark/scripts/` use only the Python standard library and make no network requests. The one-line installers download only the public GitHub archive when installing.
 - The skill contains no credentials, analytics, or telemetry.
 - Uploaded skills run inside third-party AI tools. Report problems with those tools to their vendors.
 - Never put passwords, API keys, or confidential text in a skill, issue, draft attachment, or pull request.

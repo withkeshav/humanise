@@ -25,6 +25,8 @@ Gemini does not update a skill from GitHub. Repeat the replace step when a new H
 
 ## Notes
 
-The single file inlines the full pattern catalogue, integrity audit, submission checklist, voice profile template, triage protocol, and all eleven specialist playbooks. It has no scripts and no external files. Gemini's limits are 100 MB total, 100 files, and a `SKILL.md` under 10 MB; this file is far below all three. The `name` is kebab-case and the description is under 1,024 characters.
+The compact web edition keeps the core skill instructions, triage and meaning lock, integrity audit, submission checklist, voice profile template, a quick pattern guide with all 36 pattern titles and Tell lines, condensed specialist rules for all eleven domains, and the message layout and names appendix. Full pattern examples and specialist playbooks live in the repository skill. It has no scripts and no external files. Gemini's documented limits are 100 MB total, 100 files, a `SKILL.md` under 10 MB, a kebab-case name up to 64 characters, and a description up to 1,024 characters; this file is about 119 KB (roughly 18,800 tokens) and stays far below all of them. The menu uses the US spelling **Customize** in Google's documentation.
 
-Official docs checked 2026-12-20: https://support.google.com/gemini/answer/17094296 and https://support.google.com/gemini/answer/18977944
+Confidentiality on web surfaces: uploading or pasting a draft sends it to Google and to the model provider. Do not upload privileged, unpublished, client, or personal drafts unless your client and provider terms allow it. A pasted `VOICE.md` profile is not stored by Humanise; keep private samples out of public shared chats and files.
+
+Official docs checked 2026-12-21: https://support.google.com/gemini/answer/17094296 and https://support.google.com/gemini/answer/18977944

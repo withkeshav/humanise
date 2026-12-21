@@ -8,7 +8,7 @@ Use this playbook to edit technical documentation and developer product copy int
 - Tutorials, help articles, and runbooks whose steps skip preconditions or outcomes.
 - Troubleshooting that hides the actor, and design docs buried in stock phrasing.
 
-## When not to use
+## Do not flatten
 
 Functional uniformity, consistent terminology, standard syntax, and repeated procedures are features here, not flaws. Do not force a personal voice into them for variety.
 

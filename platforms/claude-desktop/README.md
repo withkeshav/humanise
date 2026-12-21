@@ -1,10 +1,10 @@
 # Claude Desktop, claude.ai, and Cowork
 
-Claude Desktop, claude.ai, and Cowork use the plugin saved to your Claude account. Claude Duet and Claude Code signed in to the same account pick it up too.
+Claude Desktop, claude.ai, and Cowork use the plugin saved to your Claude account. Claude Duet uses Claude account skills, memory, and connectors and supports plugins; install Humanise on the account first. Claude Code signed in to the same account can also sync account plugins.
 
 ## Recommended: add the repository marketplace
 
-1. Open **Plugins** in the sidebar, or go to [claude.ai/plugins](https://claude.ai/plugins). If the sidebar still says **Customize**, open **Customize > Plugins**.
+1. Open **Plugins** in the sidebar, or go to [claude.ai/customize/plugins](https://claude.ai/customize/plugins). If the sidebar still says **Customize**, open **Customize > Plugins**.
 2. Select **Add > Add marketplace** and enter `withkeshav/humanise` or `https://github.com/withkeshav/humanise`.
 3. Install **Humanise** from the marketplace.
 4. Open the plugin page and check that it lists the `humanise` skill, the icon, and the current version.
@@ -20,10 +20,10 @@ Use `platforms/claude-desktop/humanise-plugin.zip` in this folder. The archive h
 2. Choose `humanise-plugin.zip`, upload it, and turn the plugin on.
 3. To update, remove the old uploaded copy and upload the rebuilt ZIP. Uploaded copies have no GitHub source link, so they do not update automatically.
 
-Do not upload the skill-only ZIP when you want the authored plugin. Claude Desktop converts a skill-only upload into a plugin under **My Uploads** with minimal metadata, no root subagents, and no automatic updates. If an older Humanise copy is already listed under **My Uploads**, remove it before installing from the marketplace.
+Do not upload the skill-only ZIP when you want the authored plugin. In observed Claude Desktop behaviour, a skill-only upload is converted into a plugin under **My Uploads** with minimal metadata, no root subagents, and no automatic updates. If an older Humanise copy is already listed under **My Uploads**, remove it before installing from the marketplace.
 
 ## Manual skill upload fallback
 
-The portable skill ZIP is `dist/humanise.zip`. Upload it under **Plugins > Add > Upload plugin**, or under the older **Customize > Skills > Add > Upload skill**. Claude Desktop wraps it as a My Uploads converted plugin and places the skill at `skills/humanise/`. Use this only when the marketplace and plugin upload are unavailable.
+The portable skill ZIP is `dist/humanise.zip`. Upload it under **Plugins > Add > Upload plugin**, or under the older **Customize > Skills > Add > Upload skill**. In observed Claude Desktop behaviour, it is wrapped as a My Uploads converted plugin and places the skill at `skills/humanise/`. Use this only when the marketplace and plugin upload are unavailable. The 500-character `SKILL.md` description is kept as a safety margin for converted wrappers, not as a documented vendor limit.
 
-Official docs: https://claude.com/docs/plugins/overview
+Official docs checked 2026-12-21: https://claude.com/docs/plugins/overview , https://claude.com/docs/plugins/platform-support , https://claude.com/docs/skills/how-to

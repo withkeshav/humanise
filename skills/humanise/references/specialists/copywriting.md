@@ -15,6 +15,9 @@ Legal terms, privacy notices, and regulated disclosures need qualified review, n
 - **Health claims:** do not sharpen efficacy, safety, or implied medical benefit; flag health claims for `legal-writing` or qualified medical review.
 - **Finance claims:** keep returns, risk, fees, periods, and disclaimers exact; add `[FINANCE REVIEW NEEDED: ...]` when figures or financial disclosures are involved.
 - **Comparative advertising:** name the competitor only from the inputs, require a dated like-for-like source for any comparison, and preserve the "compared with" basis. Never invent a superiority claim or remove a qualifier.
+- **Privacy and data claims:** keep what is collected, why, how long it is kept, and who receives it exact. Do not claim "anonymous", "secure", "private", or "compliant" without supplied evidence. Flag privacy notices and consent text for legal review.
+- **Employment, earnings, and savings claims:** "earn X", "save Y", "guaranteed", and "risk-free" need supplied evidence and conditions. Never invent a typical result, testimonial, or average saving.
+- **Automated and AI claims:** do not say a product is "AI-powered", "human-reviewed", "undetectable", or "bias-free" unless the inputs prove it. Keep any AI-use or automated-decision disclosure exact.
 
 ## What to preserve
 

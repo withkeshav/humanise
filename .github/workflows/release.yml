@@ -1,0 +1,58 @@
+name: release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Check tag matches humanise.json version
+        run: |
+          python -B -c "import json, os, sys; version = json.load(open('humanise.json', encoding='utf-8'))['version']; tag = os.environ['GITHUB_REF_NAME']; print(f'manifest={version} tag={tag}'); sys.exit(0 if tag == 'v' + version else 1)"
+      - name: Run release gate
+        run: python -B scripts/release_check.py
+      - name: Stage release assets
+        run: |
+          mkdir -p release-assets
+          cp dist/humanise.zip release-assets/humanise.zip
+          cp dist/humanise.tar.gz release-assets/humanise.tar.gz
+          cp dist/humanise-plugin.zip release-assets/humanise-plugin.zip
+          cp dist/gemini/humanise.zip release-assets/humanise-gemini.zip
+          cp dist/gemini/humanise/SKILL.md release-assets/humanise-gemini-SKILL.md
+          cp dist/humanise-prompt.md release-assets/humanise-prompt.md
+          cp release-manifest.json release-assets/release-manifest.json
+      - name: Create checksums and publish release assets
+        working-directory: release-assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha256sum \
+            humanise.zip \
+            humanise.tar.gz \
+            humanise-plugin.zip \
+            humanise-gemini.zip \
+            humanise-gemini-SKILL.md \
+            humanise-prompt.md \
+            release-manifest.json > SHA256SUMS.txt
+          gh release create "${GITHUB_REF_NAME}" \
+            --repo "${{ github.repository }}" \
+            --title "Humanise ${GITHUB_REF_NAME}" \
+            --generate-notes \
+            SHA256SUMS.txt \
+            humanise.zip \
+            humanise.tar.gz \
+            humanise-plugin.zip \
+            humanise-gemini.zip \
+            humanise-gemini-SKILL.md \
+            humanise-prompt.md \
+            release-manifest.json

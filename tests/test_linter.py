@@ -1,0 +1,367 @@
+import json
+import os
+import re
+import struct
+import subprocess
+import sys
+import tempfile
+import unittest
+import zipfile
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from support import FIXTURES, INSTALL_PATH, LINT_PATH, ROOT, SKILL_DIR, installer, lint, sizes
+
+
+def run_lint(*args):
+    return subprocess.run(
+        [sys.executable, str(LINT_PATH), *args],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        check=False,
+    )
+
+
+class LintOnFixtures(unittest.TestCase):
+    def test_ai_dense_fixture_flags_expected_patterns(self):
+        proc = run_lint(str(FIXTURES / "ai_dense.md"), "--json")
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        data = json.loads(proc.stdout)
+
+        self.assertGreaterEqual(sum(d["count"] for d in data["em_dashes"]), 1)
+        # Some stock phrases ("pivotal role") claim their span before the
+        # single-word scan, so check the combined hits.
+        stock = [w["text"].lower() for w in data["stock_words"] + data["stock_phrases"]]
+        for expected in ("leveraging", "pivotal", "fostering", "game-changer"):
+            self.assertTrue(any(expected in hit for hit in stock), (expected, stock))
+        phrases = {w["text"].lower() for w in data["stock_phrases"]}
+        self.assertIn("in today's rapidly evolving", phrases)
+        connectors = {c["text"].lower() for c in data["connectors"]}
+        self.assertIn("furthermore", connectors)
+        self.assertTrue(data["negative_parallelism"], "not only ... but also should be flagged")
+        self.assertTrue(data["trailing_ing"], "highlighting clause should be flagged")
+        self.assertTrue(data["uniform_sentence_runs"])
+        self.assertTrue(data["findings"])
+
+    def test_reference_section_is_ignored_for_style(self):
+        proc = run_lint(str(FIXTURES / "ai_dense.md"), "--json")
+        data = json.loads(proc.stdout)
+        # "delve", "tapestry", "pivotal" and an em dash sit only in the References section.
+        texts = [w["text"].lower() for w in data["stock_words"]]
+        self.assertNotIn("delve", texts)
+        self.assertNotIn("tapestry", texts)
+        lines = {d["line"] for d in data["em_dashes"]}
+        self.assertTrue(all(line < 10 for line in lines), lines)
+
+    def test_human_fixture_has_no_warnings(self):
+        proc = run_lint(str(FIXTURES / "human_plain.md"), "--json")
+        data = json.loads(proc.stdout)
+        warns = [f for f in data["findings"] if f["level"] == "warn"]
+        self.assertEqual(warns, [], data["findings"])
+        self.assertEqual(data["em_dashes"], [], "em dash inside code or quotes must be ignored")
+        self.assertEqual(len(data["placeholders"]), 1)
+        self.assertIn("[CITATION NEEDED", data["placeholders"][0]["text"])
+
+    def test_text_output_runs_and_says_not_a_detector_score(self):
+        proc = run_lint(str(FIXTURES / "ai_dense.md"))
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertIn("not an AI-detector score", proc.stdout)
+        self.assertIn("RHYTHM", proc.stdout)
+        self.assertIn("review, never chop prose to break one", proc.stdout)
+        self.assertIn("clear parallel runs can stay", proc.stdout)
+        self.assertIn("Stock vocabulary", proc.stdout)
+
+    def test_missing_file_returns_error(self):
+        proc = run_lint("definitely_missing_file_12345.txt")
+        self.assertEqual(proc.returncode, 2)
+
+    def test_fail_on_findings_exit_code(self):
+        proc = run_lint(str(FIXTURES / "ai_dense.md"), "--fail-on-findings")
+        self.assertEqual(proc.returncode, 1)
+        proc = run_lint(str(FIXTURES / "human_plain.md"), "--fail-on-findings")
+        self.assertEqual(proc.returncode, 0)
+
+
+class LintOnConstructedText(unittest.TestCase):
+    def test_uniform_paragraphs_flagged(self):
+        para = "The team reviewed the survey data carefully and found that most respondents preferred shorter weekly reports over long monthly summaries."
+        text = "\n\n".join([para, para, para])
+        result = lint.analyse(text)
+        self.assertTrue(result["uniform_paragraph_runs"], result["paragraph_stats"])
+
+    def test_varied_rhythm_not_flagged(self):
+        text = (
+            "Most shop owners had tried the tool once. Few stayed. "
+            "The ones who did keep using it, and this surprised me, were the owners with the least spare time, "
+            "because a ten-minute task that used to eat a Sunday morning finally stopped eating it.\n\n"
+            "Cost was not the barrier. Confidence was."
+        )
+        result = lint.analyse(text)
+        self.assertEqual(result["uniform_sentence_runs"], [])
+        self.assertEqual(result["uniform_paragraph_runs"], [])
+
+    def test_repeated_openers_and_anaphora(self):
+        text = (
+            "The tool checks for missing files. The tool flags expired links. "
+            "The tool writes a report at the end. We sent it to the client."
+        )
+        result = lint.analyse(text)
+        self.assertTrue(result["anaphora_runs"])
+        self.assertTrue(any(o["opener"] == "the tool" and o["count"] == 3 for o in result["repeated_openers"]))
+
+    def test_negative_parallelism_and_trailing_ing(self):
+        text = (
+            "It's not just a faster build tool. It's a workflow upgrade for everyone. "
+            "Revenue grew 18% in Q3, underscoring strong execution."
+        )
+        result = lint.analyse(text)
+        self.assertTrue(result["negative_parallelism"], result["negative_parallelism"])
+        self.assertTrue(result["trailing_ing"], result["trailing_ing"])
+
+    def test_sentence_lengths_ignore_abbreviations(self):
+        result = lint.analyse("Dr. Rao met e.g. three students on 4.5 acres in the lab. They talked.")
+        lengths = result["sentence_stats"]["lengths"]
+        self.assertEqual(len(lengths), 2, lengths)
+
+
+class LockedTokenDiffAndAllowlist(unittest.TestCase):
+    def test_locked_diff_reports_all_locked_token_types(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            before = Path(tmp) / "before.md"
+            after = Path(tmp) / "after.md"
+            before.write_text(
+                'The sample was 120 mg on 2020-01-02 (Smith, 2020, p. 4). "Exact quote" at https://example.com/a and `--flag`.',
+                encoding="utf-8",
+            )
+            after.write_text(
+                'The sample was 150 g on 2020-01-03 (Smith, 2021, p. 4). "Changed quote" at https://example.com/b and `--dry-run`.',
+                encoding="utf-8",
+            )
+            proc = run_lint(str(after), "--locked-diff", str(before), "--json")
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            diff = json.loads(proc.stdout)["locked_diff"]
+            added_categories = {item["category"] for item in diff["added"]}
+            removed_categories = {item["category"] for item in diff["removed"]}
+            expected = {"code", "quote", "url", "citation", "date", "unit", "number"}
+            self.assertEqual(added_categories, expected)
+            self.assertEqual(removed_categories, expected)
+            self.assertTrue(any(item["category"] == "number" and item["text"] == "150" for item in diff["added"]))
+            self.assertTrue(any(item["category"] == "number" and item["text"] == "120" for item in diff["removed"]))
+            self.assertTrue(any(item["category"] == "unit" and item["text"] == "g" for item in diff["added"]))
+            self.assertTrue(any(item["category"] == "unit" and item["text"] == "mg" for item in diff["removed"]))
+
+            proc = run_lint(str(after), "--locked-diff", str(before), "--fail-on-findings")
+            self.assertEqual(proc.returncode, 1)
+            self.assertIn("LOCKED TOKENS (before -> after)", proc.stdout)
+            self.assertIn("Added", proc.stdout)
+            self.assertIn("Removed", proc.stdout)
+
+    def test_locked_diff_identical_text_has_no_findings(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            before = Path(tmp) / "before.md"
+            after = Path(tmp) / "after.md"
+            text = "The sample was 120 mg on 2020-01-02 (Smith, 2020)."
+            before.write_text(text, encoding="utf-8")
+            after.write_text(text, encoding="utf-8")
+            proc = run_lint(str(after), "--locked-diff", str(before), "--fail-on-findings", "--json")
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            diff = json.loads(proc.stdout)["locked_diff"]
+            self.assertEqual(diff["added"], [])
+            self.assertEqual(diff["removed"], [])
+            self.assertGreaterEqual(diff["unchanged"], 4)
+
+    def test_locked_tokens_extract_fenced_code(self):
+        tokens = lint.extract_locked_tokens("Before.\n```python\nprint('hi')\n```\nAfter.\n")
+        self.assertIn("print('hi')", tokens["code"])
+
+    def test_allow_term_suppresses_stock_words_and_phrases(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            draft = Path(tmp) / "draft.md"
+            draft.write_text(
+                "The robust tool offers seamless work and leverage. In conclusion, it helps.",
+                encoding="utf-8",
+            )
+            proc = run_lint(str(draft), "--json")
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            baseline = json.loads(proc.stdout)
+            self.assertGreater(len(baseline["stock_words"]) + len(baseline["stock_phrases"]) + len(baseline["connectors"]), 0)
+            proc = run_lint(
+                str(draft), "--json",
+                "--allow-term", "robust",
+                "--allow-term", "seamless",
+                "--allow-term", "leverage",
+                "--allow-term", "in conclusion",
+            )
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            data = json.loads(proc.stdout)
+            self.assertEqual(data["stock_words"], [])
+            self.assertEqual(data["connectors"], [])
+            self.assertEqual(data["findings"], [])
+
+    def test_locked_diff_rejects_multiple_targets(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            before = Path(tmp) / "before.md"
+            after = Path(tmp) / "after.md"
+            before.write_text("1", encoding="utf-8")
+            after.write_text("2", encoding="utf-8")
+            proc = run_lint(str(after), str(after), "--locked-diff", str(before))
+            self.assertEqual(proc.returncode, 2)
+
+
+
+class LockedContextAndMeaningCarriers(unittest.TestCase):
+    def test_swapped_numbers_same_multiset_are_flagged(self):
+        before = "20% of men and 40% of women took part in the survey."
+        after = "40% of men and 20% of women took part in the survey."
+        diff = lint.compare_locked_tokens(before, after)
+        self.assertEqual(diff["added"], [])
+        self.assertEqual(diff["removed"], [])
+        self.assertTrue(diff["context_changes"], diff)
+        contexts = {(item["category"], item["text"]) for item in diff["context_changes"]}
+        self.assertIn(("number", "20"), contexts)
+        self.assertIn(("number", "40"), contexts)
+        self.assertTrue(all("nearby context" in item["reason"] for item in diff["context_changes"]))
+
+    def test_moved_citations_are_flagged(self):
+        before = "Claim one holds here (Smith, 2020). Claim two holds there (Jones, 2021)."
+        after = "Claim one holds here (Jones, 2021). Claim two holds there (Smith, 2020)."
+        diff = lint.compare_locked_tokens(before, after)
+        self.assertEqual(diff["added"], [])
+        self.assertEqual(diff["removed"], [])
+        self.assertTrue(any(item["category"] == "citation" for item in diff["context_changes"]), diff)
+        self.assertTrue(any("attached claim" in item["reason"] for item in diff["context_changes"]))
+
+    def test_quote_attribution_change_is_flagged(self):
+        before = 'Smith said "the trial failed" in the meeting.'
+        after = 'Jones said "the trial failed" in the meeting.'
+        diff = lint.compare_locked_tokens(before, after)
+        self.assertTrue(any(item["category"] == "quote" for item in diff["context_changes"]), diff)
+        self.assertTrue(any("attribution" in item["reason"] for item in diff["context_changes"]))
+
+    def test_legitimate_reordering_with_same_anchors_passes(self):
+        examples = [
+            (
+                "The sample weighed 120 mg, and the batch was sealed on 3 March 2025.",
+                "On 3 March 2025 the batch was sealed; the sample weighed 120 mg.",
+            ),
+            (
+                "Only in exceptional cases may the committee waive the fee.",
+                "The committee may waive the fee only in exceptional cases.",
+            ),
+            (
+                "Group A took 10 mg, and Group B took 20 mg.",
+                "Group B took 20 mg, and Group A took 10 mg.",
+            ),
+        ]
+        for before, after in examples:
+            diff = lint.compare_locked_tokens(before, after)
+            self.assertEqual(diff["added"], [], (before, after, diff))
+            self.assertEqual(diff["removed"], [], (before, after, diff))
+            self.assertEqual(diff["context_changes"], [], (before, after, diff))
+
+    def test_negations_and_modals_are_locked_tokens(self):
+        tokens = lint.extract_locked_tokens("The vendor may not approve the refund unless the manager must confirm it.")
+        self.assertIn("may", tokens["modal"])
+        self.assertIn("must", tokens["modal"])
+        self.assertIn("not", tokens["negation"])
+        self.assertIn("unless", tokens["negation"])
+        diff = lint.compare_locked_tokens("The vendor may approve the refund.", "The vendor must approve the refund.")
+        self.assertIn({"category": "modal", "text": "must"}, diff["added"])
+        self.assertIn({"category": "modal", "text": "may"}, diff["removed"])
+        diff = lint.compare_locked_tokens("The vendor may approve the refund.", "The vendor may not approve the refund.")
+        self.assertIn({"category": "negation", "text": "not"}, diff["added"])
+        diff = lint.compare_locked_tokens("No refund is due to the client.", "A refund is due to the client.")
+        self.assertIn({"category": "negation", "text": "no"}, diff["removed"])
+
+    def test_negation_scope_move_is_flagged(self):
+        before = "Only the manager may approve the refund."
+        after = "The manager may approve only urgent refunds."
+        diff = lint.compare_locked_tokens(before, after)
+        flags = [item for item in diff["context_changes"] if item["category"] == "negation" and item["text"] == "only"]
+        self.assertTrue(flags, diff)
+        self.assertIn("scope or position", flags[0]["reason"])
+
+    def test_before_after_cli_flags_context_change(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            before = Path(tmp) / "before.md"
+            after = Path(tmp) / "after.md"
+            before.write_text("20% of men and 40% of women took part.", encoding="utf-8")
+            after.write_text("40% of men and 20% of women took part.", encoding="utf-8")
+            explicit = run_lint("--before", str(before), "--after", str(after), "--json")
+            positional = run_lint(str(after), "--before", str(before), "--json")
+            legacy = run_lint(str(after), "--locked-diff", str(before), "--json")
+            for proc in (explicit, positional, legacy):
+                self.assertEqual(proc.returncode, 0, proc.stderr)
+                data = json.loads(proc.stdout)
+                self.assertTrue(data["locked_diff"]["context_changes"], data["locked_diff"])
+            self.assertEqual(json.loads(explicit.stdout)["locked_diff"], json.loads(legacy.stdout)["locked_diff"])
+            proc = run_lint("--before", str(before), "--after", str(after), "--fail-on-findings")
+            self.assertEqual(proc.returncode, 1)
+            self.assertIn("Context changes", proc.stdout)
+            self.assertIn("review before accepting the edit", proc.stdout)
+
+    def test_before_after_cli_argument_errors(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            before = Path(tmp) / "before.md"
+            after = Path(tmp) / "after.md"
+            before.write_text("1", encoding="utf-8")
+            after.write_text("1", encoding="utf-8")
+            self.assertEqual(run_lint("--after", str(after)).returncode, 2)
+            self.assertEqual(run_lint(str(after), "--after", str(after), "--before", str(before)).returncode, 2)
+            self.assertEqual(run_lint(str(after), str(after), "--before", str(before)).returncode, 2)
+
+
+class ProjectAllowlist(unittest.TestCase):
+    def test_project_allowlist_file_is_discovered_and_warns(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / ".humanise-allow").write_text("# project terms\nrobust\nseamless\nin conclusion\n", encoding="utf-8")
+            draft = root / "draft.md"
+            draft.write_text("The robust tool helps. In conclusion, it is seamless.", encoding="utf-8")
+            proc = run_lint(str(draft), "--json")
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            self.assertIn("allowlist", proc.stderr.lower())
+            self.assertIn("Allowlisting silences", proc.stderr)
+            data = json.loads(proc.stdout)
+            self.assertEqual(data["stock_words"], [])
+            self.assertEqual(data["connectors"], [])
+            self.assertEqual(data["allowlist"]["terms"], ["in conclusion", "robust", "seamless"])
+            self.assertTrue(data["allowlist"]["files"][0].endswith(".humanise-allow"))
+
+            ignored = run_lint(str(draft), "--json", "--no-allowlist")
+            self.assertEqual(ignored.returncode, 0, ignored.stderr)
+            self.assertNotIn("warning", ignored.stderr.lower())
+            data = json.loads(ignored.stdout)
+            self.assertTrue(data["stock_words"])
+            self.assertTrue(data["connectors"])
+            self.assertEqual(data["allowlist"]["files"], [])
+
+    def test_explicit_allowlist_and_allow_term_merge(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            draft = root / "draft.md"
+            draft.write_text("The robust and seamless tool leverages data.", encoding="utf-8")
+            allow = root / "terms.txt"
+            allow.write_text("robust\nseamless\n", encoding="utf-8")
+            proc = run_lint(str(draft), "--json", "--allowlist", str(allow), "--allow-term", "leverage")
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            data = json.loads(proc.stdout)
+            self.assertEqual(data["stock_words"], [])
+            missing = run_lint(str(draft), "--allowlist", str(root / "missing.txt"))
+            self.assertEqual(missing.returncode, 2)
+
+    def test_allowlist_does_not_cross_git_boundary(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / ".humanise-allow").write_text("robust\n", encoding="utf-8")
+            project = root / "project"
+            (project / ".git").mkdir(parents=True)
+            draft = project / "draft.md"
+            draft.write_text("The robust tool works.", encoding="utf-8")
+            found = lint.find_project_allowlist(draft, cwd=project)
+            self.assertIsNone(found)
+
+
+if __name__ == "__main__":
+    unittest.main()

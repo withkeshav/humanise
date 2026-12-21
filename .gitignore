@@ -23,3 +23,7 @@ GEMINI.md
 /.grok/
 /.hermes/
 VOICE.md
+
+# Private local benchmark material (never publish)
+benchmark/held-out/
+benchmark/results/private/

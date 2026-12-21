@@ -1,0 +1,12 @@
+{
+  "pilot": "2026-12-21-llm-only-fair",
+  "condition": "Humanise-rule prompt edit",
+  "model": "opencode-go/subq-savant-1.4-free",
+  "date": "2026-12-21",
+  "notice": "LLM-only pilot output, not human-rated proof. One free model followed the skill file and checked supplied claims on public dev items; no claim of skill effectiveness is made from this run.",
+  "items": {
+    "acad-lit-01": "Rapid urbanisation has intensified heat stress across Indian cities, and a growing body of work treats street vendors as a vulnerable group. Deshmukh and Kulkarni (2024, pp. 103-104) argue that shadow audits should be treated as a form of urban planning, not only a welfare measure. One participant described the market as \"a moving map of survival\" (Deshmukh & Kulkarni, 2024, p. 22). In a study of 14 markets in Pune, the authors report that 62% of vendors moved their stalls before 11 a.m. in May 2024 (Deshmukh & Kulkarni, 2024, p. 107). Sharma et al. (2023, pp. 48-50) show that tree cover reduced afternoon surface temperatures by up to 3.4 degrees Celsius, although the effect was weaker on narrow streets. Their article has DOI 10.9999/hum.2023.049. These findings suggest that shading and stall timing should be planned together.",
+    "social-01": "We spent six months mapping delivery routes across our fictional Pune warehouse, and the result surprised me. By changing the order of stops rather than adding vans, the team cut route miles by 18% in March compared with January. The operations report puts the saving at 12% across the full quarter. Drivers also told us the new sequence made the afternoon rush less stressful. We have not surveyed customers yet, so I am not speaking for them. What I can defend is the route data and the drivers' feedback.",
+    "legal-01": "Clause 7.2: Where an invoice remains unpaid for more than 30 days after the due date, the fictional Raw Materials Supply Act 2024, section 12(3), permits the Supplier to suspend deliveries after giving written notice. The notice must state the amount outstanding and the period to which it relates. Nothing in this clause limits the Supplier's right to recover interest under Clause 9.4. Section 12(3) also requires \"not less than seven days' written notice\", and the schedule of defined terms in Schedule 1 governs the meaning of \"Supplier\" and \"Deliveries\". [LEGAL REVIEW NEEDED: confirm the notice-content requirement and the Schedule 1 defined-terms cross-reference; the supplied sources do not verify them.]"
+  }
+}

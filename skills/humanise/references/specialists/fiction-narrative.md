@@ -16,6 +16,8 @@ Extends Humanise to short stories, novels, memoir, narrative nonfiction, persona
 
 Keep plot facts, continuity, point of view, tense, character names, world rules, the writer's style, deliberate fragments, and genre promises (the payoff owed, such as a solved mystery or a landed romance). A sample or `VOICE.md` sets style; chosen fragments and dialect stay even when the linter flags them.
 
+Check content for real-world risk even in fiction. Memoir and narrative nonfiction about real people carry privacy, defamation, and consent risk; keep names, dates, events, and quotes exact or flag them under Questions. Fiction that uses a real living person, real brand, or copied song lyric needs the writer's verification or legal review. The fiction consistency lock protects invented world facts; it does not license a false real-world claim.
+
 ## What to change
 
 1. **Moralising closers and wrap-ups.** End on the event or image; cut the lesson.

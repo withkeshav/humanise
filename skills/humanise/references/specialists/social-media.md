@@ -10,9 +10,13 @@ Use for posts, threads, captions, hooks, calls to action, and short video script
 
 Not for press releases, articles, academic work, legal text, or inventing a story or opinion.
 
+## Stakes travel with content, not genre
+
+A post is not automatically low stakes. Check every draft for defamation, privacy and personal data, financial promotion, health or medical claims, employment or earnings claims, safety instructions, and required sponsorship or AI-use labels. Where any of these sit in a post, keep the social-media craft but turn on the matching lock for those sentences and route legal or finance review as needed. Do not let the casual register lower the evidence standard.
+
 ## What to preserve
 
-Keep the writer's actual opinion and specifics: names, numbers, links, and calls to action. Respect platform limits and disclosure labels: paid partnership, gifted, sponsored, AI-use. Never cut qualifications, prices, offer conditions, or deadlines.
+Keep the writer's actual opinion and specifics: names, numbers, links, and calls to action. Respect platform limits and disclosure labels: paid partnership, gifted, sponsored, AI-use. Never cut qualifications, prices, offer conditions, deadlines, or a required label, and never add a label that is not true.
 
 ## What to change
 
@@ -37,6 +41,7 @@ Platform limits and formats change. Follow the current limit the writer or platf
 - **X/Twitter:** Each post stands alone; skip hashtag blocks and "A thread" openers. A thread needs a distinct point per post; no padding. Follow the current post limit supplied or visible in the draft.
 - **Instagram:** Lead with the subject in the caption; use a few supplied tags. Keep alt text factual when the draft supplies it. Do not invent tags, links, or a "link in bio" destination.
 - **Threads:** Short conversational posts; skip LinkedIn announcement phrasing. Keep replies and quote-posts tied to a supplied context.
+- **Facebook:** Page or group posts should state the audience and purpose; keep event dates, venue details, and links exact. Do not invent community rules, offers, or testimonials. Flag personal data in photos or comments.
 - **Short video scripts:** Open on the subject or payoff; write for speech, one idea per beat, and keep captions and on-screen text faithful to the supplied script. End on the supplied ask or stop.
 
 ## Voice notes

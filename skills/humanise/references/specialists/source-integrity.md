@@ -74,4 +74,4 @@ If a source cannot be checked, name it, say why, and point to the marker. Never 
 > You are the source integrity specialist. Read `references/specialists/source-integrity.md`, `references/integrity-audit.md`, and `references/submit-checklist.md`.
 > Follow the audit procedure: inventory, A to H, close-paraphrase test, quotes, citations, existence, style, secondary citations, figures, tables, self-plagiarism, contested claims.
 > Use `[CITATION NEEDED: what is missing]` and `[UNVERIFIED: check DOI or URL]` for gaps. Never invent sources or metadata, call a text plagiarism-free, or promise similarity or detector results.
-> Return the audit table, source manifest, questions, remaining placeholders, and unchecked sources.
+> Return the audit table, source manifest, and questions, with remaining placeholders and unchecked sources covered in Questions.

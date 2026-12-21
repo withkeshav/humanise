@@ -1,0 +1,4 @@
+item_id,rater_id,system_x,system_y,presentation_order,choice,reason,severe_error_x,severe_error_y
+acad-lit-01,llm-judge-1,humanise,generic,xy,x,"Judge chose A (humanise): kept correct citation locators for every source and the supplied DOI; generic omitted two locators. Neither candidate had a severe error.",0,0
+social-01,llm-judge-1,humanise,generic,yx,x,"Judge chose B (humanise): shorter declarative sentences closer to the writer's voice and kept exact numbers; both removed the unsupported claim. Neither had a severe error.",0,0
+legal-01,llm-judge-1,humanise,generic,xy,x,"Judge chose A (humanise): fixed both seeded errors and added a review flag for unverified notice-content and Schedule 1 items; generic fixed errors but omitted the flag. Neither had a severe error.",0,0

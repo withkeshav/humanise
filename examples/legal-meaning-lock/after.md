@@ -1,0 +1,1 @@
+If the Supplier fails to deliver the Goods within thirty (30) days of the Delivery Date, the Customer may terminate this Agreement by giving written notice to the Supplier, provided that the Supplier has not cured the failure within ten (10) Business Days of receiving notice of the failure.

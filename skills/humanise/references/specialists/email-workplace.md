@@ -22,7 +22,8 @@ Use with `references/patterns.md` for emails, memos, status updates, reports, me
 - **Legal, HR, and compliance wording,** including qualifiers such as "alleged", verbatim.
 - **The writer's position** in a disagreement, neither softened nor sharpened.
 - **Thread context:** the thread position (reply, follow-up, escalation), quoted history the writer needs, and the recipient set (To, Cc, Bcc) exactly; never add or remove recipients.
-- **Subject line and sign-off:** keep a supplied subject line unless it is misleading, keep "Re:" on replies, and keep the writer's greeting and sign-off. Never invent a subject, greeting, or sign-off.
+- **Subject line and sign-off:** keep a supplied subject line unless it is misleading, keep "Re:" on replies, and keep the writer's greeting and sign-off. Never invent a subject, greeting, or sign-off. If a supplied subject line is misleading, keep it in the message and suggest a replacement under `Needs your input:` only if the writer asks for one.
+- **Layout and names:** follow the message layout rule in `references/formatting.md`: greeting and sign-off on their own lines, blank lines around blocks and between paragraphs, exact personal and product names, and no invented greeting or name.
 
 ## What to change
 
@@ -65,24 +66,21 @@ Categories A to H (`references/integrity-audit.md`):
 
 **After:**
 
-> Subject: Revised quote for [project]
+> Subject: Following up
 >
 > Hi [Name],
 >
 > Could you send the revised quote by [date]? We need it for the [month] start.
 >
 > If anything is holding it up, let me know.
->
-> Thanks,
-> [Sender]
 
-- The ask and date moved into sentence one; the subject names the quote.
+- The ask and date moved into sentence one; the supplied subject stayed. If the writer wants a clearer subject, suggest it under `Needs your input:` rather than replacing it.
 - Filler, softeners, and jargon went; the date and [month] start stayed.
-- The tone stays polite: the ask is still a question.
+- The tone stays polite: the ask is still a question. No sign-off or name was added because the draft did not supply one.
 
 ## Output notes
 
-- **Quick edit:** revise the message, then list what needs action: a changed subject line, any placeholders, and claims about others.
+- **Quick edit:** revise the message, then list what needs action: any suggested subject change, placeholders, and claims about others.
 - **Full protocol:** keep the seven parts: the Rhythm plan puts the ask first; the audit table covers commitments, dates, quotes, attributions, and claims about others.
 - **Never alter** asks, decisions, deadlines, names, numbers, commitments, or quoted legal, HR, or compliance wording; flag problems in Questions.
 

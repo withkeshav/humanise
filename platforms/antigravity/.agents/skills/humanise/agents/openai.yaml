@@ -1,5 +1,0 @@
-interface:
-  display_name: "Humanise"
-  short_description: "A writing and language voice skill, not audio. By Keshav Maheshwari."
-  brand_color: "#1F6F5C"
-  default_prompt: "Use Humanise to edit this draft in my writing voice and audit its claims, quotes, and citations for source integrity."

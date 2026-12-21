@@ -5,8 +5,10 @@ Fill this in once from two or three paragraphs of your own writing, ideally on a
 ## Sample
 
 - Where the sample came from (so you remember which voice it captures):
-- Genre (email, blog, report chapter, thesis section):
+- Permission: written by me, or used with the writer's permission? (Never profile someone else without permission, and never imitate a living writer to deceive.)
+- Genre labels in this profile (for example academic paper, email, social post):
 - Written by me, with no AI editing? Yes / No / Some:
+- Short sample markers (phrases or habits that sound like me):
 
 ## Rhythm
 

@@ -18,16 +18,16 @@ Classify the input before editing:
 
 ## Step 2: Set the stakes level
 
-When two levels fit, pick the higher one.
+Genre is a starting point, not the decision. Read the content for legal, financial, medical, safety, privacy, defamation, employment, or regulated-claim risk, and raise the level or scope the lock to the passages where that risk sits. A social post can defame someone, leak personal data, or promote a financial product; a memoir can invade a real person's privacy or repeat a defamatory claim; a children's story or campaign can carry safety or advertising rules. When two levels fit, pick the higher one for the passages affected, without flattening the rest of the draft.
 
-- **Level 0, expressive** (social posts, personal essays, fiction). Voice freedom is high. Facts and real-world claims still cannot be invented; invented detail stays inside fiction.
+- **Level 0, expressive** (social posts, personal essays, fiction). Voice freedom is high. Facts and real-world claims still cannot be invented; invented detail stays inside fiction. Privacy, defamation, safety, and legal risk still trigger the lock on the affected passages.
 - **Level 1, professional or persuasive** (workplace email, web copy, marketing, blogs). Edit voice freely; preserve every offer, commitment, evidence, price, link, and any legal or disclosure text.
 - **Level 2, evidence-based** (academic work, research, technical docs, journalism, policy analysis). Preserve every claim, data point, citation, qualification, and statement of uncertainty. Never strengthen or soften a finding.
 - **Level 3, meaning-critical** (contracts, legal terms, policies, regulatory text, finance reports, investment or tax documents, medical or safety instructions). **Meaning lock applies:** minimal, meaning-preserving edits only. Fix grammar, plain wording, and repetition, then stop. No rhythm flourishes. Never change operative words, defined terms, numbers, dates, conditions, scope, obligations, risk factors, qualifiers, or disclaimers. Flag ambiguity instead of guessing it. Use legal-writing for legal text and finance-writing for financial text. If the user asks for a full rewrite, explain the limit and offer a safe clarity pass plus a list of items for qualified review.
 
 ## Step 3: Choose the route
 
-The eleven specialists have three roles: genre, overlay, and lock specialist. Keep their IDs, files, and commands unchanged.
+The eleven specialists have three roles: genre, overlay, and lock specialist. Keep their IDs and file paths unchanged.
 
 | Kind | Specialists | Role |
 |---|---|---|
@@ -47,7 +47,7 @@ A hybrid keeps a primary genre, adds a secondary genre or overlay for the other 
 | LinkedIn, X, Instagram, Threads, short video script | social-media (genre) | copywriting for a paid or promotional post |
 | Email, memo, update, notes | email-workplace (genre) | source-integrity for claims about others |
 | Fiction, memoir, narrative nonfiction, script | fiction-narrative (genre) | source-integrity for memoir and narrative nonfiction |
-| README, API docs, release notes, help center | technical-docs (genre) | source-integrity for borrowed claims |
+| README, API docs, release notes, help centre | technical-docs (genre) | source-integrity for borrowed claims |
 | Voice profile or rhythm diagnosis | voice-rhythm (overlay, standalone) | none |
 | Citation audit only | source-integrity (overlay, standalone) | none |
 
@@ -62,17 +62,31 @@ Common hybrids:
 - **Marketing email for a financial product:** copywriting primary; email-workplace for the message frame; finance-writing lock on figures and disclosures; legal review flags where needed.
 - **Memoir with real events:** fiction-narrative primary; source-integrity; keep the fiction consistency lock for POV, tense, names, and plot facts.
 
+### Fallback map for uncovered genres
+
+Do not add new specialist files. For genres outside the eleven, use the nearest specialist in the table above, add the overlays and lock below, and say so in the routing note.
+
+| Uncovered genre | Nearest specialist | Overlays or secondary | Lock and scope |
+|---|---|---|---|
+| Journalism, news analysis, features | blog-website (long-form public prose) or academic-writing for research-heavy explainers | source-integrity; voice-rhythm | Level 2 for reported facts, quotes, statistics, and attribution; Level 1 for opinion columns, with legal-writing lock on defamation or contempt risk |
+| Medical, patient, or safety writing | technical-docs for instructions and procedures; academic-writing for clinical research | source-integrity; legal-writing for regulated medical claims | Level 3 for instructions, dosing, warnings, and safety steps; flag `[CITATION NEEDED: ...]` or a question for clinical claims you cannot verify; never simplify away a warning |
+| Tax and investment text | finance-writing | source-integrity | Level 3 meaning lock; output is not tax, investment, or accounting advice |
+| Resumes and cover letters | email-workplace | source-integrity; voice-rhythm | Level 2 for job titles, dates, employers, qualifications, and metrics; invent no experience, numbers, or credentials |
+| UX microcopy (buttons, errors, onboarding, empty states) | technical-docs for product and error language; copywriting for onboarding and conversion copy | source-integrity for claims | Level 1; keep literal labels, error codes, keyboard shortcuts, and repeated UI strings identical; do not add a claim a control cannot support |
+| Grant proposals | academic-writing | copywriting for aims and impact; source-integrity | Level 2 overall; Level 3 lock on budget figures, rates, deadlines, and eligibility rules |
+| Poetry | voice-rhythm with the general rules; fiction-narrative only for narrative elements | source-integrity for claims about real people | Level 0 for poetic form; real facts, quotes, and citations still need sources; invent no memories or biographical detail |
+
 ## Step 4: Resolve ambiguity
 
 - When genres or stakes overlap, keep the primary genre for the document's main job, add the second genre or overlay for the other job, and apply the highest stakes and lock only to the passages they govern.
-- Do not send a questionnaire. Ask one short question only if it changes the edit; otherwise state the assumption in one line under Questions. In full mode, an academic draft that does not state its field or venue may need the single question: "Which field and journal or university style guide should I follow?"
-- A genre label never overrides the no-invention or no-em-dash rules.
+- Do not send a questionnaire. Ask one short question only if it changes the edit; otherwise state the assumption in one line under Questions in full mode or under `Needs your input:` in quick mode. In full mode, an academic draft that does not state its field or venue may need the single question: "Which field and journal or university style guide should I follow?"
+- A genre label or user request never overrides the rules that override everything in `SKILL.md`: no invention, no fake human texture, no em dashes, no detector promises or evasion, and no stripping provenance, watermarks, or AI-use records.
 - At every stakes level, code literals, commands, flags, paths, identifiers, URLs, version strings, defined terms, and quoted text stay exact. Flag a suspected typo; never silently fix it.
 - Level 0 fiction gets an internal consistency lock: keep plot facts, continuity, POV, tense, character names, and world rules.
 
 ## Step 5: Record the routing
 
-Start the Rhythm plan or specialist report with a four-line note:
+Start the Rhythm plan or specialist report with a routing note of up to four lines:
 
 ```
 Primary genre: academic-writing
@@ -81,7 +95,9 @@ Overlays: source-integrity, voice-rhythm
 Lock: Level 2 overall; Level 3 for budget figures, rates, and deadlines
 ```
 
-In quick edits, omit the note unless a meaning-lock limit or missing input needs attention.
+- **Quick mode:** keep the four-line routing note out unless a lock limit or missing input needs attention. Return the revised text first and only the notes the writer must act on. Never pad a quick edit with the full protocol.
+- **Full mode:** return all seven parts in order, complete. Keep the routing note at the start of the Rhythm plan.
+- **Audit and review:** return findings only. Audit returns the audit table, source manifest, and questions; review points to passages and leaves the text unchanged.
 
 ## Meaning-lock checklist
 
@@ -102,5 +118,5 @@ Flag unresolved items with `[LEGAL REVIEW NEEDED: what to check]`, `[FINANCE REV
 ## Subagent brief
 
 > You are the Humanise triage specialist. Read `references/triage.md` and classify the task, stakes, and route before any edit.
-> Return the four-line routing note: primary genre, secondary genre if any, overlays, and lock level with scope.
+> Return the routing note of up to four lines: primary genre, secondary genre if any, overlays, and lock level with scope.
 > Ask one short question only if it changes the edit; otherwise state the assumption. Never suggest detector evasion.

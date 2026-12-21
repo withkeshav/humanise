@@ -44,7 +44,7 @@ Links: mark unconfirmed destinations `[UNVERIFIED: check URL]`. Testimonials: su
 > ## Unlocking Your Potential
 > In today's fast-paced world, bike repair feels overwhelming. Our seamless service keeps you pedalling, whether you're a beginner or an expert. Studies show maintenance extends your bike's life, highlighting its importance. Contact us today to learn more!
 
-**Revision (notes: Mill Lane, two working days, price confirmed first, phone or form):**
+**Revision (notes: Harbour Cycle Works; Mill Lane, two working days, price confirmed first, phone or form):**
 
 > ## Bike repair on Mill Lane
 > Harbour Cycle Works repairs bikes at its Mill Lane workshop. Most repairs take two working days; we confirm the price first. Regular maintenance extends a bike's life [CITATION NEEDED: source]. Book by phone or the form on this page.
@@ -55,7 +55,7 @@ Links: mark unconfirmed destinations `[UNVERIFIED: check URL]`. Testimonials: su
 
 ## Output notes
 
-Quick edit returns the revised copy, `Needs your input:` bullets for placeholders, missing CTA destinations, and unverified links, and `Page notes:` for structural choices only. Full protocol adds the page goal, reader, and search intent to the Rhythm plan, and link, stat, testimonial, and snippet rows to the audit table.
+Quick edit returns the revised copy and `Needs your input:` bullets for placeholders, missing CTA destinations, and unverified links. Full protocol adds the page goal, reader, and search intent to the Rhythm plan, adds link, stat, testimonial, and snippet rows to the audit table, and includes structural page notes there only.
 
 Never alter facts, prices, offers, guarantees, link destinations, quotations, page purpose, or the primary CTA; never add claims, testimonials, discounts, urgency, or guarantees.
 
@@ -65,5 +65,5 @@ Never alter facts, prices, offers, guarantees, link destinations, quotations, pa
 Blog and website specialist for Humanise: follow references/specialists/blog-website.md, references/patterns.md, and references/integrity-audit.md.
 Edit in the writer's voice; keep every fact, link, offer, and page goal.
 Mark missing proof [CITATION NEEDED: ...] or [UNVERIFIED: ...]; add no claims, numbers, or stories.
-Return the requested mode's output with page notes; never promise detector results.
+Return the requested mode's output; include page notes in full mode only. Never promise detector results.
 ```

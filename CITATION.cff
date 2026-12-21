@@ -1,12 +1,12 @@
 cff-version: 1.2.0
 message: "If you use Humanise in your work, please cite it as below."
 title: "Humanise"
-abstract: "A writing and language voice Agent Skill, not audio or speech, that edits drafts in the writer's own writing voice and audits claims, quotes, and citations for source integrity."
+abstract: "A writing and language voice and integrity Agent Skill, not audio or speech, that edits notes, writer drafts, or AI drafts into the writer's own voice, checks claims and citations against supplied sources, and logs AI use for honest disclosure."
 type: software
 authors:
   - family-names: Maheshwari
     given-names: Keshav
-version: 0.1.3
+version: 0.1.4
 date-released: 2026-12-20
 license: MIT
 url: "https://github.com/withkeshav/humanise"

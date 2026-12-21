@@ -1,0 +1,33 @@
+{
+  "version": "2026-12-21.dev2",
+  "frozen": true,
+  "dataset": "benchmark/data/dev-passages.json",
+  "dataset_sha256": "a972d0c93c1d70a43d95c8e01115f330fdbcfff89e64ec672dd77093539dfa4a",
+  "basis": "Public development set only. Recompute and confirm dataset_sha256 before each release; do not swap items in this subset after seeing results.",
+  "item_ids": [
+    "acad-lit-01",
+    "acad-lit-02",
+    "acad-meth-01",
+    "acad-disc-01",
+    "acad-disc-02",
+    "social-01",
+    "social-02",
+    "blog-01",
+    "email-01",
+    "legal-01",
+    "finance-01"
+  ],
+  "includes": [
+    "every genre in the public development set (academic literature review, methods, discussion, social, blog, email, legal, finance)",
+    "all five seeded-error types",
+    "two clean-control items for false-flag checks (acad-disc-02, social-02)"
+  ],
+  "comparison_protocol": [
+    "Confirm dataset_sha256 matches the dataset file before running.",
+    "Run the previous release, the new release, and the generic-edit baseline on every item with the same base model, temperature, and prompt wrapper.",
+    "Blind and shuffle output labels before scoring. Use at least three human raters per item per contrast when making a public quality claim.",
+    "Compare meaning errors, severe errors, seeded-error catch rate, clean-control false-flag rate, voice-match accuracy, and pairwise preference against the previous release.",
+    "Decision rule: any increase in severe errors or clean-control false flags blocks a public quality claim until explained. A drop in seeded-error catch rate of 0.10 or more, a drop in voice-match accuracy of 0.10 or more, or a pairwise win-rate drop of 0.10 or more on the frozen subset is a regression that must be reported with its interval and sample size, not hidden.",
+    "Do not add or swap items in this subset. Add a new versioned subset if the dataset changes."
+  ]
+}

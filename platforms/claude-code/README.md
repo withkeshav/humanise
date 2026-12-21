@@ -1,6 +1,6 @@
 # Claude Code
 
-This folder carries Humanise for Claude Code: `platforms/claude-code/.claude/skills/humanise/` with `SKILL.md`, `references/`, `assets/`, `scripts/`, `LICENSE`, and the Codex TOML files. For the eleven Claude Code specialist subagents, install the authored plugin from the repository marketplace.
+This folder explains how to install Humanise for Claude Code. The canonical skill folder is `skills/humanise/` with `SKILL.md`, `references/`, `assets/`, `scripts/`, `LICENSE`, and generated Codex TOML files that other harnesses can use. For the eleven Claude Code specialist subagents, install the authored plugin from the repository marketplace.
 
 ## Recommended: plugin marketplace
 
@@ -9,7 +9,7 @@ This folder carries Humanise for Claude Code: `platforms/claude-code/.claude/ski
 /plugin install humanise --marketplace withkeshav/humanise
 ```
 
-The plugin gives you the skill and eleven subagents. Plugin skills are namespaced, so the slash command is `/humanise:humanise`. If you already have Claude Code open, run `/reload-plugins` or start a new session. Marketplace auto-update is off by default for most third-party marketplaces; turn it on under `/plugin` > **Marketplaces**, or install the plugin on your claude.ai account and let Claude Code sync it at the next session start.
+The one-step in-session `/plugin install ... --marketplace` form needs Claude Code 2.1.275 or later. The plugin gives you the skill and eleven subagents. Plugin skills are namespaced, so the slash command is `/humanise:humanise`. If you already have Claude Code open, run `/reload-plugins` or start a new session. Marketplace auto-update is off by default for most third-party marketplaces; turn it on under `/plugin` > **Marketplaces**, or install the plugin on your claude.ai account and let Claude Code sync it at the next session start (terminal account sync needs 2.1.273 or later).
 
 ## Manual skill copy
 
@@ -17,7 +17,7 @@ Run these commands from the repository root. Copy the skill folder into your per
 
 ```bash
 mkdir -p ~/.claude/skills
-cp -R platforms/claude-code/.claude/skills/humanise ~/.claude/skills/
+cp -R skills/humanise ~/.claude/skills/
 ```
 
 Windows PowerShell, from the repository root:
@@ -35,4 +35,4 @@ This route installs the skill and all playbooks. The eleven plugin subagents com
 
 Rerun the repository one-line installer, update the plugin from `/plugin`, or replace the copied folder with a newer release. Run `/reload-plugins` or start a new session after an update.
 
-Official docs: https://code.claude.com/docs/en/skills
+Official docs checked 2026-12-21: https://code.claude.com/docs/en/skills and https://code.claude.com/docs/en/plugins/install

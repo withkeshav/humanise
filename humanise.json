@@ -1,0 +1,154 @@
+{
+  "schema_version": 1,
+  "name": "humanise",
+  "display_name": "Humanise",
+  "version": "0.1.4",
+  "license": "MIT",
+  "author": {
+    "name": "Keshav Maheshwari",
+    "url": "https://www.withkeshav.com"
+  },
+  "homepage": "https://www.withkeshav.com",
+  "repository": "https://github.com/withkeshav/humanise",
+  "skill_path": "skills/humanise",
+  "description": "Humanise, by Keshav Maheshwari. A writing and language voice and integrity skill, not audio or speech. It edits notes, writer drafts, or AI drafts into prose in your own voice, checks claims, quotes, and citations against the sources you supply, and writes an AI-use log for honest disclosure. Not for disguising AI-written text. One skill, seven commands, eleven specialist playbooks, and a meaning lock for legal, finance, and academic text.",
+  "marketplace_description": "Humanise, by Keshav Maheshwari: a writing and language voice and integrity skill, not audio or speech. It edits notes, writer drafts, or AI drafts into your own voice, checks claims and citations against the sources you provide, and logs AI use for honest disclosure. Not for disguising AI-written text.",
+  "keywords": [
+    "writing",
+    "editing",
+    "humanise",
+    "voice",
+    "writing-voice",
+    "citations",
+    "source-integrity",
+    "agent-skills"
+  ],
+  "specialists": [
+    {
+      "id": "academic-writing",
+      "title": "Academic writing",
+      "claude": "humanise-academic",
+      "codex": "humanise_academic",
+      "description": "Edits papers, theses, literature reviews, research reports, and grant proposals in the writer's own voice, and audits claims, quotes, and citations. Use when the draft is academic or research-based."
+    },
+    {
+      "id": "social-media",
+      "title": "Social media",
+      "claude": "humanise-social-media",
+      "codex": "humanise_social_media",
+      "description": "Edits LinkedIn posts, X posts and threads, Instagram, Threads, and Facebook captions, and short video scripts for a clear personal writing voice without engagement bait or fake vulnerability. Use when the copy is for a social platform."
+    },
+    {
+      "id": "copywriting",
+      "title": "Copywriting",
+      "claude": "humanise-copywriting",
+      "codex": "humanise_copywriting",
+      "description": "Edits ads, landing pages, product pages, and sales emails for concrete claims, honest persuasion, and one clear call to action. Use when the goal is to sell, persuade, or explain an offer."
+    },
+    {
+      "id": "blog-website",
+      "title": "Blog and website",
+      "claude": "humanise-blog-website",
+      "codex": "humanise_blog_website",
+      "description": "Edits blog posts, newsletters, personal essays, and website pages for a specific voice and a clear point without generic intros or SEO sludge. Use for long-form web writing and site copy."
+    },
+    {
+      "id": "email-workplace",
+      "title": "Email and workplace",
+      "claude": "humanise-email-workplace",
+      "codex": "humanise_email_workplace",
+      "description": "Edits emails, memos, status updates, meeting notes, chat messages, and cover letters so the ask, facts, and next step are clear. Use for workplace writing that needs to stay direct without sounding curt."
+    },
+    {
+      "id": "fiction-narrative",
+      "title": "Fiction and narrative",
+      "claude": "humanise-fiction-narrative",
+      "codex": "humanise_fiction_narrative",
+      "description": "Edits fiction, memoir, narrative nonfiction, and scripts for rhythm, subtext, and natural dialogue while keeping plot facts and point of view. Use for stories and narrative prose."
+    },
+    {
+      "id": "technical-docs",
+      "title": "Technical documentation",
+      "claude": "humanise-technical-docs",
+      "codex": "humanise_technical_docs",
+      "description": "Edits READMEs, API docs, tutorials, release notes, and help centre pages for clarity without forcing a personal voice into functional consistency. Use when accuracy and scanability matter more than stylistic variety."
+    },
+    {
+      "id": "voice-rhythm",
+      "title": "Voice and rhythm",
+      "claude": "humanise-voice-rhythm",
+      "codex": "humanise_voice_rhythm",
+      "description": "Builds a reusable VOICE.md writing and language voice profile from writing samples and diagnoses rhythm, sentence length, register, and English variants. This is writing voice, not audio. Use when voice matching, voice setup, or rhythm review is central to the task."
+    },
+    {
+      "id": "source-integrity",
+      "title": "Source integrity",
+      "claude": "humanise-source-integrity",
+      "codex": "humanise_source_integrity",
+      "description": "Audits claims, quotes, paraphrases, and references across genres using categories A to H, the close-paraphrase test, placeholders, and a source manifest. Use when a draft cites sources or needs an integrity audit."
+    },
+    {
+      "id": "legal-writing",
+      "title": "Legal writing",
+      "claude": "humanise-legal-writing",
+      "codex": "humanise_legal_writing",
+      "description": "Edits contracts, terms, policies, and legal memos for clarity under a strict meaning lock, flagging ambiguity for legal review instead of guessing. Use when a word change could alter rights, duties, or risk."
+    },
+    {
+      "id": "finance-writing",
+      "title": "Finance writing",
+      "claude": "humanise-finance-writing",
+      "codex": "humanise_finance_writing",
+      "description": "Edits financial reports, investor memos, research notes, and finance policies for clarity under a strict meaning lock, keeping numbers, periods, risks, and disclosures intact. Use when a word change could alter financial meaning."
+    }
+  ],
+  "platforms": {
+    "local": [
+      [
+        "claude-code",
+        ".claude/skills"
+      ],
+      [
+        "codex",
+        ".agents/skills"
+      ],
+      [
+        "cursor",
+        ".cursor/skills"
+      ],
+      [
+        "grok-cli",
+        ".grok/skills"
+      ],
+      [
+        "opencode",
+        ".opencode/skills"
+      ],
+      [
+        "hermes",
+        ".hermes/skills"
+      ],
+      [
+        "antigravity",
+        ".agents/skills"
+      ]
+    ],
+    "web": [
+      "gemini-web-app",
+      "grok-web-app"
+    ]
+  },
+  "shared_rules": {
+    "marker": "<!-- humanise:shared-rules -->",
+    "end_heading": "\n## Provenance, authorship, and disclosure"
+  },
+  "budgets": {
+    "body_bytes": 23500,
+    "platform_cap_bytes": 24000,
+    "skill_lines": 500,
+    "single_file_chars": 120000,
+    "single_file_char_cap": 500000,
+    "single_file_byte_cap": 10485760
+  },
+  "release_manifest": "release-manifest.json"
+}

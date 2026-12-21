@@ -3,11 +3,25 @@
 
 Usage:
     python lint.py FILE [FILE ...] [--json] [--fail-on-findings]
+    python lint.py AFTER --before BEFORE [--allow-term WORD ...]
     python lint.py AFTER --locked-diff BEFORE [--allow-term WORD ...]
+    python lint.py --before BEFORE --after AFTER [--allow-term WORD ...]
 
 This is NOT an AI-detector score. It reports countable patterns worth a look:
 em dashes, stock words, connectors, negative parallelism, trailing "-ing"
 clauses, placeholders, sentence rhythm, paragraph rhythm, and repeated openers.
+
+With --before (or the older --locked-diff alias), it also compares locked
+tokens between BEFORE and AFTER: numbers, dates, units, citations, quotes,
+URLs, code spans and blocks, negations, and modal verbs. A second comparison
+binds each locked token to its nearby words, so a value that keeps its spelling
+but moves next to a different claim, or a citation or quote that changes its
+attachment, is reported for review. The check is deterministic and heuristic,
+not a proof of meaning.
+
+A project allowlist at .humanise-allow (one literal stock word or phrase per
+line, # for comments) silences matching checks. The linter warns on stderr
+when it loads one; --no-allowlist ignores it; --allowlist FILE selects another.
 
 Skipped on purpose: fenced code, inline code, URLs, blockquote lines, tables,
 bullet and numbered list items, headings (for rhythm), text after a
@@ -187,7 +201,9 @@ ABBREV_RE = re.compile(
 SENTENCE_END_RE = re.compile(r"[.!?]+[\"')\]]*(?=\s|$)")
 WORD_RE = re.compile(r"[^\W_]+(?:[-'’][^\W_]+)*", re.UNICODE)
 
-LOCKED_TOKEN_CATEGORIES = ("code", "quote", "url", "citation", "date", "unit", "number")
+LOCKED_TOKEN_CATEGORIES = (
+    "code", "quote", "url", "citation", "date", "unit", "number", "negation", "modal",
+)
 INLINE_CODE_TOKEN_RE = re.compile(r"`([^`\n]+)`")
 LOCKED_QUOTE_RE = re.compile(r'"([^"\n]+)"|“([^”\n]+)”')
 CITATION_RE = re.compile(
@@ -213,6 +229,45 @@ NUMBER_RE = re.compile(
     r"(?<![A-Za-z0-9_])[+-]?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)*(?![A-Za-z0-9_])"
     r"|(?<![A-Za-z0-9_])[+-]?\.\d+(?![A-Za-z0-9_])"
 )
+# Meaning carriers that style edits must not silently add, drop, or move.
+# Extracted after dates, URLs, citations, quotes, and code are masked.
+NEGATION_RE = re.compile(
+    r"(?<![A-Za-z’'])(?:"
+    r"not|no|never|none|neither|nor|without|cannot|can't|isn't|aren't|wasn't|weren't|"
+    r"don't|doesn't|didn't|won't|wouldn't|shouldn't|couldn't|mustn't|needn't|"
+    r"hardly|barely|scarcely|only|unless|except|excepting|excluding|lacks?|lacking"
+    r")(?![A-Za-z’'])",
+    re.IGNORECASE,
+)
+MODAL_RE = re.compile(
+    r"(?<![A-Za-z’'])(?:shall|should|must|may|might|can|could|will|would|ought)(?![A-Za-z’'])",
+    re.IGNORECASE,
+)
+
+CONTEXT_BOUNDARY_CHARS = ".!?;:\n"
+CONTEXT_STOPWORDS = {
+    "a", "about", "above", "after", "again", "against", "all", "also", "am", "an", "and",
+    "any", "are", "aren't", "as", "at", "be", "because", "been", "before", "being", "below",
+    "between", "both", "but", "by", "can", "can't", "cannot", "could", "couldn't", "did",
+    "didn't", "do", "does", "doesn't", "doing", "don't", "down", "during", "each", "few",
+    "for", "from", "further", "had", "hadn't", "has", "hasn't", "have", "haven't", "having",
+    "he", "her", "here", "hers", "herself", "him", "himself", "his", "how", "i", "if", "in",
+    "into", "is", "isn't", "it", "its", "itself", "just", "may", "me", "might", "more",
+    "most", "must", "my", "myself", "no", "nor", "not", "now", "of", "off", "on", "once",
+    "only", "or", "other", "our", "ours", "ourselves", "out", "over", "own", "same", "shall",
+    "she", "should", "shouldn't", "so", "some", "such", "than", "that", "the", "their",
+    "theirs", "them", "themselves", "then", "there", "these", "they", "this", "those",
+    "through", "to", "too", "under", "until", "up", "very", "was", "wasn't", "we", "were",
+    "weren't", "what", "when", "where", "which", "while", "who", "whom", "why", "will",
+    "with", "won't", "would", "wouldn't", "you", "your", "yours", "yourself", "yourselves",
+    # Reporting verbs are weak anchors: keep attribution bound to the named source.
+    "say", "says", "said", "tell", "tells", "told", "ask", "asks", "asked", "write", "writes",
+    "wrote", "written", "state", "states", "stated", "report", "reports", "reported",
+    "note", "notes", "noted", "according", "describe", "describes", "described",
+}
+CONTEXT_WORD_RE = re.compile(r"[^\W\d_]+(?:[-'’][^\W\d_]+)*", re.UNICODE)
+ALLOWLIST_FILENAME = ".humanise-allow"
+ALLOWLIST_MAX_BYTES = 256_000
 
 
 def _normal_space(text: str) -> str:
@@ -228,25 +283,34 @@ def _mask_spans(text: str, spans) -> str:
     return "".join(chars)
 
 
-def _take_matches(text: str, pattern: re.Pattern, tokens: dict, category: str, normaliser=_normal_space) -> str:
+def _take_match_occurrences(
+    text: str,
+    pattern: re.Pattern,
+    occurrences: list[dict],
+    category: str,
+    normaliser=_normal_space,
+) -> str:
     spans = []
     for match in pattern.finditer(text):
         value = normaliser(match.group(0))
         if value:
-            tokens[category].append(value)
+            occurrences.append(
+                {"category": category, "text": value, "start": match.start(), "end": match.end()}
+            )
         spans.append(match.span())
     return _mask_spans(text, spans)
 
 
-def extract_locked_tokens(raw: str) -> dict:
-    """Extract tokens that edits must not silently change: code, quotes, URLs, citations, dates, units, numbers."""
-    tokens = {category: [] for category in LOCKED_TOKEN_CATEGORIES}
-
+def _extract_locked_occurrences(raw: str) -> tuple[str, list[dict]]:
+    """Return (plain text used for spans, locked token occurrences with start/end offsets)."""
+    occurrences: list[dict] = []
     lines = raw.splitlines()
     non_code_lines: list[str] = []
     in_fence = False
     fence_marker = ""
     fence_buffer: list[str] = []
+    plain_lines: list[str] = []
+
     for line in lines:
         if not in_fence:
             fence = FENCE_RE.match(line)
@@ -255,53 +319,259 @@ def extract_locked_tokens(raw: str) -> dict:
                 fence_marker = fence.group(1)
                 fence_buffer = []
                 non_code_lines.append("")
+                plain_lines.append("")
                 continue
-
-            def keep_inline(match: re.Match) -> str:
-                tokens["code"].append(match.group(1))
-                return " " * len(match.group(0))
-
-            non_code_lines.append(INLINE_CODE_TOKEN_RE.sub(keep_inline, line))
+            line_start = len("\n".join(non_code_lines)) + (1 if non_code_lines else 0)
+            masked_chars = list(line)
+            for match in INLINE_CODE_TOKEN_RE.finditer(line):
+                value = match.group(1)
+                if value:
+                    occurrences.append(
+                        {
+                            "category": "code",
+                            "text": value,
+                            "start": line_start + match.start(),
+                            "end": line_start + match.end(),
+                        }
+                    )
+                for i in range(match.start(), match.end()):
+                    masked_chars[i] = " "
+            masked_line = "".join(masked_chars)
+            non_code_lines.append(masked_line)
+            plain_lines.append(masked_line)
         else:
             non_code_lines.append("")
+            plain_lines.append("")
             if line.strip().startswith(fence_marker):
                 in_fence = False
                 block = "\n".join(fence_buffer).strip("\n")
                 if block:
-                    tokens["code"].append(block)
+                    occurrences.append({"category": "code", "text": block, "start": -1, "end": -1})
                 fence_buffer = []
             else:
                 fence_buffer.append(line)
     if in_fence and fence_buffer:
         block = "\n".join(fence_buffer).strip("\n")
         if block:
-            tokens["code"].append(block)
+            occurrences.append({"category": "code", "text": block, "start": -1, "end": -1})
 
     text = "\n".join(non_code_lines)
+    plain = "\n".join(plain_lines)
 
     # Quotes first so a quoted number or URL is kept as one locked quote, not counted twice.
     quote_spans = []
-    for match in LOCKED_QUOTE_RE.finditer(text):
+    for match in LOCKED_QUOTE_RE.finditer(plain):
         inner = match.group(1) if match.group(1) is not None else match.group(2)
         value = _normal_space(inner)
         if value:
-            tokens["quote"].append(value)
+            occurrences.append(
+                {"category": "quote", "text": value, "start": match.start(), "end": match.end()}
+            )
         quote_spans.append(match.span())
-    text = _mask_spans(text, quote_spans)
+    text = _mask_spans(plain, quote_spans)
 
-    text = _take_matches(text, URL_RE, tokens, "url", lambda s: s.rstrip(".,;:"))
-    text = _take_matches(text, CITATION_RE, tokens, "citation")
-    text = _take_matches(text, DATE_RE, tokens, "date")
-    text = _take_matches(text, UNIT_SUFFIX_RE, tokens, "unit", lambda s: s.strip())
-    text = _take_matches(text, UNIT_PREFIX_RE, tokens, "unit", lambda s: s.strip())
-    _take_matches(text, NUMBER_RE, tokens, "number")
+    text = _take_match_occurrences(text, URL_RE, occurrences, "url", lambda s: s.rstrip(".,;:"))
+    text = _take_match_occurrences(text, CITATION_RE, occurrences, "citation")
+    text = _take_match_occurrences(text, DATE_RE, occurrences, "date")
+    text = _take_match_occurrences(text, UNIT_SUFFIX_RE, occurrences, "unit", lambda s: s.strip())
+    text = _take_match_occurrences(text, UNIT_PREFIX_RE, occurrences, "unit", lambda s: s.strip())
+    text = _take_match_occurrences(text, NUMBER_RE, occurrences, "number")
+    text = _take_match_occurrences(text, NEGATION_RE, occurrences, "negation", lambda s: s.lower())
+    _take_match_occurrences(text, MODAL_RE, occurrences, "modal", lambda s: s.lower())
+    return plain, occurrences
+
+
+def extract_locked_tokens(raw: str) -> dict:
+    """Extract tokens that edits must not silently change: code, quotes, URLs, citations, dates, units, numbers, negations, modals."""
+    _, occurrences = _extract_locked_occurrences(raw)
+    tokens = {category: [] for category in LOCKED_TOKEN_CATEGORIES}
+    for occ in occurrences:
+        tokens[occ["category"]].append(occ["text"])
     return tokens
 
 
+def _context_signature(plain: str, masked: str, occ: dict, all_occurrences: list[dict]) -> dict:
+    start, end = occ["start"], occ["end"]
+    if start < 0 or end < 0:
+        return {"left": [], "right": []}
+    left_pos = start
+    right_pos = end
+    if occ["category"] == "unit":
+        # A unit shares the context of the number it belongs to, so "10 mg" and
+        # "20 g" swapping units cannot hide behind identical nearby words.
+        for other in all_occurrences:
+            if other["category"] != "number" or other["start"] < 0:
+                continue
+            between_after = plain[other["end"]:occ["start"]]
+            if occ["start"] >= other["end"] and len(between_after) <= 3 and not between_after.strip():
+                return _context_signature(plain, masked, other, all_occurrences)
+            between_before = plain[occ["end"]:other["start"]]
+            if occ["end"] <= other["start"] and len(between_before) <= 3 and not between_before.strip():
+                return _context_signature(plain, masked, other, all_occurrences)
+    if occ["category"] == "number":
+        for other in all_occurrences:
+            if other["category"] != "unit" or other["start"] < 0:
+                continue
+            between_after = plain[occ["end"]:other["start"]]
+            if other["start"] >= occ["end"] and len(between_after) <= 3 and not between_after.strip():
+                right_pos = other["end"]
+                break
+            between_before = plain[other["end"]:occ["start"]]
+            if other["end"] <= occ["start"] and len(between_before) <= 3 and not between_before.strip():
+                left_pos = other["start"]
+                break
+
+    def collect_left(pos: int) -> list[str]:
+        i = pos
+        while i > 0 and pos - i < 240:
+            ch = masked[i - 1]
+            if ch == "\x02" or ch in CONTEXT_BOUNDARY_CHARS:
+                break
+            i -= 1
+        words = [w.lower() for w in CONTEXT_WORD_RE.findall(masked[i:pos])]
+        words = [w for w in words if w not in CONTEXT_STOPWORDS]
+        return words[-2:]
+
+    def collect_right(pos: int) -> list[str]:
+        i = pos
+        while i < len(masked) and i - pos < 240:
+            ch = masked[i]
+            if ch == "\x02" or ch in CONTEXT_BOUNDARY_CHARS:
+                break
+            i += 1
+        words = [w.lower() for w in CONTEXT_WORD_RE.findall(masked[pos:i])]
+        words = [w for w in words if w not in CONTEXT_STOPWORDS]
+        return words[:2]
+
+    return {"left": collect_left(left_pos), "right": collect_right(right_pos)}
+
+
+def _contexts_match(a: dict, b: dict) -> bool:
+    a_words = set(a["left"]) | set(a["right"])
+    b_words = set(b["left"]) | set(b["right"])
+    if not a_words and not b_words:
+        return True
+    if not a_words or not b_words:
+        return False
+    combined_overlap = len(a_words & b_words)
+    if combined_overlap == 0:
+        return False
+    conflict = False
+    for side in ("left", "right"):
+        if a[side] and b[side]:
+            shared = len(set(a[side]) & set(b[side]))
+            if shared < min(len(a[side]), len(b[side])):
+                conflict = True
+    return not conflict or combined_overlap >= 2
+
+
+def _max_bipartite_match(edges: list[list[int]], right_count: int) -> tuple[list[int], list[int]]:
+    """Maximum matching for a small bipartite graph. Returns (left->right, right->left)."""
+    left_match = [-1] * len(edges)
+    right_match = [-1] * right_count
+
+    def augment(left: int, seen: set[int]) -> bool:
+        for right in edges[left]:
+            if right in seen:
+                continue
+            seen.add(right)
+            if right_match[right] == -1 or augment(right_match[right], seen):
+                right_match[right] = left
+                left_match[left] = right
+                return True
+        return False
+
+    for left in range(len(edges)):
+        augment(left, set())
+    return left_match, right_match
+
+
+def _compare_contexts(before_plain: str, before_occ: list[dict], after_plain: str, after_occ: list[dict]) -> list[dict]:
+    def masked_text(plain: str, occurrences: list[dict]) -> str:
+        chars = list(plain)
+        for occ in occurrences:
+            if occ["start"] < 0 or occ["end"] < 0:
+                continue
+            for i in range(occ["start"], occ["end"]):
+                if chars[i] != "\n":
+                    chars[i] = "\x02"
+        return "".join(chars)
+
+    before_masked = masked_text(before_plain, before_occ)
+    after_masked = masked_text(after_plain, after_occ)
+    changes: list[dict] = []
+
+    def reason(category: str) -> str:
+        if category == "citation":
+            return "citation kept its value but its attached claim or position changed"
+        if category == "quote":
+            return "quotation kept its wording but its attribution or position changed"
+        if category in ("negation", "modal"):
+            return "meaning word kept its spelling but its scope or position changed"
+        return "locked value kept its spelling but its nearby context changed"
+
+    grouped_before: dict[tuple[str, str], list[dict]] = {}
+    grouped_after: dict[tuple[str, str], list[dict]] = {}
+    for occ in before_occ:
+        grouped_before.setdefault((occ["category"], occ["text"]), []).append(occ)
+    for occ in after_occ:
+        grouped_after.setdefault((occ["category"], occ["text"]), []).append(occ)
+
+    for key, b_list in grouped_before.items():
+        a_list = grouped_after.get(key, [])
+        if len(a_list) != len(b_list) or not a_list:
+            continue  # count changes are already reported in added/removed
+        category, text = key
+        b_ctx = [_context_signature(before_plain, before_masked, occ, before_occ) for occ in b_list]
+        a_ctx = [_context_signature(after_plain, after_masked, occ, after_occ) for occ in a_list]
+        edges = [
+            [j for j in range(len(a_ctx)) if _contexts_match(b_ctx[i], a_ctx[j])]
+            for i in range(len(b_ctx))
+        ]
+        left_match, right_match = _max_bipartite_match(edges, len(a_ctx))
+        unmatched_before = [i for i, match in enumerate(left_match) if match == -1]
+        if not unmatched_before:
+            continue
+        unmatched_after = [j for j, match in enumerate(right_match) if match == -1]
+        used_after: set[int] = set()
+        for i in unmatched_before:
+            best_j = None
+            best_score = -1
+            for j in unmatched_after:
+                if j in used_after:
+                    continue
+                score = len((set(b_ctx[i]["left"]) | set(b_ctx[i]["right"]))
+                            & (set(a_ctx[j]["left"]) | set(a_ctx[j]["right"])))
+                if score > best_score:
+                    best_score = score
+                    best_j = j
+            if best_j is not None:
+                used_after.add(best_j)
+                after_context = a_ctx[best_j]
+            else:
+                after_context = {"left": [], "right": []}
+            changes.append(
+                {
+                    "category": category,
+                    "text": text,
+                    "before_context": b_ctx[i],
+                    "after_context": after_context,
+                    "reason": reason(category),
+                }
+            )
+    return changes
+
+
 def compare_locked_tokens(before_raw: str, after_raw: str) -> dict:
-    """Compare locked tokens between two texts. A changed token appears as one removed and one added item."""
-    before = extract_locked_tokens(before_raw)
-    after = extract_locked_tokens(after_raw)
+    """Compare locked tokens between two texts and check nearby context for values that stayed the same."""
+    before_plain, before_occ = _extract_locked_occurrences(before_raw)
+    after_plain, after_occ = _extract_locked_occurrences(after_raw)
+    before = {category: [] for category in LOCKED_TOKEN_CATEGORIES}
+    after = {category: [] for category in LOCKED_TOKEN_CATEGORIES}
+    for occ in before_occ:
+        before[occ["category"]].append(occ["text"])
+    for occ in after_occ:
+        after[occ["category"]].append(occ["text"])
     added = []
     removed = []
     unchanged = 0
@@ -313,7 +583,8 @@ def compare_locked_tokens(before_raw: str, after_raw: str) -> dict:
             added.extend({"category": category, "text": token} for _ in range(count))
         for token, count in sorted((count_before - count_after).items()):
             removed.extend({"category": category, "text": token} for _ in range(count))
-    return {"added": added, "removed": removed, "unchanged": unchanged}
+    context_changes = _compare_contexts(before_plain, before_occ, after_plain, after_occ)
+    return {"added": added, "removed": removed, "unchanged": unchanged, "context_changes": context_changes}
 
 
 def _blank(text: str) -> str:
@@ -419,7 +690,13 @@ def _iter_matches(lines: list[str], pattern: re.Pattern, word_boundary: bool = T
             yield idx, m.group(0), m.start(), m.end()
 
 
-def analyse(raw: str, source: str = "<text>", allowed_terms=None, locked_diff: dict | None = None) -> dict:
+def analyse(
+    raw: str,
+    source: str = "<text>",
+    allowed_terms=None,
+    locked_diff: dict | None = None,
+    allowlist_info: dict | None = None,
+) -> dict:
     allowed = {term.strip().lower() for term in (allowed_terms or []) if term and term.strip()}
     raw_lines, prose_lines, qm_lines = prepare_lines(raw)
     paragraphs = build_paragraphs(prose_lines)
@@ -461,6 +738,8 @@ def analyse(raw: str, source: str = "<text>", allowed_terms=None, locked_diff: d
     }
     if locked_diff is not None:
         result["locked_diff"] = locked_diff
+    if allowlist_info is not None:
+        result["allowlist"] = allowlist_info
 
     # --- em dashes and curly quotes (raw, outside code fences / references) ---
     in_fence = False
@@ -666,6 +945,12 @@ def analyse(raw: str, source: str = "<text>", allowed_terms=None, locked_diff: d
         add("warn", f"{result['sentence_stats']['middle_band_pct']}% of sentences sit in the 10 to 20 word band.")
     if locked_diff and (locked_diff["added"] or locked_diff["removed"]):
         add("warn", f"Locked tokens changed: {len(locked_diff['added'])} added, {len(locked_diff['removed'])} removed.")
+    if locked_diff and locked_diff.get("context_changes"):
+        add(
+            "warn",
+            f"Locked context changed: {len(locked_diff['context_changes'])} token(s) kept the same wording "
+            "next to different nearby words, attribution, or position.",
+        )
     if result["placeholders"]:
         add("info", f"Placeholders: {len(result['placeholders'])} to resolve before returning.")
     if result["curly_quotes"]:
@@ -713,7 +998,6 @@ def render_text(r: dict) -> str:
         items = ", ".join(f"\"{a['word']}\" x{a['count']}" for a in r["anaphora_runs"][:5])
         out.append(f"  Consecutive sentences starting with the same word: {items}")
 
-    out.append("")
     out.append("WORD CHOICE AND PUNCTUATION")
     dash_total = sum(d["count"] for d in r["em_dashes"])
     if r["em_dashes"]:
@@ -776,6 +1060,16 @@ def render_text(r: dict) -> str:
                     out.append(f"    {item['category']}: {item['text']}")
                 if len(locked["removed"]) > 25:
                     out.append(f"    ... and {len(locked['removed']) - 25} more")
+        context_changes = locked.get("context_changes") or []
+        if context_changes:
+            out.append(f"  Context changes ({len(context_changes)}, same wording, different neighbours or attribution):")
+            for item in context_changes[:10]:
+                before_ctx = " ".join(item["before_context"]["left"] + ["|"] + item["before_context"]["right"])
+                after_ctx = " ".join(item["after_context"]["left"] + ["|"] + item["after_context"]["right"])
+                out.append(f"    {item['category']}: {item['text'][:60]} (before: {before_ctx}; after: {after_ctx})")
+                out.append(f"      {item['reason']}; review before accepting the edit.")
+            if len(context_changes) > 10:
+                out.append(f"    ... and {len(context_changes) - 10} more")
 
     out.append("")
     if r["findings"]:
@@ -788,21 +1082,70 @@ def render_text(r: dict) -> str:
     return "\n".join(out)
 
 
+def parse_allowlist(path: Path) -> list[str]:
+    """Read one literal stock word or phrase per line. Blank lines and # comments are skipped."""
+    size = path.stat().st_size
+    if size > ALLOWLIST_MAX_BYTES:
+        raise ValueError(f"allowlist is too large ({size} bytes; limit {ALLOWLIST_MAX_BYTES})")
+    try:
+        text = path.read_text(encoding="utf-8-sig")
+    except UnicodeDecodeError:
+        text = path.read_text(encoding="cp1252", errors="replace")
+    terms = []
+    seen = set()
+    for raw_line in text.splitlines():
+        term = raw_line.strip()
+        if not term or term.startswith("#"):
+            continue
+        lowered = term.lower()
+        if lowered not in seen:
+            seen.add(lowered)
+            terms.append(lowered)
+    return terms
+
+
+def find_project_allowlist(target: Path, cwd: Path | None = None) -> Path | None:
+    """Find .humanise-allow beside the target, walking up to the repository root, then the working folder."""
+    cwd = (cwd or Path.cwd()).resolve()
+    folder = target.resolve().parent
+    for candidate_dir in (folder, *folder.parents):
+        candidate = candidate_dir / ALLOWLIST_FILENAME
+        if candidate.is_file():
+            return candidate
+        if (candidate_dir / ".git").exists():
+            break
+    fallback = cwd / ALLOWLIST_FILENAME
+    if fallback.is_file():
+        return fallback
+    return None
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         description="Countable prose checks for the humanise skill (not an AI-detector score)."
     )
-    parser.add_argument("files", nargs="*", help="Text or Markdown file(s) to check")
+    parser.add_argument("files", nargs="*", help="Text or Markdown file(s) to check, or AFTER with --before")
     parser.add_argument("--json", action="store_true", help="Print JSON instead of text")
     parser.add_argument(
         "--fail-on-findings",
         action="store_true",
         help="Exit with code 1 if any warning-level finding is present",
     )
-    parser.add_argument(
+    before_group = parser.add_mutually_exclusive_group()
+    before_group.add_argument(
+        "--before",
+        metavar="BEFORE",
+        help="Compare locked tokens and nearby claim context from BEFORE to one AFTER file",
+    )
+    before_group.add_argument(
         "--locked-diff",
         metavar="BEFORE",
-        help="Compare locked tokens (numbers, dates, units, citations, quotes, URLs, code) from BEFORE to one target file",
+        help="Older name for --before; compare locked tokens from BEFORE to one target file",
+    )
+    parser.add_argument(
+        "--after",
+        metavar="AFTER",
+        help="Compare BEFORE to AFTER; use instead of a positional target (explicit --before BEFORE --after AFTER)",
     )
     parser.add_argument(
         "--allow-term",
@@ -811,12 +1154,29 @@ def main(argv: list[str] | None = None) -> int:
         metavar="WORD",
         help="Ignore a stock word or phrase in this run; repeatable",
     )
+    allow_group = parser.add_mutually_exclusive_group()
+    allow_group.add_argument(
+        "--allowlist",
+        metavar="FILE",
+        help=f"Use this allowlist file instead of discovering {ALLOWLIST_FILENAME}",
+    )
+    allow_group.add_argument(
+        "--no-allowlist",
+        action="store_true",
+        help=f"Ignore any project {ALLOWLIST_FILENAME} file",
+    )
     args = parser.parse_args(argv)
 
-    if not args.files:
-        parser.error("the following arguments are required: files")
-    if args.locked_diff and len(args.files) != 1:
-        parser.error("--locked-diff requires exactly one target file")
+    before_arg = args.before or args.locked_diff
+    if args.after and args.files:
+        parser.error("use either positional AFTER or --after, not both")
+    targets = [args.after] if args.after else list(args.files)
+    if not targets:
+        parser.error("the following arguments are required: AFTER")
+    if args.after and not before_arg:
+        parser.error("--after needs --before BEFORE")
+    if before_arg and len(targets) != 1:
+        parser.error("--before and --locked-diff require exactly one AFTER file")
 
     def read_text(path: Path) -> str:
         try:
@@ -825,23 +1185,58 @@ def main(argv: list[str] | None = None) -> int:
             return path.read_text(encoding="cp1252", errors="replace")
 
     before_raw = None
-    if args.locked_diff:
-        before_path = Path(args.locked_diff)
+    if before_arg:
+        before_path = Path(before_arg)
         if not before_path.is_file():
-            print(f"lint.py: file not found: {args.locked_diff}", file=sys.stderr)
+            print(f"lint.py: file not found: {before_arg}", file=sys.stderr)
             return 2
         before_raw = read_text(before_path)
 
+    explicit_allow_path = None
+    if args.allowlist:
+        explicit_allow_path = Path(args.allowlist)
+        if not explicit_allow_path.is_file():
+            print(f"lint.py: allowlist not found: {args.allowlist}", file=sys.stderr)
+            return 2
+
+    warn_printed: set[str] = set()
     exit_code = 0
     results = []
-    for name in args.files:
+    for name in targets:
         path = Path(name)
         if not path.is_file():
             print(f"lint.py: file not found: {name}", file=sys.stderr)
             return 2
+        allow_files: list[str] = []
+        file_terms: list[str] = []
+        allow_path = explicit_allow_path
+        if allow_path is None and not args.no_allowlist:
+            allow_path = find_project_allowlist(path)
+        if allow_path is not None:
+            try:
+                file_terms = parse_allowlist(allow_path)
+            except ValueError as exc:
+                print(f"lint.py: {allow_path}: {exc}", file=sys.stderr)
+                return 2
+            allow_files.append(str(allow_path))
+            key = str(allow_path.resolve())
+            if key not in warn_printed:
+                warn_printed.add(key)
+                print(
+                    f"lint.py: warning: allowlist {allow_path} loaded with {len(file_terms)} term(s). "
+                    "Allowlisting silences those literal stock-word checks; they will not be reported.",
+                    file=sys.stderr,
+                )
+        allowed_terms = list(args.allow_term) + file_terms
         raw = read_text(path)
         locked = compare_locked_tokens(before_raw, raw) if before_raw is not None else None
-        r = analyse(raw, source=str(path), allowed_terms=args.allow_term, locked_diff=locked)
+        r = analyse(
+            raw,
+            source=str(path),
+            allowed_terms=allowed_terms,
+            locked_diff=locked,
+            allowlist_info={"files": allow_files, "terms": sorted(set(t.lower() for t in file_terms))},
+        )
         results.append(r)
         if args.fail_on_findings and any(f["level"] == "warn" for f in r["findings"]):
             exit_code = 1

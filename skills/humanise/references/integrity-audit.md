@@ -7,13 +7,13 @@ Two different problems, checked separately:
 - A sentence can be fully human-written and still be plagiarised.
 - A sentence can be fully original and still read as machine-made.
 
-Style edits live in `patterns.md`. This file covers the second problem: every idea attributed, every quote marked, every source real.
+Style edits live in `patterns.md`. This file covers the first problem: attribution, quotes, and real sources.
 
 ---
 
 ## 1. The placeholder conventions
 
-Never fill a gap with a guess. Use these two markers, exactly as written:
+Never fill a gap with a guess. Use these two marker families, adapting the detail text after the colon when needed:
 
 | Marker | When to use | Example |
 |---|---|---|
@@ -63,7 +63,7 @@ Either quote the copied part properly (double quotation marks, citation, page) o
 **Example (source: "Shifting the start of the school day to 8:30 a.m. modestly improved attendance among secondary students in the district, an effect that was concentrated in the winter months.")**
 
 - Patchwriting (not acceptable, even with a citation): "Delaying the school start time to 8:30 a.m. slightly raised attendance among district secondary students, with the effect concentrated in winter."
-- Proper paraphrase: "One study found that moving the high-school bell later had a small effect on attendance, mostly during winter." (Then cite it. Even this keeps some meaning but changes the structure and words. If it keeps "moving the high-school bell later" from the source, quote those words or recast.)
+- Proper paraphrase: "One study found that shifting the start of the school day to 8:30 a.m. had a small effect on attendance, mostly during winter." (Then cite it. If a distinctive phrase of 3+ words or 6+ ordinary words in order comes from the source, quote it or recast.)
 - Direct quote: "Shifting the start of the school day to 8:30 a.m. modestly improved attendance among secondary students in the district" (Author, Year, p. X).
 
 **Procedure when rewriting:**
@@ -139,11 +139,20 @@ List anything you could not decide:
 
 ### AI use log entry
 
-One line the writer can reuse in a disclosure note. Include date, tool, and what it did. Example:
+Keep one entry per session so disclosure writes itself. Record:
 
-> 2026-12-20, Claude, language editing and citation audit of Section 3; ideas, data, and argument are the author's.
+- Date; tool and model if known (otherwise "AI writing assistant").
+- Draft origin: writer's notes, writer's draft, or AI-generated draft, and who supplied the sources.
+- Sources used: which supplied files, data, or references were checked or left unverified.
+- What changed and where: editing, restructuring, translation, citation audit, or drafting help.
+- Extent of human revision: what the writer checked, rewrote, or verified against sources.
+- A disclosure sentence the writer can adapt to journal, university, funder, or client rules.
 
-Adjust the tool name to the one actually used. If unknown, write "AI writing assistant".
+Example, fictional:
+
+> 2026-12-21, DeepSeek V4.1 Flash, draft origin: author's notes plus an AI-generated first draft; sources: supplied protocol and dataset notes; edited Methods and Discussion for voice and rhythm and checked figures and citations against supplied records; writer to confirm: every check and rewrite listed, and acceptance of responsibility for the final text. Disclosure: "During the preparation of this work the author used DeepSeek V4.1 Flash to edit the language and structure of Sections 3 and 4 and to check citations against supplied sources. The author reviewed and edited the output [writer to confirm] and takes full responsibility for the content [writer to confirm]."
+
+Never claim the writer did work they did not do. Write "writer to confirm" for any review or acceptance step not yet stated; do not assert human review on the writer's behalf. Follow the governing rule's location and wording.
 
 ---
 

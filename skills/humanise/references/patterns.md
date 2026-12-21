@@ -6,7 +6,7 @@ Three rules for using the list:
 
 - **Density, not existence.** Any one pattern can appear in good human writing. Several clustered in one passage is the signal. Fix the cluster, not every isolated instance.
 - **Quotes are untouchable.** Never change words inside direct quotations, titles, proper names, or code, even if they contain a listed pattern.
-- **The writer wins.** The user's own sample, an explicit request, or a genre convention overrides these defaults. The exceptions are the rules that override everything in `SKILL.md`: no invented facts or citations, and no em dashes in produced text.
+- **The writer wins.** The user's own sample, an explicit request, or a genre convention overrides these defaults. The exceptions are every rule that overrides everything in `SKILL.md`: no invented facts or citations, no fake human texture, no em dashes in produced text, no detector promises or claims that output will pass detection, refuse detector evasion, never strip or weaken provenance or watermarks, and never disguise AI involvement.
 
 ---
 
@@ -77,7 +77,7 @@ Three rules for using the list:
 
 **Tell:** "While X has benefits, Y also has drawbacks" when the evidence or the piece calls for a position. Both-sides framing applied evenly, leaving the reader unsure what the writer thinks.
 
-**Before:** While remote work offers flexibility, it also presents challenges. Ultimately, the effectiveness of remote work depends on the organization's approach.
+**Before:** While remote work offers flexibility, it also presents challenges. Ultimately, the effectiveness of remote work depends on the organisation's approach.
 **After:** Our team shipped more when it could choose its days: the two quarters with flexible schedules closed 18% more tickets than the two before. That is why I would keep the policy.
 
 **Keep:** Genuine uncertainty, and genuine tradeoffs. State the asymmetry when the evidence is asymmetric.
@@ -93,7 +93,7 @@ Three rules for using the list:
 
 ### 10. Same section shape every time
 
-**Tell:** Every section opens the same way (a definition, a thesis sentence, a question), moves through the same intro-evidence-recap steps, and ends the same way. Over a long document this sameness is a strong signal.
+**Tell:** Every section opens the same way (a definition, a thesis sentence, a question), moves through the same intro-evidence-recap steps, and ends the same way. Over a long document this sameness is a strong tell.
 
 **Fix:** Let each section take the shape its content needs. Open one with data, another with a case, another with a question. Never open two consecutive sections the same way.
 
@@ -133,7 +133,7 @@ Three rules for using the list:
 
 ### 15. Opening on a definition, a generality, or a restatement of the prompt
 
-**Tell:** "Communication is an important part of any organization." "Since the dawn of time..." "When we think about leadership..." Or the first sentence simply repeats the title.
+**Tell:** "Communication is an important part of any organisation." "Since the dawn of time..." "When we think about leadership..." Or the first sentence simply repeats the title.
 
 **Before:** ## Uptime
 Uptime is critical. We promise 99.9% uptime per 30-day month.
@@ -173,7 +173,7 @@ We promise 99.9% uptime per 30-day month (about 43 minutes of downtime).
 
 ### 19. Trailing "-ing" significance clauses
 
-**Tell:** A comma followed by "highlighting", "underscoring", "reflecting", "showcasing", "emphasizing", "illustrating", "demonstrating", "signaling", "reinforcing", "ensuring", "representing". The clause adds interpretation the sentence has not earned.
+**Tell:** A comma followed by "highlighting", "underscoring", "reflecting", "showcasing", "emphasizing" (or "emphasising"), "illustrating", "demonstrating", "signaling" (or "signalling"), "reinforcing", "ensuring", "representing". The clause adds interpretation the sentence has not earned.
 
 **Before:** Revenue grew 18% in Q3, underscoring strong execution and reflecting growing demand.
 **After:** Revenue grew 18% in Q3. Management attributed the rise to higher demand from two retail clients.
@@ -204,7 +204,7 @@ We promise 99.9% uptime per 30-day month (about 43 minutes of downtime).
 
 ### 22. Stock AI vocabulary
 
-**Tell:** A cluster of overused, vague, formal words: delve, pivotal, crucial, landscape, realm, tapestry, underscore, leverage, robust, seamless, holistic, multifaceted, navigate, foster, testament, intricate, ever-evolving, game-changer, unlock, harness, empower, streamline, elevate, vibrant, meticulous, showcase, comprehensive, transformative, groundbreaking, cutting-edge, paradigm, synergy, myriad, plethora, utilize, facilitate.
+**Tell:** A cluster of overused, vague, formal words: delve, pivotal, crucial, landscape, realm, tapestry, underscore, leverage, robust, seamless, holistic, multifaceted, navigate, foster, testament, intricate, ever-evolving, game-changer, unlock, harness, empower, streamline, elevate, vibrant, meticulous, showcase, comprehensive, transformative, groundbreaking, cutting-edge, paradigm, synergy, myriad, plethora, utilize (or utilise), facilitate.
 
 **Before:** Let's delve into the intricate pricing landscape and leverage robust, seamless solutions.
 **After:** The three plans cost $9, $29, and $79 per seat. Only the $79 plan includes phone support.
@@ -280,7 +280,7 @@ We promise 99.9% uptime per 30-day month (about 43 minutes of downtime).
 
 ### 30. Em dashes as all-purpose glue
 
-**Tell:** Em dashes (—) used to join clauses, wrap asides, and introduce lists, several per paragraph. **House rule for this skill: zero em dashes in produced prose.** Use commas, colons, parentheses, or a new sentence. Keep any dash that sits inside a direct quotation or code.
+**Tell:** The em dash character used to join clauses, wrap asides, and introduce lists, several per paragraph. **House rule for this skill: zero em dashes in produced prose.** Use commas, colons, parentheses, or a new sentence. Keep any dash that sits inside a direct quotation or code.
 
 **Before:** The rollout — delayed twice already — starts Monday — assuming QA signs off.
 **After:** The rollout, already delayed twice, starts Monday if QA signs off.
@@ -341,7 +341,7 @@ We promise 99.9% uptime per 30-day month (about 43 minutes of downtime).
 
 **Fix:** Do not fake drift with random synonyms or invented anecdotes. Let real unevenness in: sections opened differently, one argument given more room than another, some sections ending on evidence or an open question, vocabulary that widens with the topic. Tell the user where a section needs detail only they can supply.
 
-**Signs of human writing on this scale:** vocabulary widens and narrows with the topic; threads are dropped and picked up chapters later; stance drifts (sharper in one chapter, tired in another); some sections end abruptly; each section is shaped by what it needs.
+**How real human work looks on this scale (do not fake these):** vocabulary widens and narrows with the topic; threads are dropped and picked up chapters later; stance shifts with what the writer knows in each chapter; some sections end abruptly; each section is shaped by what it needs. Never manufacture stance drift, abrupt endings, or random synonyms to look human; ask the writer for missing detail instead.
 
 ---
 
@@ -366,14 +366,14 @@ Do not rewrite these by reflex:
 - A single transition word, one em dash, or one three-item list.
 - Formal vocabulary in general, curly quotes, or unsourced claims.
 - Long-winded phrasing such as "in order to" or "the fact that". These are more common in human text than AI text.
-- Clean, plain, formal writing. This is a known blind spot of AI detectors, not a flaw in the writing.
+- Clean, plain, formal writing is not a flaw. Do not rewrite it by reflex.
 
 ## Worked passage
 
 **Draft:**
-> In today's rapidly evolving digital landscape, small businesses are increasingly leveraging artificial intelligence to enhance operational efficiency and drive sustainable growth. Furthermore, it is worth noting that regulatory frameworks play a pivotal role — not only in compliance but also in building trust. This underscores the critical importance of digital literacy, highlighting a key barrier to adoption.
+> In today's rapidly evolving digital landscape, small businesses are increasingly leveraging artificial intelligence to enhance operational efficiency and drive sustainable growth. Furthermore, it is worth noting that regulatory frameworks play a pivotal role, not only in compliance but also in building trust. This underscores the critical importance of digital literacy, highlighting a key barrier to adoption.
 
 **Revision (from notes that said: most shop owners interviewed in Pune had tried ChatGPT once, few went back; cost was not the barrier they mentioned; confidence was; the DPDP Act changes the rules on paper):**
-> Most of the shop owners I spoke to in Pune had tried ChatGPT once. Few had gone back. Cost was not the barrier I expected. Confidence was. The DPDP Act changes this, at least on paper.
+> Most of the shop owners I spoke to in Pune had tried ChatGPT once. Few had gone back. Cost was not the barrier they mentioned. Confidence was. The DPDP Act changes this, at least on paper.
 
 **What changed:** the stock words and connectors went; the em dash went; the triad went; the vague authority went; the two real observations from the notes stayed, with the writer's first person and the short sentence that lands it.

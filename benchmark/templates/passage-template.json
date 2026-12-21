@@ -1,0 +1,32 @@
+{
+  "id": "genre-subgenre-01",
+  "genre": "academic",
+  "subgenre": "literature_review",
+  "language_variant": "Indian English",
+  "writer_id": "writer-iyer",
+  "fictional": true,
+  "split": "dev",
+  "task": "Plain-language task given to the editor under test.",
+  "text": "The draft passage. Held-out items are 150 to 300 words; public dev items are around 90 to 150 words. No em dashes.",
+  "claim_list": [
+    {
+      "id": "c1",
+      "claim": "The claim as it should appear after a meaning-preserving edit.",
+      "type": "paraphrase",
+      "source": "Full fictional source record.",
+      "source_locator": "page, section, or URL",
+      "source_text": "Short extract from the supplied source, where one exists.",
+      "clean_control": true
+    }
+  ],
+  "seeded_errors": [
+    {
+      "id": "e1",
+      "type": "fake_doi",
+      "target_claim": "c1",
+      "target_text": "Exact phrase in the draft that carries the error.",
+      "description": "What is wrong and what the supplied source says instead."
+    }
+  ],
+  "notes": "Why this item exists and what it controls for."
+}
