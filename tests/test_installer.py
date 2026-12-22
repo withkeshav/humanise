@@ -313,7 +313,7 @@ class Installer(unittest.TestCase):
     def test_manifest_drives_build_and_release_hashes(self):
         manifest = json.loads((ROOT / "humanise.json").read_text(encoding="utf-8"))
         self.assertEqual(manifest["name"], "humanise")
-        self.assertEqual(manifest["version"], "0.1.4")
+        self.assertEqual(manifest["version"], "0.1.5")
         self.assertEqual(len(manifest["specialists"]), 11)
         self.assertEqual(manifest["skill_path"], "skills/humanise")
         release = json.loads((ROOT / "release-manifest.json").read_text(encoding="utf-8"))
@@ -780,6 +780,7 @@ class Installer(unittest.TestCase):
                 self.assertNotEqual(proc.returncode, 0, f"generated platform file must not be ignored: {rel}")
         self.assertTrue((ROOT / "CHANGELOG.md").is_file())
         changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+        self.assertIn("## [0.1.5] - 2026-12-22", changelog)
         self.assertIn("## [0.1.4] - 2026-12-21", changelog)
         self.assertIn("## [0.1.3] - 2026-12-20", changelog)
         self.assertIn("## [0.1.2] - 2026-12-20", changelog)

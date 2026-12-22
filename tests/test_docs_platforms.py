@@ -298,7 +298,7 @@ class ExamplesAndBenchmarkDocs(unittest.TestCase):
         spec = importlib.util.spec_from_file_location("humanise_release_check", ROOT / "scripts" / "release_check.py")
         module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(module)
-        self.assertEqual(module.check_versions(), "0.1.4")
+        self.assertEqual(module.check_versions(), "0.1.5")
         self.assertGreaterEqual(module.check_packages(), 4)
         with tempfile.TemporaryDirectory() as tmp:
             tmp_path = Path(tmp)

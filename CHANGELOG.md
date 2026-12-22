@@ -4,6 +4,8 @@ All notable changes to Humanise are recorded here. The format follows [Keep a Ch
 
 ## [Unreleased]
 
+## [0.1.5] - 2026-12-22
+
 ### Added
 
 - Deterministic meaning-lock verifier `skills/humanise/scripts/meaning_diff.py` with Level 0 to Level 3 locks, legal and finance terms, statistics and reporting-period locks, and text, JSON, and SARIF output, sharing the locked-token engine with `lint.py`.
@@ -161,7 +163,8 @@ All notable changes to Humanise are recorded here. The format follows [Keep a Ch
 - Python installer with automatic user-wide folder detection and `--all`, `--project`, `--target`, `--gemini`/`--web`, and `--zip`.
 - Unit tests, GitHub Actions CI, MIT licence, README, contributing guide, security policy, citation file, issue and pull request templates, and GitHub wiki.
 
-[Unreleased]: https://github.com/withkeshav/humanise/compare/v0.1.4...HEAD
+[Unreleased]: https://github.com/withkeshav/humanise/compare/v0.1.5...HEAD
+[0.1.5]: https://github.com/withkeshav/humanise/releases/tag/v0.1.5
 [0.1.4]: https://github.com/withkeshav/humanise/releases/tag/v0.1.4
 [0.1.3]: https://github.com/withkeshav/humanise/releases/tag/v0.1.3
 [0.1.2]: https://github.com/withkeshav/humanise/releases/tag/v0.1.2

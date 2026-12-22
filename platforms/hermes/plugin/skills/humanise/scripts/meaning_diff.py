@@ -498,7 +498,7 @@ def to_sarif(result: dict) -> dict:
                 "tool": {
                     "driver": {
                         "name": "Humanise Meaning Lock",
-                        "version": "0.1.4",
+                        "version": "0.1.5",
                         "informationUri": "https://github.com/withkeshav/humanise",
                         "rules": [rules[key] for key in sorted(rules)],
                     }

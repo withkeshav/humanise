@@ -1278,7 +1278,7 @@ def render_sarif(results: list[dict]) -> str:
                 "tool": {
                     "driver": {
                         "name": "Humanise Linter",
-                        "version": "0.1.4",
+                        "version": "0.1.5",
                         "informationUri": "https://github.com/withkeshav/humanise",
                         "rules": [rules[key] for key in sorted(rules)],
                     }

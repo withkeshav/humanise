@@ -6,7 +6,7 @@ metadata:
   author: Keshav Maheshwari
   website: https://www.withkeshav.com
   twitter: https://x.com/withkeshav
-  version: "0.1.4"
+  version: "0.1.5"
 ---
 
 # Humanise

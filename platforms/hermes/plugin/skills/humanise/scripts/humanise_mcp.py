@@ -31,7 +31,7 @@ import lint  # noqa: E402
 import meaning_diff  # noqa: E402
 
 SERVER_NAME = "humanise"
-SERVER_VERSION = "0.1.4"
+SERVER_VERSION = "0.1.5"
 DEFAULT_PROTOCOL_VERSION = "2025-11-25"
 
 TOOLS = [
