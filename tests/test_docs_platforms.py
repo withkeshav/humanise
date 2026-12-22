@@ -189,6 +189,34 @@ class ExamplesAndBenchmarkDocs(unittest.TestCase):
         self.assertIn("humanise.py doctor", readme)
         self.assertIn("dist/core/SKILL.md", readme)
         self.assertIn("dist/packs/academic-research.md", readme)
+        for needle in (
+            "## 30-second quickstarts",
+            "## Comparison: generic prompt vs prompt-only humanizer skill vs Humanise",
+            "## Measured deterministic benchmark",
+            "benchmark/results/deterministic-baseline.md",
+            "python -B benchmark/scripts/run_deterministic_eval.py",
+            "## Platform compatibility and Track Changes",
+            "74+ compatible agents",
+            "npx skills add withkeshav/humanise",
+            "python scripts/install.py --print-mcp-config opencode",
+            "GitHub Actions SARIF",
+            "EU AI Act Article 50",
+        ):
+            self.assertIn(needle, readme, needle)
+        platforms = (ROOT / "platforms" / "README.md").read_text(encoding="utf-8")
+        for needle in (
+            "## Compatibility matrix",
+            "OpenCode",
+            "Claude Code",
+            "Antigravity",
+            "Codex",
+            "Cursor / Grok Build",
+            "Hermes",
+            "Gemini & Grok Web",
+            "CLI and Word `.docx`",
+            "GitHub Actions SARIF",
+        ):
+            self.assertIn(needle, platforms, needle)
 
     def test_no_em_dashes_in_source_docs_and_data(self):
         skip_parts = {".git", ".progress", "dist", "__pycache__"}

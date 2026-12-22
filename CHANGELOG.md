@@ -22,15 +22,19 @@ All notable changes to Humanise are recorded here. The format follows [Keep a Ch
 - Unified zero-dependency CLI `skills/humanise/scripts/humanise.py` with `lint`, `diff`, `audit`, `disclose`, `redline`, `mcp`, and `doctor` subcommands, preserving every standalone script and flag.
 - Installer MCP config printing with `--print-mcp-config <opencode|claude|cursor|codex|antigravity>` using the resolved Python executable and server path, plus `--doctor` and `--json` pass-through.
 - Fast core single-file edition `dist/core/SKILL.md` and three focused domain packs under `dist/packs/` (`academic-research.md`, `legal-finance.md`, and `comms-content.md`), generated from the same skill and specialist sources.
-- Fresh-user usability tests in `tests/test_usability.py`, Python `3.10` and `3.12` CI coverage on Ubuntu and Windows, `humanise.py doctor --json` CI check, and SARIF smoke checks in `scripts/sarif_smoke.py`.
+- Fresh-user usability tests in `tests/test_usability.py`, Python `3.9`, `3.10`, and `3.12` CI coverage on Ubuntu and Windows, `humanise.py doctor --json` CI check, and SARIF smoke checks in `scripts/sarif_smoke.py`.
 - Canonical MCP server implementation now lives at `skills/humanise/scripts/humanise_mcp.py`, with `mcp/humanise_mcp.py` kept as a compatibility launcher so installed skill copies work standalone.
+- Zero-cost reproducible deterministic evaluation script `benchmark/scripts/run_deterministic_eval.py` and baseline report `benchmark/results/deterministic-baseline.md`, measuring prose patterns, em dashes, stock words, sentence-length variance, meaning-lock preservation, and citation and placeholder findings on the public dev set and pilot edits, with tests in `tests/test_benchmark.py`.
+- Public README and platform compatibility upgrades: comparison table for generic prompts, prompt-only humanizer skills, and Humanise; measured deterministic benchmark summary; platform matrix for OpenCode, Claude Code, Antigravity, Codex, Cursor and Grok Build, Hermes, Gemini and Grok Web, CLI and Word `.docx`, and GitHub Actions SARIF; and 30-second quickstarts.
 
 ### Changed
 
 - Static Agent Plugins and local MCP and hook manifests now use the single-token `python` command for Windows compatibility, while installer-printed configs use the exact resolved `sys.executable` path and `doctor` reports both `python` and `python3` resolution.
+- `humanise.py doctor` detects Windows Store `python` and `python3` aliases and failed `--version` probes, reports them as non-runnable stubs, and prints the exact fix. Minimum Python version messaging is consistent at 3.9 across `doctor`, `README.md`, `INSTALL.md`, and the CI matrix.
+- `README.md` and `platforms/README.md` now lead with clearer positioning, the comparison table, the measured deterministic baseline, the compatibility matrix, and copy-paste quickstarts.
 - `INSTALL.md` now opens with a "Choose Your 30-Second Setup" table for Web Chat, Coding Agent, CLI/Word Writer, and Team CI personas, with deep platform details below.
 - `skills/humanise/SKILL.md` and `references/triage.md` now document the three-pass editorial workflow and deterministic tool-use directives within the existing size budgets, and the shared prompt-injection rule uses scanner-safe neutral wording so the Hermes compatibility copy no longer needs a wording workaround.
-- CI now runs Python 3.10 and 3.12 on Ubuntu and Windows, checks size budgets, generated outputs, `doctor --json`, SARIF smoke output, the release gate, and the full unittest suite.
+- CI now runs Python 3.9, 3.10, and 3.12 on Ubuntu and Windows, checks size budgets, generated outputs, `doctor --json`, SARIF smoke output, the release gate, and the full unittest suite.
 - Removed outside inspiration credits and internal tool or model names from public docs, examples, and benchmark pilot reports. Public examples now use the generic "AI writing assistant" label.
 
 ## [0.1.4] - 2026-12-21

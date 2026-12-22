@@ -42,6 +42,8 @@ CORE_SCRIPTS = {
     "redline": "docx_redline.py",
 }
 MCP_SCRIPT = SCRIPT_DIR / "humanise_mcp.py"
+MIN_PYTHON = (3, 9)
+MIN_PYTHON_TEXT = "3.9"
 MODULES = {
     "lint": "lint",
     "diff": "meaning_diff",
@@ -127,10 +129,78 @@ def _mcp_reachable(path: Path) -> bool:
     return proc.returncode == 0
 
 
+def _is_windows_store_alias(path: str) -> bool:
+    parts = path.replace("\\", "/").lower().split("/")
+    return "windowsapps" in parts
+
+
+def probe_python_command(name: str, path: str | None) -> dict:
+    if not path:
+        other = "python3" if name == "python" else "python"
+        return {
+            "path": None,
+            "resolved": False,
+            "working": False,
+            "status": "missing",
+            "windows_store_alias": False,
+            "fix": (
+                f"Make Python {MIN_PYTHON_TEXT}+ available as `{name}` on PATH, or run "
+                f"`{other} scripts/install.py --print-mcp-config <app>` to use the resolved interpreter."
+            ),
+        }
+    if _is_windows_store_alias(path):
+        return {
+            "path": path,
+            "resolved": True,
+            "working": False,
+            "status": "windows_store_alias",
+            "windows_store_alias": True,
+            "fix": (
+                f"`{name}` at {path} is a Windows Store alias, not a runnable Python. Install Python "
+                f"{MIN_PYTHON_TEXT}+ from python.org with 'Add python.exe to PATH', or run "
+                "`python scripts/install.py --print-mcp-config <app>` with a working interpreter."
+            ),
+        }
+    try:
+        proc = subprocess.run(
+            [path, "--version"],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            check=False,
+            timeout=3,
+        )
+        working = proc.returncode == 0
+    except (OSError, subprocess.SubprocessError):
+        working = False
+    if working:
+        return {
+            "path": path,
+            "resolved": True,
+            "working": True,
+            "status": "ok",
+            "windows_store_alias": False,
+            "fix": None,
+        }
+    return {
+        "path": path,
+        "resolved": True,
+        "working": False,
+        "status": "not_runnable",
+        "windows_store_alias": False,
+        "fix": (
+            f"`{name}` at {path} failed `--version` and is not runnable. Install Python {MIN_PYTHON_TEXT}+ "
+            "from python.org, or run `python scripts/install.py --print-mcp-config <app>` with a working interpreter."
+        ),
+    }
+
+
 def doctor_report() -> dict:
     version = platform.python_version()
-    supported = sys.version_info >= (3, 9)
+    supported = sys.version_info >= MIN_PYTHON
     commands = {name: shutil.which(name) for name in ("python", "python3")}
+    command_checks = {name: probe_python_command(name, path) for name, path in commands.items()}
     scripts = {}
     missing_scripts = []
     for name, filename in CORE_SCRIPTS.items():
@@ -154,17 +224,10 @@ def doctor_report() -> dict:
     }
     fixes = []
     if not supported:
-        fixes.append("Install Python 3.9 or newer, then rerun `python humanise.py doctor`.")
-    if commands["python"] is None:
-        fixes.append(
-            "Make Python 3.9+ available as `python` on PATH, or run "
-            "`python3 scripts/install.py --print-mcp-config <app>` to use the resolved interpreter."
-        )
-    if commands["python3"] is None:
-        fixes.append(
-            "Make Python 3.9+ available as `python3` on PATH, or run "
-            "`python scripts/install.py --print-mcp-config <app>` to use the resolved interpreter."
-        )
+        fixes.append(f"Install Python {MIN_PYTHON_TEXT} or newer, then rerun `python humanise.py doctor`.")
+    for check in command_checks.values():
+        if check["fix"] and check["fix"] not in fixes:
+            fixes.append(check["fix"])
     if missing_scripts:
         fixes.append(
             "Reinstall Humanise from a checkout with `python scripts/install.py --project` "
@@ -180,9 +243,11 @@ def doctor_report() -> dict:
         "healthy": healthy,
         "python": {
             "version": version,
+            "minimum_version": MIN_PYTHON_TEXT,
             "executable": sys.executable,
             "supported": supported,
             "commands": commands,
+            "command_checks": command_checks,
         },
         "scripts": scripts,
         "mcp_server": {
@@ -199,14 +264,27 @@ def doctor_report() -> dict:
 
 def render_doctor_text(report: dict) -> str:
     commands = report["python"]["commands"]
+    checks = report["python"]["command_checks"]
+    status_labels = {
+        "ok": "ok",
+        "missing": "not found",
+        "windows_store_alias": "Windows Store alias, not runnable",
+        "not_runnable": "not runnable",
+    }
+    command_line = "; ".join(
+        f"{name}={checks[name]['path']} ({status_labels.get(checks[name]['status'], checks[name]['status'])})"
+        if checks[name]["resolved"]
+        else f"{name}=not found"
+        for name in ("python", "python3")
+    )
     lines = [
         "Humanise doctor",
         f"Healthy: {'yes' if report['healthy'] else 'no'}",
         (
             f"Python: {report['python']['version']} at {report['python']['executable']} "
-            f"({'supported' if report['python']['supported'] else 'needs 3.9 or newer'})"
+            f"({'supported; minimum ' + report['python'].get('minimum_version', MIN_PYTHON_TEXT) if report['python']['supported'] else 'needs ' + report['python'].get('minimum_version', MIN_PYTHON_TEXT) + ' or newer'})"
         ),
-        f"Commands: python={commands['python'] or 'not found'}; python3={commands['python3'] or 'not found'}",
+        f"Commands: {command_line}",
         "Scripts: " + ", ".join(
             f"{name}={'ok' if item['present'] else 'missing'}"
             for name, item in report["scripts"].items()

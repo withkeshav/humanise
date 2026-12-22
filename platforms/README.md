@@ -6,6 +6,20 @@ The repository root is an Agent Plugins 1.1.0 package with `plugin.json`, `mcp.j
 
 The web upload files in `platforms/gemini-web-app/` and `platforms/grok-web-app/`, the Claude plugin copy in `platforms/claude-desktop/`, and the Hermes Agent Plugins 1.0.0 compatibility package in `platforms/hermes/plugin/` are generated from `skills/humanise/` and root manifests by `python scripts/install.py --platforms` (also run by `--gemini --zip`). Local app folders contain instructions only; do not store a second skill copy there. Each platform README is hand-written and stays in place when the generator runs.
 
+## Compatibility matrix
+
+| Platform | Skill and plugin | MCP and hooks | Deterministic extras |
+|---|---|---|---|
+| OpenCode | One-line installer, `npx`, or copy; V2 plugin in `platforms/opencode/plugin/` | `--print-mcp-config opencode`, local stdio server, post-edit lint plugin | Unified CLI; plugin discovers `python` or `python3` |
+| Claude Code | Repository marketplace plugin; `/humanise:humanise`; manual skill copy | `.mcp.json`, `hooks/hooks.json`, plugin MCP and PostToolUse hook | Eleven specialist subagents and all CLI tools |
+| Antigravity | Root Agent Plugins 1.1.0 package; `.agents/skills` or `~/.gemini/config/skills` | Root `mcp.json` and `hooks.json`; `agy plugin validate` and `agy plugin install` | Core edition is 21,202 bytes, under the 24 KB preload cap |
+| Codex | `.agents/skills` or installer; Codex TOML agents copied to `~/.codex/agents/` or `.codex/agents/` | Root `mcp.json`; `$humanise` or `/skills` | Installer prints an exact `doctor` verify command |
+| Cursor / Grok Build | `.cursor/skills` or installer; `.cursor-plugin/plugin.json` adapter | `.cursor-plugin/mcp.json` with `${CURSOR_PLUGIN_ROOT}` | Root `mcp.json` stays strictly Agent Plugins 1.1.0 |
+| Hermes | `~/.hermes/skills` or installer | Generated `platforms/hermes/plugin/` with Agent Plugins 1.0.0 skills and stdio MCP | No portable hooks in Hermes 1.0.0; `hermes plugins validate` passes |
+| Gemini & Grok Web | Core `dist/core/SKILL.md` at 21,202 bytes (21 KB) or full `SKILL.md` at 119,086 bytes (119 KB) | 3 domain packs under `dist/packs/` | Core for low-token chats; full edition for complete playbooks |
+| CLI and Word `.docx` | Unified `humanise.py`; standalone scripts keep their flags | `lint`, `diff`, `audit`, `disclose`, `redline`, `mcp`, `doctor` | Word Track Changes and margin comments; Python 3.9 or newer |
+| GitHub Actions SARIF | CI on Ubuntu and Windows with Python 3.9, 3.10, and 3.12 | SARIF 2.1.0 from `lint`, `diff`, and `audit`; `scripts/sarif_smoke.py` | Reproducible `release_check.py` gate |
+
 | App | Repo folder | What is inside |
 |---|---|---|
 | Claude Desktop, claude.ai, and Cowork | `platforms/claude-desktop/` | Account plugin instructions and `humanise-plugin.zip` for manual upload |

@@ -4,13 +4,14 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 import zipfile
 from pathlib import Path
 from xml.sax.saxutils import escape
 import xml.etree.ElementTree as ET
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from support import HUMANISE_CLI_PATH, INSTALL_PATH, ROOT
+from support import HUMANISE_CLI_PATH, INSTALL_PATH, ROOT, load_module
 
 W_NS = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
 CT_NS = "http://schemas.openxmlformats.org/package/2006/content-types"
@@ -80,6 +81,55 @@ class FreshUserUsabilityTests(unittest.TestCase):
             report = json.loads(proc.stdout)
             self.assertTrue(report["workspace"]["humaniserc_json"])
             self.assertTrue(report["workspace"]["voice_md"])
+
+    def test_doctor_flags_windows_store_alias_and_failed_probe(self):
+        cli = load_module("humanise_cli_doctor_test", HUMANISE_CLI_PATH)
+        alias = r"C:\Users\Demo\AppData\Local\Microsoft\WindowsApps\python3.exe"
+        check = cli.probe_python_command("python3", alias)
+        self.assertTrue(check["windows_store_alias"])
+        self.assertFalse(check["working"])
+        self.assertEqual(check["status"], "windows_store_alias")
+        self.assertIn("Windows Store alias", check["fix"])
+        self.assertIn("3.9", check["fix"])
+        with tempfile.TemporaryDirectory() as tmp:
+            fake = Path(tmp) / "not-python"
+            fake.write_text("not executable", encoding="utf-8")
+            failed = cli.probe_python_command("python", str(fake))
+            self.assertFalse(failed["working"])
+            self.assertEqual(failed["status"], "not_runnable")
+            self.assertIn("failed `--version`", failed["fix"])
+        with mock.patch.object(
+            cli.shutil,
+            "which",
+            side_effect=lambda name: alias if name == "python3" else sys.executable,
+        ):
+            report = cli.doctor_report()
+            self.assertTrue(report["healthy"])
+            self.assertEqual(report["python"]["minimum_version"], "3.9")
+            self.assertTrue(report["python"]["command_checks"]["python3"]["windows_store_alias"])
+            self.assertFalse(report["python"]["command_checks"]["python3"]["working"])
+            self.assertEqual(report["python"]["command_checks"]["python"]["status"], "ok")
+            self.assertTrue(any("Windows Store alias" in fix for fix in report["fixes"]))
+            text = cli.render_doctor_text(report)
+            self.assertIn("Windows Store alias, not runnable", text)
+            self.assertIn("minimum 3.9", text)
+
+    def test_minimum_python_version_is_consistent(self):
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        install = (ROOT / "INSTALL.md").read_text(encoding="utf-8")
+        ci = (ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+        self.assertIn("Python 3.9 or newer", readme)
+        self.assertIn("Python 3.9 or newer", install)
+        self.assertIn('"3.9"', ci)
+        self.assertIn('"3.12"', ci)
+        import ast
+        for path in sorted((ROOT / "skills" / "humanise" / "scripts").glob("*.py")):
+            text = path.read_text(encoding="utf-8")
+            self.assertIn("from __future__ import annotations", text, path.name)
+            try:
+                ast.parse(text, filename=str(path), feature_version=(3, 9))
+            except TypeError:
+                ast.parse(text, filename=str(path), feature_version=9)
 
     def test_unified_cli_runs_all_writer_commands_on_sample_inputs(self):
         with tempfile.TemporaryDirectory() as tmp:

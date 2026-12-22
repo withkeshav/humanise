@@ -12,6 +12,7 @@ from support import ROOT
 
 BENCH = ROOT / "benchmark"
 ANALYSE = BENCH / "scripts" / "analyse.py"
+DETERMINISTIC_EVAL = BENCH / "scripts" / "run_deterministic_eval.py"
 
 
 def load_module():
@@ -267,6 +268,62 @@ class DatasetDesign(unittest.TestCase):
             other_salt.write_text("b" * 64, encoding="utf-8")
             record3 = commit_mod.make_commitment(src, other_salt, tmp_path / "commitment2.json", tmp_path / "private" / "manifest2.json", "2026-12-21")
             self.assertNotEqual(record["commitment"], record3["commitment"])
+
+    def test_deterministic_eval_script_runs_and_matches_committed_baseline(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "baseline.md"
+            proc = subprocess.run(
+                [sys.executable, "-B", str(DETERMINISTIC_EVAL), "--out", str(out)],
+                cwd=str(ROOT),
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                check=False,
+            )
+            self.assertEqual(proc.returncode, 0, proc.stderr + proc.stdout)
+            self.assertIn("Deterministic baseline written to", proc.stdout)
+            committed = BENCH / "results" / "deterministic-baseline.md"
+            self.assertTrue(committed.is_file(), "missing benchmark/results/deterministic-baseline.md")
+            self.assertEqual(committed.read_bytes(), out.read_bytes(), "deterministic baseline is stale")
+            text = committed.read_text(encoding="utf-8")
+            self.assertIn("# Deterministic baseline", text)
+            self.assertIn("Automated deterministic evaluation", text)
+            self.assertIn("not a blinded human rater score", text)
+            self.assertIn("not an AI-detector benchmark", text)
+            self.assertNotIn("\u2014", text)
+
+        proc = subprocess.run(
+            [sys.executable, "-B", str(DETERMINISTIC_EVAL), "--json", "--no-write"],
+            cwd=str(ROOT),
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            check=False,
+        )
+        self.assertEqual(proc.returncode, 0, proc.stderr + proc.stdout)
+        report = json.loads(proc.stdout)
+        self.assertEqual(report["status"], "automated deterministic evaluation")
+        self.assertTrue(report["not_human_rated"])
+        self.assertTrue(report["not_ai_detector_benchmark"])
+        self.assertEqual(report["totals"]["unique_dev_passages"], 12)
+        self.assertEqual(report["totals"]["pilot_paired_passages"], 3)
+        self.assertEqual(report["totals"]["evaluated_texts"], 21)
+        self.assertGreater(report["totals"]["dev_source_words"], 0)
+        self.assertGreater(report["totals"]["total_evaluated_words"], report["totals"]["dev_source_words"])
+        self.assertEqual(report["dev_source"]["passages"], 12)
+        self.assertEqual(report["dev_source"]["words"], report["totals"]["dev_source_words"])
+        self.assertEqual(set(report["pilot_paired"]["conditions"]), {"source", "generic", "humanise"})
+        self.assertEqual(report["pilot_paired"]["meaning_lock"]["generic"]["pairs"], 3)
+        self.assertEqual(report["pilot_paired"]["meaning_lock"]["humanise"]["pairs"], 3)
+        self.assertIn("pattern_hit_rate_per_1000_words", report["dev_source"])
+        self.assertIn("em_dash_count", report["dev_source"])
+        self.assertIn("stock_word_density_per_1000_words", report["dev_source"])
+        self.assertIn("sentence_length_stdev", report["dev_source"])
+        self.assertIn("integrity_findings", report["dev_source"])
+        for condition in ("generic", "humanise"):
+            self.assertIn("passage_preservation_rate_pct", report["pilot_paired"]["meaning_lock"][condition])
+            self.assertIn("locked_token_preservation_rate_pct", report["pilot_paired"]["meaning_lock"][condition])
+            self.assertIn("removed_by_category", report["pilot_paired"]["meaning_lock"][condition])
 
     def test_templates_and_results_report_fields(self):
         expected_headers = {

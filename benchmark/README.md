@@ -6,7 +6,7 @@ A small, reproducible evaluation method for Humanise as an integrity editor. It 
 
 - **Protocol-ready.** The dataset design, public development set, rating protocol, templates, analysis script, regression subset, and results template exist and are tested.
 - **No human-rated results yet.** No public claim about voice match, preference, meaning preservation, or error catch rate is supported until a blinded human rating is completed and reported with `benchmark/results/TEMPLATE.md`. The minimum viable human study, held-out plan, and rater pack are in `HUMAN-STUDY.md` and `rater-pack/`; no raters have been recruited and no human ratings exist yet.
-- **LLM-only pilot only.** `results/2026-12-21-llm-only-pilot.md` records a three-item fairness-rerun method smoke test with free models and one LLM judge. It is not human-rated proof and must not appear in README proof claims.
+- **LLM-only pilot only.** `results/2026-12-21-llm-only-pilot.md` records a three-item fairness-rerun method smoke test with free models and one LLM judge. It is not human-rated proof and must not appear in README proof claims. `results/deterministic-baseline.md` records automated deterministic tool counts on the public dev set and three pilot items; it is separate from blinded human raters and is not proof of prose quality.
 - **No provenance scoring here.** Authorship and provenance scores are not outcomes. The public development set is for development and training only; do not use it as held-out proof.
 
 ## What is measured
@@ -33,6 +33,8 @@ A small, reproducible evaluation method for Humanise as an integrity editor. It 
 | `templates/` | Passage schema and CSV headers for pairwise, audit, meaning, rubric, and voice ratings |
 | `results/TEMPLATE.md` | Results report that forces sample size, models, dates, commit, failures, and limits beside any number |
 | `scripts/analyse.py` | Standard-library analysis script for preference rates, catch and false-flag rates, error rates, voice accuracy, and agreement |
+| `scripts/run_deterministic_eval.py` | Zero-cost deterministic evaluation over the public dev set and pilot edits using `lint.py`, `meaning_diff.py`, and `integrity_check.py` |
+| `results/deterministic-baseline.md` | Automated deterministic baseline counts, meaning-lock preservation, and integrity findings for the dev set and pilot items |
 | `scripts/export_rater_bundle.py` | Builds a de-identified rater bundle with opaque shuffled audit targets plus the private answer key and audit target rows |
 | `scripts/build_rater_pack.py` | Assembles the blinded item, audit, and rater-sheet scaffold and keeps the key in a separate private folder; candidate and writer-sample blinding remain manual |
 | `scripts/apply_audit_key.py` | Maps returned opaque audit target IDs to original target IDs, labels, and error types for analysis |
@@ -52,6 +54,13 @@ python benchmark/scripts/analyse.py --input-dir path/to/ratings --json
 Expected sheet names are in `templates/`: either the plain names (`pairwise.csv`, `audit.csv`, `meaning.csv`, `voice.csv`, `rubric.csv`) or the matching template names (`ratings-pairwise.csv` and so on). Every proportion reports a Wilson 95% interval and, where ratings cluster by item, an item-clustered bootstrap interval. Agreement is reported as raw agreement, Krippendorff's alpha, and Fleiss' kappa where the design is balanced.
 
 Prepare a blind rater round with `python benchmark/scripts/build_rater_pack.py --input path/to/passages.json --out-dir path/to/rater-pack --key-dir path/to/private-key`; share the rater-pack folder and keep the key folder private. For a quick stripped bundle only, use `python benchmark/scripts/export_rater_bundle.py --input benchmark/data/dev-passages.json --out-dir path/to/private-bundle` and share only `rater-items.json`. Raters see opaque audit target IDs (`t1`, `t2`, ...) and fill `ratings-audit.csv`; map their rows with `python benchmark/scripts/apply_audit_key.py --input ratings-audit.csv --key audit-targets.csv --out audit.csv` before `analyse.py`. Keep `key.json` and `audit-targets.csv` private.
+
+Run the deterministic baseline evaluation:
+
+```bash
+python -B benchmark/scripts/run_deterministic_eval.py
+python -B benchmark/scripts/run_deterministic_eval.py --json
+```
 
 Check the linter's locked-token and context comparison on one example pair:
 
