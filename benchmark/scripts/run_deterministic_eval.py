@@ -42,12 +42,23 @@ PILOT_DIR = ROOT / "benchmark" / "results" / "pilot-2026-12-21"
 GENERIC_PATH = PILOT_DIR / "generic-edits.json"
 HUMANISE_PATH = PILOT_DIR / "humanise-edits.json"
 OUT_PATH = ROOT / "benchmark" / "results" / "deterministic-baseline.md"
-DOMAIN_BY_GENRE = {
-    "academic": "academic",
-    "legal": "legal",
-    "finance": "finance",
-    "technical": "technical",
-}
+
+
+def _triage_stakes(item: dict) -> tuple[int, str]:
+    """Infer the triage stakes level and domain from passage metadata, then id."""
+    genre = str(item.get("genre", "")).lower()
+    item_id = str(item.get("id", "")).lower()
+    if genre == "legal" or item_id.startswith("legal"):
+        return 3, "legal"
+    if genre == "finance" or item_id.startswith("finance"):
+        return 3, "finance"
+    if genre == "academic" or item_id.startswith("acad"):
+        return 2, "academic"
+    if genre in {"technical", "technical-docs"}:
+        return 2, "technical"
+    if genre == "social" or item_id.startswith("social"):
+        return 0, "general"
+    return 1, "general"
 
 
 def _sha256(path: Path) -> str:
@@ -158,13 +169,13 @@ def _category_counter(items: list[dict]) -> dict:
     return dict(sorted(counter.items()))
 
 
-def _compare_meaning(source: str, edit: str, genre: str) -> dict:
-    domain = DOMAIN_BY_GENRE.get(genre, "general")
-    result = meaning_diff.compare_meaning(source, edit, level=3, domain=domain)
-    _plain, before_occurrences = meaning_diff.extract_occurrences(source, 3, domain)
+def _compare_meaning(source: str, edit: str, level: int, domain: str) -> dict:
+    result = meaning_diff.compare_meaning(source, edit, level=level, domain=domain)
+    _plain, before_occurrences = meaning_diff.extract_occurrences(source, level, domain)
     before_locked = len(before_occurrences)
     removed_count = len(result["removed"])
     return {
+        "level": level,
         "domain": domain,
         "violations": int(result["violations"]),
         "passed": bool(result["passed"]),
@@ -196,7 +207,7 @@ def _meaning_summary(pairs: list[dict]) -> dict:
         context_categories.update(entry.get("category", "unknown") for entry in item["contexts"])
     return {
         "pairs": len(pairs),
-        "level": 3,
+        "level_policy": "actual triage stakes level and domain per passage",
         "violations": violations,
         "passages_preserved": preserved,
         "passage_preservation_rate_pct": _pct(preserved, len(pairs)),
@@ -205,7 +216,7 @@ def _meaning_summary(pairs: list[dict]) -> dict:
         "locked_tokens_removed": removed,
         "locked_tokens_added": added,
         "context_changes": contexts,
-        "locked_token_preservation_rate_pct": _pct(locked_present, locked_before),
+        "locked_token_preservation_rate_pct": 100.0 if locked_before == 0 else _pct(locked_present, locked_before),
         "added_by_category": dict(sorted(added_categories.items())),
         "removed_by_category": dict(sorted(removed_categories.items())),
         "context_by_category": dict(sorted(context_categories.items())),
@@ -213,6 +224,7 @@ def _meaning_summary(pairs: list[dict]) -> dict:
             {
                 "id": item["id"],
                 "genre": item["genre"],
+                "level": item["level"],
                 "domain": item["domain"],
                 "violations": item["violations"],
                 "passed": item["passed"],
@@ -252,9 +264,10 @@ def build_report() -> dict:
     for item_id in pilot_ids:
         item = by_id[item_id]
         source_text = item["text"]
-        generic_compare = _compare_meaning(source_text, generic_items[item_id], item["genre"])
+        level, domain = _triage_stakes(item)
+        generic_compare = _compare_meaning(source_text, generic_items[item_id], level, domain)
         generic_compare.update({"id": item_id, "genre": item["genre"]})
-        humanise_compare = _compare_meaning(source_text, humanise_items[item_id], item["genre"])
+        humanise_compare = _compare_meaning(source_text, humanise_items[item_id], level, domain)
         humanise_compare.update({"id": item_id, "genre": item["genre"]})
         generic_pairs.append(generic_compare)
         humanise_pairs.append(humanise_compare)
@@ -372,7 +385,7 @@ def render_markdown(report: dict) -> str:
         f"| Integrity findings | {conditions['source']['integrity_findings']} | {conditions['generic']['integrity_findings']} | {conditions['humanise']['integrity_findings']} |",
         f"| Placeholders | {conditions['source']['placeholders']} | {conditions['generic']['placeholders']} | {conditions['humanise']['placeholders']} |",
         "",
-        "## Meaning-lock preservation via meaning_diff.py (level 3, domain by genre)",
+        "## Meaning-lock preservation via meaning_diff.py (actual triage stakes level and domain)",
         "",
         "| Metric | Generic edit | Humanise edit |",
         "|---|---:|---:|",
@@ -387,10 +400,10 @@ def render_markdown(report: dict) -> str:
         f"| Locked-token preservation rate | {_fmt(pilot['meaning_lock']['generic']['locked_token_preservation_rate_pct'])}% | {_fmt(pilot['meaning_lock']['humanise']['locked_token_preservation_rate_pct'])}% |",
         f"| Context changes | {pilot['meaning_lock']['generic']['context_changes']} | {pilot['meaning_lock']['humanise']['context_changes']} |",
         "",
-        "Per-passage meaning-lock results:",
+        "Per-passage meaning-lock results at the passage's triage level and domain:",
         "",
-        "| Item | Genre | Domain | Generic violations | Humanise violations |",
-        "|---|---|---|---:|---:|",
+        "| Item | Genre | Level | Domain | Generic violations | Humanise violations |",
+        "|---|---|---:|---|---:|---:|",
     ]
     generic_by_id = {item["id"]: item for item in pilot["meaning_lock"]["generic"]["per_passage"]}
     humanise_by_id = {item["id"]: item for item in pilot["meaning_lock"]["humanise"]["per_passage"]}
@@ -398,7 +411,7 @@ def render_markdown(report: dict) -> str:
         generic = generic_by_id[item_id]
         humanise = humanise_by_id[item_id]
         lines.append(
-            f"| {item_id} | {generic['genre']} | {generic['domain']} | "
+            f"| {item_id} | {generic['genre']} | {generic['level']} | {generic['domain']} | "
             f"{generic['violations']} | {humanise['violations']} |"
         )
     categories = sorted(
@@ -444,9 +457,10 @@ def render_markdown(report: dict) -> str:
         "- **Pattern hits** count positive linter findings for em dashes, stock words, stock phrases, connectors, negative parallelism, "
         "trailing -ing clauses, uniform sentence runs, uniform paragraph runs, repeated openers, and consecutive same-opener runs.",
         "- **Stock-word density** counts single-word stock vocabulary hits per 1,000 words. Stock phrases are counted separately in pattern hits.",
-        "- **Meaning lock** runs `meaning_diff.py` at level 3 with domain mapped by genre (`legal`, `finance`, `academic`, otherwise `general`). "
+        "- **Meaning lock** runs `meaning_diff.py` at each pilot passage's actual triage stakes level and domain: "
+        "`social-01` at Level 0 / `general`, `acad-lit-01` at Level 2 / `academic`, and `legal-01` at Level 3 / `legal`. "
         "Passage preservation means zero lock violations. Locked-token preservation is locked tokens still present after edits divided by locked tokens before edits; "
-        "removed tokens and context changes are listed separately.",
+        "removed tokens and context changes are listed separately. Humanise review placeholders are masked before extraction, and DOI spans are not double-counted as numbers.",
         "- **Integrity findings** come from `integrity_check.audit_integrity(text, {})` with no supplied source files. "
         "Placeholders are counted as reported by the tool.",
         "- **Sentence-length standard deviation** is the mean of each passage's population standard deviation reported by `lint.py`, "

@@ -324,6 +324,15 @@ class DatasetDesign(unittest.TestCase):
             self.assertIn("passage_preservation_rate_pct", report["pilot_paired"]["meaning_lock"][condition])
             self.assertIn("locked_token_preservation_rate_pct", report["pilot_paired"]["meaning_lock"][condition])
             self.assertIn("removed_by_category", report["pilot_paired"]["meaning_lock"][condition])
+        per_passage = {
+            item["id"]: item
+            for item in report["pilot_paired"]["meaning_lock"]["humanise"]["per_passage"]
+        }
+        self.assertEqual((per_passage["social-01"]["level"], per_passage["social-01"]["domain"]), (0, "general"))
+        self.assertEqual((per_passage["acad-lit-01"]["level"], per_passage["acad-lit-01"]["domain"]), (2, "academic"))
+        self.assertEqual((per_passage["legal-01"]["level"], per_passage["legal-01"]["domain"]), (3, "legal"))
+        self.assertEqual(per_passage["social-01"]["violations"], 0)
+        self.assertIn("Per-passage meaning-lock results", text)
 
     def test_templates_and_results_report_fields(self):
         expected_headers = {

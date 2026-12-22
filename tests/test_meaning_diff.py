@@ -158,6 +158,98 @@ class MeaningDiffLevels(unittest.TestCase):
         added_finance = {item["category"] for item in finance["added"]}
         self.assertNotIn("legal_term", added_finance)
 
+    def test_placeholders_are_not_added_locked_tokens(self):
+        base = "The Supplier shall deliver the goods and the notice must state the amount."
+        cases = [
+            ("general", "[CITATION NEEDED: Smith 2024]"),
+            ("general", "[UNVERIFIED: check DOI 10.9999/hum.2024.001]"),
+            ("legal", "[LEGAL REVIEW NEEDED: confirm Schedule 1 and do not guess.]"),
+            ("finance", "[FINANCE REVIEW NEEDED: confirm 2024 guidance and non-GAAP basis.]"),
+            ("general", "[NAME TO CONFIRM: Alice or Bob]"),
+        ]
+        for domain, placeholder in cases:
+            with self.subTest(domain=domain, placeholder=placeholder):
+                result = meaning_diff.compare_meaning(base, base + " " + placeholder, level=3, domain=domain)
+                self.assertTrue(result["passed"], result)
+                self.assertEqual(result["violations"], 0)
+                self.assertEqual(result["added"], [])
+                self.assertEqual(result["removed"], [])
+                self.assertEqual(result["context_changes"], [])
+
+    def test_sentence_initial_capitalised_words_are_not_defined_terms(self):
+        sentence_case = meaning_diff.compare_meaning(
+            "The Supplier shall deliver the goods.",
+            "The supplier shall deliver the goods.",
+            level=3,
+            domain="legal",
+        )
+        self.assertTrue(sentence_case["passed"], sentence_case)
+        self.assertFalse(
+            any(item["category"] == "defined_term" for item in sentence_case["added"] + sentence_case["removed"])
+        )
+        real_term = meaning_diff.compare_meaning(
+            "The Raw Materials Supply Act applies.",
+            "The Raw Materials Supply Code applies.",
+            level=3,
+            domain="legal",
+        )
+        self.assertFalse(real_term["passed"])
+        added_terms = {item["text"] for item in real_term["added"] if item["category"] == "defined_term"}
+        removed_terms = {item["text"] for item in real_term["removed"] if item["category"] == "defined_term"}
+        self.assertIn("Raw Materials Supply Code", added_terms)
+        self.assertIn("Raw Materials Supply Act", removed_terms)
+
+    def test_cross_references_do_not_match_ordinary_words(self):
+        before = "Their article has DOI 10.9999/hum.2023.044."
+        after = "Their article has DOI 10.9999/hum.2023.049."
+        result = meaning_diff.compare_meaning(before, after, level=0, domain="general")
+        categories = {item["category"] for item in result["added"] + result["removed"] + result["context_changes"]}
+        self.assertIn("doi", categories)
+        self.assertNotIn("cross_reference", categories)
+        _plain, occurrences = meaning_diff.extract_occurrences("Their article has DOI 10.9999/hum.2023.044.", 0, "general")
+        self.assertFalse(any(item["category"] == "cross_reference" for item in occurrences))
+        real_refs = meaning_diff.compare_meaning(
+            "See Appendix A and Article 50.",
+            "See Appendix B and Article 50.",
+            level=0,
+            domain="general",
+        )
+        removed = {item["text"] for item in real_refs["removed"] if item["category"] == "cross_reference"}
+        added = {item["text"] for item in real_refs["added"] if item["category"] == "cross_reference"}
+        self.assertIn("Appendix A", removed)
+        self.assertIn("Appendix B", added)
+
+    def test_quote_whitespace_typography_and_trailing_punctuation_are_normalised(self):
+        before = 'She said "Exact wording" in the report.'
+        for after in (
+            'She said "Exact   wording" in the report.',
+            'She said \u201cExact wording\u201d in the report.',
+            'She said "Exact wording," in the report.',
+        ):
+            with self.subTest(after=after):
+                result = meaning_diff.compare_meaning(before, after, level=0, domain="general")
+                self.assertTrue(result["passed"], result)
+        changed = meaning_diff.compare_meaning(
+            before,
+            'She said "Exact wording?" in the report.',
+            level=0,
+            domain="general",
+        )
+        self.assertFalse(changed["passed"])
+        self.assertTrue(changed["added"] or changed["removed"])
+
+    def test_doi_is_not_double_counted_as_a_number(self):
+        before = "Their DOI is 10.9999/hum.2023.044."
+        after = "Their DOI is 10.9999/hum.2023.049."
+        result = meaning_diff.compare_meaning(before, after, level=2, domain="academic")
+        self.assertFalse(result["passed"])
+        added = {(item["category"], item["text"]) for item in result["added"]}
+        removed = {(item["category"], item["text"]) for item in result["removed"]}
+        self.assertIn(("doi", "10.9999/hum.2023.049"), added)
+        self.assertIn(("doi", "10.9999/hum.2023.044"), removed)
+        self.assertFalse(any(category == "number" for category, _text in added | removed))
+        self.assertEqual(result["context_changes"], [])
+
     def test_identical_text_passes(self):
         text = 'The sample was 120 mg on 2020-01-02 (Smith, 2020). "Exact quote".'
         result = meaning_diff.compare_meaning(text, text, level=3, domain="legal")

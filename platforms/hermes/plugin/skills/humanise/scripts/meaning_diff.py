@@ -44,9 +44,8 @@ FILE_PATH_RE = re.compile(
     r"(?<![\w])(?:[A-Za-z]:[\\/]|\.{1,2}[/\\]|/)?(?:[A-Za-z0-9_.-]+[/\\])+[A-Za-z0-9_.-]+(?:\.[A-Za-z0-9]{1,8})?"
 )
 CROSS_REFERENCE_RE = re.compile(
-    r"\b(?:Section|Clause|Table|Appendix|Figure|Fig\.|Article|Paragraph|Schedule|Annex)\s+"
-    r"(?:[A-Z]|\d+(?:\.\d+)*)(?:\([A-Za-z0-9]+\))?",
-    re.IGNORECASE,
+    r"\b(?i:Section|Clause|Table|Appendix|Figure|Fig\.|Article|Paragraph|Schedule|Annex)\s+"
+    r"(?:(?:\d+(?:\.\d+)*|[A-Z](?:\d+)?)(?:\([A-Za-z0-9]+\))?)(?![A-Za-z0-9])"
 )
 REPORTING_PERIOD_RE = re.compile(
     r"\b(?:Q[1-4](?:\s+(?:19|20)\d{2})?|FY\s?(?:19|20)?\d{2,4}|H[12](?:\s+(?:19|20)\d{2})?)\b",
@@ -88,6 +87,60 @@ DEFINED_TERM_RE = re.compile(
 UNQUOTED_DEFINED_TERM_RE = re.compile(
     r"\b[A-Z][A-Za-z0-9'’-]+(?:\s+(?:(?:of|and|the|for|to|in|on|or)\s+)?[A-Z][A-Za-z0-9'’-]+)+"
 )
+
+
+PLACEHOLDER_RE = re.compile(
+    r"\[(?:CITATION NEEDED|UNVERIFIED|LEGAL REVIEW NEEDED|FINANCE REVIEW NEEDED|NAME TO CONFIRM):[^\]]*\]",
+    re.IGNORECASE,
+)
+DEFINED_TERM_STARTERS = {
+    "a", "after", "all", "an", "any", "appendix", "article", "as", "at", "before", "by",
+    "clause", "dear", "during", "each", "every", "figure", "for", "from", "he", "her", "his",
+    "however", "if", "in", "it", "its", "meanwhile", "my", "nevertheless", "no", "not",
+    "nothing", "notice", "on", "our", "paragraph", "please", "schedule", "section", "she",
+    "such", "table", "thank", "that", "the", "their", "these", "they", "this", "those",
+    "thus", "to", "under", "unless", "upon", "we", "where", "when", "with", "you", "your",
+}
+
+
+def _mask_placeholders(raw: str) -> str:
+    """Mask Humanise review placeholders without changing offsets or line numbers."""
+    return PLACEHOLDER_RE.sub(
+        lambda match: "".join("\n" if ch == "\n" else "\r" if ch == "\r" else " " for ch in match.group(0)),
+        raw,
+    )
+
+
+def _add_unquoted_defined_terms(text: str, occurrences: list[dict]) -> str:
+    spans = []
+    for match in UNQUOTED_DEFINED_TERM_RE.finditer(text):
+        spans.append(match.span())
+        original = match.group(0)
+        words = original.split()
+        while words and words[0].strip("'’").lower() in DEFINED_TERM_STARTERS:
+            words.pop(0)
+        if len(words) < 2:
+            continue
+        candidate = " ".join(words).strip(".,;:")
+        if not UNQUOTED_DEFINED_TERM_RE.fullmatch(candidate):
+            continue
+        local = original.find(words[0])
+        start = match.start() + (local if local >= 0 else 0)
+        occurrences.append(
+            {
+                "category": "defined_term",
+                "text": candidate,
+                "start": start,
+                "end": match.end(),
+            }
+        )
+    return _lint._mask_spans(text, spans)
+
+
+def _normalise_quote_text(text: str) -> str:
+    """Ignore wrapping whitespace and typographic apostrophe differences, not wording."""
+    value = _lint._normal_space(text).replace("’", "'").replace("‘", "'")
+    return value.rstrip(".,;:")
 
 
 def _line_snippet(raw: str, offset: int) -> tuple[int | None, str]:
@@ -149,16 +202,28 @@ def _add_occurrences(
 
 def extract_occurrences(raw: str, level: int, domain: str) -> tuple[str, list[dict]]:
     """Return (plain text, filtered and extended locked occurrences)."""
-    plain, base = _lint._extract_locked_occurrences(raw)
+    masked_raw = _mask_placeholders(raw)
+    plain, base = _lint._extract_locked_occurrences(masked_raw)
     allowed = _allowed_categories(level, domain)
     occurrences: list[dict] = []
     base_quote_occurrences: list[dict] = []
+    # Quotes, URLs, and code are masked before extra scans so DOI, paths, and legal
+    # terms are not double-counted. DOI spans are also masked for numeric locks
+    # because the DOI itself is already locked as one token.
+    masked_spans = []
+    for item in base:
+        if item["category"] in {"quote", "url", "code"} and item["start"] >= 0 and item["end"] > item["start"]:
+            masked_spans.append((item["start"], item["end"]))
+    masked = _lint._mask_spans(plain, masked_spans)
+    doi_spans = [match.span() for match in DOI_RE.finditer(masked)] if "doi" in allowed else []
     for item in base:
         category = item["category"]
         start, end = item["start"], item["end"]
+        if category in {"number", "date", "unit", "statistic", "reporting_period"} and start >= 0:
+            if any(not (end <= doi_start or start >= doi_end) for doi_start, doi_end in doi_spans):
+                continue
         if category == "quote" and start >= 0 and end > start:
-            quoted = plain[start:end]
-            inner = quoted[1:-1] if len(quoted) >= 2 else item["text"]
+            inner = _normalise_quote_text(item.get("text", ""))
             base_quote_occurrences.append({**item, "text": inner})
             if "quote" in allowed:
                 occurrences.append({**item, "category": "quote", "text": inner})
@@ -166,13 +231,6 @@ def extract_occurrences(raw: str, level: int, domain: str) -> tuple[str, list[di
         if category not in allowed:
             continue
         occurrences.append(dict(item))
-
-    # Quotes and URLs are masked before extra scans so DOI, paths, and legal terms are not double-counted.
-    masked_spans = []
-    for item in base:
-        if item["category"] in {"quote", "url", "code"} and item["start"] >= 0 and item["end"] > item["start"]:
-            masked_spans.append((item["start"], item["end"]))
-    masked = _lint._mask_spans(plain, masked_spans)
 
     literal_work = masked
     if "doi" in allowed:
@@ -207,12 +265,9 @@ def extract_occurrences(raw: str, level: int, domain: str) -> tuple[str, list[di
             legal_work, LEGAL_RE, "legal_term", occurrences,
             normaliser=lambda s: " ".join(s.lower().split()),
         )
-        legal_work = _add_occurrences(
-            legal_work, UNQUOTED_DEFINED_TERM_RE, "defined_term", occurrences,
-            normaliser=lambda s: " ".join(s.split()),
-        )
+        legal_work = _add_unquoted_defined_terms(legal_work, occurrences)
         for item in base_quote_occurrences:
-            inner = item["text"].strip()
+            inner = _normalise_quote_text(item["text"]).strip()
             if inner and DEFINED_TERM_RE.fullmatch(inner):
                 occurrences.append(
                     {

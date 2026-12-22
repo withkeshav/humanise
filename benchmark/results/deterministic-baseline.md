@@ -48,43 +48,37 @@ Automated deterministic evaluation on the public dev set and the 2026-12-21 thre
 | Integrity findings | 8 | 7 | 6 |
 | Placeholders | 0 | 0 | 1 |
 
-## Meaning-lock preservation via meaning_diff.py (level 3, domain by genre)
+## Meaning-lock preservation via meaning_diff.py (actual triage stakes level and domain)
 
 | Metric | Generic edit | Humanise edit |
 |---|---:|---:|
 | Paired passages | 3 | 3 |
-| Meaning-lock violations | 26 | 32 |
-| Passages with zero violations | 0 | 0 |
-| Passage preservation rate | 0.00% | 0.00% |
-| Locked tokens before edits | 51 | 51 |
-| Locked tokens still present | 37 | 37 |
-| Locked tokens removed | 14 | 14 |
-| Locked tokens added | 10 | 17 |
-| Locked-token preservation rate | 72.50% | 72.50% |
-| Context changes | 2 | 1 |
+| Meaning-lock violations | 17 | 21 |
+| Passages with zero violations | 1 | 1 |
+| Passage preservation rate | 33.30% | 33.30% |
+| Locked tokens before edits | 35 | 35 |
+| Locked tokens still present | 26 | 24 |
+| Locked tokens removed | 9 | 11 |
+| Locked tokens added | 8 | 10 |
+| Locked-token preservation rate | 74.30% | 68.60% |
+| Context changes | 0 | 0 |
 
-Per-passage meaning-lock results:
+Per-passage meaning-lock results at the passage's triage level and domain:
 
-| Item | Genre | Domain | Generic violations | Humanise violations |
-|---|---|---|---:|---:|
-| acad-lit-01 | academic | academic | 13 | 14 |
-| legal-01 | legal | legal | 11 | 15 |
-| social-01 | social | general | 2 | 3 |
+| Item | Genre | Level | Domain | Generic violations | Humanise violations |
+|---|---|---:|---|---:|---:|
+| acad-lit-01 | academic | 2 | academic | 7 | 11 |
+| legal-01 | legal | 3 | legal | 10 | 10 |
+| social-01 | social | 0 | general | 0 | 0 |
 
 Drifted locked-token categories (added, removed, and context changes):
 
 | Category | Generic added | Generic removed | Generic context | Humanise added | Humanise removed | Humanise context |
 |---|---:|---:|---:|---:|---:|---:|
 | citation | 2 | 3 | 0 | 4 | 5 | 0 |
-| cross_reference | 2 | 3 | 0 | 3 | 2 | 0 |
-| defined_term | 0 | 0 | 0 | 1 | 0 | 0 |
+| cross_reference | 2 | 2 | 0 | 2 | 2 | 0 |
 | doi | 1 | 1 | 0 | 1 | 1 | 0 |
-| legal_term | 0 | 0 | 0 | 1 | 0 | 0 |
-| modal | 0 | 1 | 0 | 0 | 0 | 0 |
-| negation | 1 | 0 | 1 | 2 | 0 | 0 |
-| number | 4 | 5 | 0 | 5 | 5 | 0 |
-| quote | 0 | 0 | 1 | 0 | 0 | 1 |
-| unit | 0 | 1 | 0 | 0 | 1 | 0 |
+| number | 3 | 3 | 0 | 3 | 3 | 0 |
 
 ## Integrity findings by tool type
 
@@ -100,7 +94,7 @@ Drifted locked-token categories (added, removed, and context changes):
 - **Automated evaluation only.** These are deterministic tool counts on the public dev set and three pilot items. They are separate from blinded human rater scores and are not a quality proof. This is not an AI-detector benchmark.
 - **Pattern hits** count positive linter findings for em dashes, stock words, stock phrases, connectors, negative parallelism, trailing -ing clauses, uniform sentence runs, uniform paragraph runs, repeated openers, and consecutive same-opener runs.
 - **Stock-word density** counts single-word stock vocabulary hits per 1,000 words. Stock phrases are counted separately in pattern hits.
-- **Meaning lock** runs `meaning_diff.py` at level 3 with domain mapped by genre (`legal`, `finance`, `academic`, otherwise `general`). Passage preservation means zero lock violations. Locked-token preservation is locked tokens still present after edits divided by locked tokens before edits; removed tokens and context changes are listed separately.
+- **Meaning lock** runs `meaning_diff.py` at each pilot passage's actual triage stakes level and domain: `social-01` at Level 0 / `general`, `acad-lit-01` at Level 2 / `academic`, and `legal-01` at Level 3 / `legal`. Passage preservation means zero lock violations. Locked-token preservation is locked tokens still present after edits divided by locked tokens before edits; removed tokens and context changes are listed separately. Humanise review placeholders are masked before extraction, and DOI spans are not double-counted as numbers.
 - **Integrity findings** come from `integrity_check.audit_integrity(text, {})` with no supplied source files. Placeholders are counted as reported by the tool.
 - **Sentence-length standard deviation** is the mean of each passage's population standard deviation reported by `lint.py`, used here as the rhythm-variance measure.
 - **Inputs are fixed files.** The script writes this report deterministically and makes no network calls or model calls.

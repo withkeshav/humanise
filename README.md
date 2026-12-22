@@ -165,16 +165,16 @@ The evaluation covers 12 public dev passages (1,278 words), plus 3 pilot passage
 | Integrity findings | 21 | 8 | 7 | 6 |
 | Placeholders | 0 | 0 | 0 | 1 |
 
-Meaning-lock comparison from `meaning_diff.py` at level 3:
+Meaning-lock comparison from `meaning_diff.py` at each passage's actual triage stakes level and domain: `acad-lit-01` at Level 2 / `academic`, `legal-01` at Level 3 / `legal`, and `social-01` at Level 0 / `general`:
 
 | Meaning-lock measure | Pilot generic edit | Pilot Humanise edit |
 |---|---:|---:|
-| Meaning-lock violations | 26 | 32 |
-| Passages with zero violations | 0 of 3 (0.00%) | 0 of 3 (0.00%) |
-| Locked tokens still present | 37 of 51 (72.50%) | 37 of 51 (72.50%) |
-| Context changes | 2 | 1 |
+| Meaning-lock violations | 17 | 21 |
+| Passages with zero violations | 1 of 3 (33.30%) | 1 of 3 (33.30%) |
+| Locked tokens still present | 26 of 35 (74.30%) | 24 of 35 (68.60%) |
+| Context changes | 0 | 0 |
 
-These are automated deterministic counts on the public dev set and three-item pilot. They are separate from blinded human rater scores, are not a quality proof, and are not a detection or authorship benchmark. The pilot is small and both pilot edits drifted locked tokens under the strict level 3 check; the baseline reports those numbers without winnowing. Human evaluation materials and limits are in [benchmark/README.md](benchmark/README.md).
+Per passage: `acad-lit-01` had 7 generic vs 11 Humanise violations, `legal-01` had 10 vs 10, and `social-01` had 0 vs 0. The December 2026 pilot edits were generated before deterministic `meaning_diff.py` verification existed, and they still show real drift on `acad-lit-01` and `legal-01`; running `humanise.py diff` after an edit catches that drift. These are automated deterministic counts on the public dev set and three-item pilot. They are separate from blinded human rater scores, are not a quality proof, and are not a detection or authorship benchmark. The pilot is small, and the baseline reports those numbers without winnowing. Human evaluation materials and limits are in [benchmark/README.md](benchmark/README.md).
 
 ---
 
