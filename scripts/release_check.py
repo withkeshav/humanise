@@ -128,8 +128,7 @@ def default_installed_dirs() -> list[Path]:
     if configured_hermes:
         hermes_home = Path(configured_hermes).expanduser()
     elif os.name == "nt":
-        local = env.get("LOCALAPPDATA")
-        hermes_home = (Path(local).expanduser() if local else home / "AppData" / "Local") / "hermes"
+        hermes_home = home / "AppData" / "Local" / "hermes"
     else:
         hermes_home = home / ".hermes"
     candidates = [

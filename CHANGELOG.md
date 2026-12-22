@@ -15,6 +15,7 @@ All notable changes to Humanise are recorded here. The format follows [Keep a Ch
 
 - Refined deterministic tools from the evaluation run: `integrity_check.py` accepts optional `level` and `domain` flags (and MCP tool arguments) and scopes patchwriting away from faithfully preserved Level 3 legal/finance clauses and numeric metric spans; `meaning_diff.py` context checks now flag meaning-shifting neighbors only; `lint.py` adds `general`, `methods`, `social`, `legal`, and `technical` profiles (CLI, `.humaniserc.json`, and `humanise_lint(profile=...)`); and `score_eval.py` splits raw meaning-lock counts into expected source-backed corrections and unintended drift while passing per-passage level, domain, and profile into scoring.
 - Re-scored the saved evaluation run without changing model outputs and refreshed the deterministic baseline report after the meaning-context refinement.
+- Fixed the Windows default `HERMES_HOME` fallback to `$HOME\AppData\Local\hermes` so an overridden home directory never shares another user's AppData path across installer and doctor checks.
 
 ## [0.1.5] - 2026-12-22
 

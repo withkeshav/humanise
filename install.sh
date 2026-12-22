@@ -23,7 +23,7 @@
 #   HUMANISE_HOME        home folder to install under (default: $HOME)
 #   HUMANISE_SHA256      SHA-256 digest to verify the download
 #   HUMANISE_BACKUP_DIR  folder for --backup copies (default: $HOME/.humanise/backups)
-#   HERMES_HOME          Hermes home folder (default: $HOME/.hermes on POSIX or %LOCALAPPDATA%\hermes on Windows)
+#   HERMES_HOME          Hermes home folder (default: $HOME/.hermes on POSIX or $HOME/AppData/Local/hermes on Windows)
 #   CODEX_HOME           Codex config folder (default: $HOME/.codex)
 
 set -eu
@@ -69,7 +69,7 @@ Environment:
   HUMANISE_HOME        Home folder to install under (default: $HOME).
   HUMANISE_SHA256      SHA-256 digest to verify the download.
   HUMANISE_BACKUP_DIR  Folder for --backup copies (default: $HOME/.humanise/backups).
-  HERMES_HOME          Hermes home folder (default: $HOME/.hermes on POSIX or %LOCALAPPDATA%\hermes on Windows).
+  HERMES_HOME          Hermes home folder (default: $HOME/.hermes on POSIX or $HOME/AppData/Local/hermes on Windows).
   CODEX_HOME           Codex config folder (default: $HOME/.codex).
 EOF
 }
@@ -263,10 +263,10 @@ XDG_CONFIG="${XDG_CONFIG_HOME:-$HOME_DIR/.config}"
 if [ -n "${HERMES_HOME:-}" ]; then
   HERMES_ROOT="$HERMES_HOME"
 elif [ "${OS:-}" = "Windows_NT" ]; then
-  HERMES_ROOT="${LOCALAPPDATA:-$HOME_DIR/AppData/Local}/hermes"
+  HERMES_ROOT="$HOME_DIR/AppData/Local/hermes"
 else
   case "$(uname -s 2>/dev/null || true)" in
-    MINGW*|MSYS*|CYGWIN*) HERMES_ROOT="${LOCALAPPDATA:-$HOME_DIR/AppData/Local}/hermes" ;;
+    MINGW*|MSYS*|CYGWIN*) HERMES_ROOT="$HOME_DIR/AppData/Local/hermes" ;;
     *) HERMES_ROOT="$HOME_DIR/.hermes" ;;
   esac
 fi

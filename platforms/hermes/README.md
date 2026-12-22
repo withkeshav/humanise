@@ -20,7 +20,7 @@ New-Item -ItemType Directory -Force "$HOME\.hermes\skills" | Out-Null
 Copy-Item -Recurse -Force "skills\humanise" "$HOME\.hermes\skills\humanise"
 ```
 
-If `HERMES_HOME` is set, use `$HERMES_HOME/skills/humanise` instead of `~/.hermes/skills/humanise`. When `HERMES_HOME` is unset, the default is `~/.hermes/skills/humanise` on macOS, Linux, and WSL and `%LOCALAPPDATA%\hermes\skills\humanise` on Windows. `scripts/install.py`, `scripts/install.py --uninstall`, `scripts/install.py --print-mcp-config hermes`, `humanise.py doctor`, and `scripts/release_check.py --check-installed` all honour `HERMES_HOME`. The repository one-line installer also installs into the Hermes skills folder automatically.
+If `HERMES_HOME` is set, use `$HERMES_HOME/skills/humanise` instead of `~/.hermes/skills/humanise`. When `HERMES_HOME` is unset, the default is `~/.hermes/skills/humanise` on macOS, Linux, and WSL and `$HOME\AppData\Local\hermes\skills\humanise` on Windows. `scripts/install.py`, `scripts/install.py --uninstall`, `scripts/install.py --print-mcp-config hermes`, `humanise.py doctor`, and `scripts/release_check.py --check-installed` all honour `HERMES_HOME`. The repository one-line installer also installs into the Hermes skills folder automatically.
 
 For a project, copy the skill to `<project>/.hermes/skills/humanise` or `<project>/.agents/skills/humanise`, then run `hermes skills trust` once from inside the repository. Hermes does not load project skills from a clone until the repository is trusted.
 

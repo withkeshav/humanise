@@ -26,7 +26,7 @@ Environment overrides:
   HUMANISE_HOME        Home folder to install under (default: $HOME).
   HUMANISE_SHA256      SHA-256 digest to verify the download.
   HUMANISE_BACKUP_DIR  Folder for -Backup copies (default: $HOME\.humanise\backups).
-  HERMES_HOME          Hermes home folder (default: %LOCALAPPDATA%\hermes when unset).
+  HERMES_HOME          Hermes home folder (default: $HOME\AppData\Local\hermes when unset).
   CODEX_HOME           Codex config folder (default: $HOME\.codex).
 #>
 [CmdletBinding()]
@@ -140,7 +140,7 @@ try {
     if ($Root -and -not $Targets.Contains($Root)) { $Targets.Add($Root) }
   }
 
-  $HermesRoot = if ($env:HERMES_HOME) { $env:HERMES_HOME } elseif ($env:LOCALAPPDATA) { Join-Path $env:LOCALAPPDATA "hermes" } else { Join-Path (Join-Path (Join-Path $HomeDir "AppData") "Local") "hermes" }
+  $HermesRoot = if ($env:HERMES_HOME) { $env:HERMES_HOME } else { Join-Path (Join-Path (Join-Path $HomeDir "AppData") "Local") "hermes" }
   $HermesSkills = Join-Path $HermesRoot "skills"
   $XdgConfig = if ($env:XDG_CONFIG_HOME) { $env:XDG_CONFIG_HOME } else { Join-Path $HomeDir ".config" }
   $OpenCodeSkills = Join-Path (Join-Path $XdgConfig "opencode") "skills"

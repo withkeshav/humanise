@@ -578,7 +578,7 @@ class Installer(unittest.TestCase):
         )
         self.assertEqual(installer.hermes_home(home, {}), expected_fallback)
         if os.name == "nt":
-            self.assertEqual(installer.hermes_home(home, {"LOCALAPPDATA": str(home / "Local")}), home / "Local" / "hermes")
+            self.assertEqual(installer.hermes_home(home, {"LOCALAPPDATA": str(home / "Local")}), home / "AppData" / "Local" / "hermes")
 
     def test_backup_and_uninstall_flags(self):
         with tempfile.TemporaryDirectory() as tmp:

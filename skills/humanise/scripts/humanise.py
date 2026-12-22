@@ -97,9 +97,6 @@ def _hermes_home(home: Path, env: dict) -> Path:
     if configured:
         return Path(configured).expanduser()
     if os.name == "nt":
-        local = env.get("LOCALAPPDATA")
-        if local:
-            return Path(local).expanduser() / "hermes"
         return home / "AppData" / "Local" / "hermes"
     return home / ".hermes"
 
