@@ -20,7 +20,7 @@ New-Item -ItemType Directory -Force "$HOME\.hermes\skills" | Out-Null
 Copy-Item -Recurse -Force "skills\humanise" "$HOME\.hermes\skills\humanise"
 ```
 
-If `HERMES_HOME` is set, use `$HERMES_HOME\skills\humanise` instead. The repository one-line installer also installs into the Hermes skills folder automatically.
+If `HERMES_HOME` is set, use `$HERMES_HOME/skills/humanise` instead of `~/.hermes/skills/humanise`. When `HERMES_HOME` is unset, the default is `~/.hermes/skills/humanise` on macOS, Linux, and WSL and `%LOCALAPPDATA%\hermes\skills\humanise` on Windows. `scripts/install.py`, `scripts/install.py --uninstall`, `scripts/install.py --print-mcp-config hermes`, `humanise.py doctor`, and `scripts/release_check.py --check-installed` all honour `HERMES_HOME`. The repository one-line installer also installs into the Hermes skills folder automatically.
 
 For a project, copy the skill to `<project>/.hermes/skills/humanise` or `<project>/.agents/skills/humanise`, then run `hermes skills trust` once from inside the repository. Hermes does not load project skills from a clone until the repository is trusted.
 
@@ -47,6 +47,6 @@ Verify the installed skill with `hermes skills list`, or type `/skills` in a cha
 
 ## Update
 
-Replace the installed `humanise` folder with a newer release, rerun the repository installer, or reinstall the compatibility package. Check with `hermes skills list`; start a new session if the update is not visible.
+Replace the installed `humanise` folder with a newer release, rerun the repository installer, or run `python scripts/install.py --update` / `sh install.sh --update` / `powershell -ExecutionPolicy Bypass -File .\install.ps1 -Update` to refresh every detected copy including `$HERMES_HOME`, or reinstall the compatibility package. Copied folders are not auto-updated by `npm` or `npx`. Check with `hermes skills list`; start a new session if the update is not visible.
 
 Official docs checked 2026-12-22: https://hermesagent.com/docs/user-guide/features/skills , https://hermesagent.com/docs/guides/work-with-skills , https://hermes-agent.nousresearch.com/docs/guides/build-a-hermes-plugin/

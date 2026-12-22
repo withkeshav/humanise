@@ -24,7 +24,7 @@ Copy-Item -Recurse -Force "skills\humanise" "$HOME\.gemini\config\skills\humanis
 
 For one project, copy `skills/humanise` to `<project>/.agents/skills/humanise` and commit it. Antigravity also reads `.agents/skills/` in each parent folder up to the repository root.
 
-User-level skill locations in Antigravity are `~/.gemini/config/skills/` and `~/.agents/skills/`; `~/.gemini/config/skills/` takes precedence when both have the same name. The repository one-line installer writes the shared `~/.agents/skills/humanise` copy and adds `~/.gemini/config/skills/humanise` when Antigravity is detected.
+User-level skill locations in Antigravity are `~/.gemini/config/skills/` and `~/.agents/skills/`; `~/.gemini/config/skills/` takes precedence when both have the same name. The repository one-line installer writes the shared `~/.agents/skills/humanise` copy and adds `~/.gemini/config/skills/humanise` when Antigravity is detected. The installer and `humanise.py doctor` warn if legacy copies exist at `~/.gemini/skills/humanise` or `~/.gemini/antigravity/skills/humanise`; they never delete them silently. Remove them manually or run `python scripts/install.py --clean-legacy`.
 
 ## Portable plugin
 
@@ -44,6 +44,6 @@ Invoke `/humanise` in the message box, or ask Antigravity to use the Humanise sk
 
 ## Update
 
-Replace the installed `humanise` folder with a newer release, rerun the repository installer, or reinstall the portable plugin with `agy plugin install .`. Reload the app or start a new session if the skill does not refresh.
+Replace the installed `humanise` folder with a newer release, run `python scripts/install.py --update` (or `sh install.sh --update` / `powershell -ExecutionPolicy Bypass -File .\install.ps1 -Update`) to refresh every detected copy, rerun the repository installer, or reinstall the portable plugin with `agy plugin install .`. Copied folders are not auto-updated by `npm` or `npx`. Reload the app or start a new session if the skill does not refresh.
 
 Official docs checked 2026-12-22: https://antigravity.google/docs/skills , https://antigravity.google/docs/build-plugins/ , https://antigravity.google/docs/plugins/ , https://antigravity.google/docs/mcp/

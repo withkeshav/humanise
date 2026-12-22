@@ -6,7 +6,10 @@
 #
 # Options (when run as a file or with `sh -s --`):
 #   --all            install into every known user-wide agent folder
+#   --update         refresh every currently detected installed copy and Codex custom agents
 #   --project        install into .agents/skills, .claude/skills, .grok/skills, and .codex/agents in the current folder
+#   --symlink, --link  link tool-specific folders to the shared .agents copy (default; falls back to copy)
+#   --copy           copy the skill into every target instead of linking
 #   --source DIR     install from a local skill folder or repository checkout
 #   --ref REF        release tag to download, or main/branch/commit for a source archive (default: latest)
 #   --sha256 HASH    verify the download against this SHA-256 digest (release assets verify SHA256SUMS.txt by default)
@@ -20,6 +23,8 @@
 #   HUMANISE_HOME        home folder to install under (default: $HOME)
 #   HUMANISE_SHA256      SHA-256 digest to verify the download
 #   HUMANISE_BACKUP_DIR  folder for --backup copies (default: $HOME/.humanise/backups)
+#   HERMES_HOME          Hermes home folder (default: $HOME/.hermes on POSIX or %LOCALAPPDATA%\hermes on Windows)
+#   CODEX_HOME           Codex config folder (default: $HOME/.codex)
 
 set -eu
 
@@ -30,6 +35,8 @@ HASH="${HUMANISE_SHA256:-}"
 HOME_DIR="${HUMANISE_HOME:-$HOME}"
 ALL=0
 PROJECT=0
+UPDATE=0
+COPY_MODE=0
 DRY_RUN=0
 BACKUP=0
 UNINSTALL=0
@@ -41,11 +48,14 @@ Install Humanise for the current user on macOS, Linux, or Windows (Git Bash / WS
 
 Usage:
   curl -fsSL https://raw.githubusercontent.com/withkeshav/humanise/main/install.sh | sh
-  sh install.sh [--all] [--project] [--source DIR] [--dry-run]
+  sh install.sh [--all] [--update] [--project] [--copy] [--source DIR] [--dry-run]
 
 Options:
   --all            Install into every known user-wide agent folder.
+  --update         Refresh every currently detected installed copy and Codex custom agents.
   --project        Install into .agents/skills, .claude/skills, .grok/skills, and .codex/agents in the current folder.
+  --symlink, --link  Link tool-specific folders to the shared .agents copy (default; falls back to copy).
+  --copy           Copy the skill into every target instead of linking.
   --source DIR     Use a local skill folder or repository checkout instead of downloading.
   --ref REF        Release tag to download, or main/branch/commit for a source archive (default: latest).
   --sha256 HASH    Verify the download against this SHA-256 digest (release assets verify SHA256SUMS.txt by default).
@@ -59,13 +69,18 @@ Environment:
   HUMANISE_HOME        Home folder to install under (default: $HOME).
   HUMANISE_SHA256      SHA-256 digest to verify the download.
   HUMANISE_BACKUP_DIR  Folder for --backup copies (default: $HOME/.humanise/backups).
+  HERMES_HOME          Hermes home folder (default: $HOME/.hermes on POSIX or %LOCALAPPDATA%\hermes on Windows).
+  CODEX_HOME           Codex config folder (default: $HOME/.codex).
 EOF
 }
 
 while [ "$#" -gt 0 ]; do
   case "$1" in
     --all) ALL=1 ;;
+    --update) UPDATE=1 ;;
     --project) PROJECT=1 ;;
+    --symlink|--link) COPY_MODE=0 ;;
+    --copy) COPY_MODE=1 ;;
     --dry-run) DRY_RUN=1 ;;
     --backup) BACKUP=1 ;;
     --uninstall) UNINSTALL=1 ;;
@@ -245,10 +260,43 @@ add_root() {
 }
 
 XDG_CONFIG="${XDG_CONFIG_HOME:-$HOME_DIR/.config}"
-HERMES_SKILLS="${HERMES_HOME:-$HOME_DIR/.hermes}/skills"
+if [ -n "${HERMES_HOME:-}" ]; then
+  HERMES_ROOT="$HERMES_HOME"
+elif [ "${OS:-}" = "Windows_NT" ]; then
+  HERMES_ROOT="${LOCALAPPDATA:-$HOME_DIR/AppData/Local}/hermes"
+else
+  case "$(uname -s 2>/dev/null || true)" in
+    MINGW*|MSYS*|CYGWIN*) HERMES_ROOT="${LOCALAPPDATA:-$HOME_DIR/AppData/Local}/hermes" ;;
+    *) HERMES_ROOT="$HOME_DIR/.hermes" ;;
+  esac
+fi
+HERMES_SKILLS="$HERMES_ROOT/skills"
+CODEX_BASE="${CODEX_HOME:-$HOME_DIR/.codex}"
 
 CODEX_AGENTS_ROOT=""
-if [ "$PROJECT" -eq 1 ]; then
+if [ "$UPDATE" -eq 1 ]; then
+  for candidate in \
+    "$HOME_DIR/.agents/skills" \
+    "$HOME_DIR/.claude/skills" \
+    "$HERMES_SKILLS" \
+    "$XDG_CONFIG/opencode/skills" \
+    "$HOME_DIR/.gemini/config/skills" \
+    "$HOME_DIR/.cursor/skills" \
+    "$HOME_DIR/.grok/skills" \
+    "$PWD/.agents/skills" \
+    "$PWD/.claude/skills" \
+    "$PWD/.grok/skills"; do
+    if [ -e "$candidate/$NAME" ] || [ -L "$candidate/$NAME" ]; then
+      add_root "$candidate"
+    fi
+  done
+  if [ -d "$CODEX_BASE" ] || has_cmd codex; then
+    CODEX_AGENTS_ROOT="$CODEX_BASE/agents"
+  fi
+  if ls "$PWD/.codex/agents"/humanise_*.toml >/dev/null 2>&1; then
+    CODEX_AGENTS_ROOT="$PWD/.codex/agents"
+  fi
+elif [ "$PROJECT" -eq 1 ]; then
   add_root "$PWD/.agents/skills"
   add_root "$PWD/.claude/skills"
   add_root "$PWD/.grok/skills"
@@ -261,7 +309,7 @@ elif [ "$ALL" -eq 1 ]; then
   add_root "$HOME_DIR/.gemini/config/skills"
   add_root "$HOME_DIR/.cursor/skills"
   add_root "$HOME_DIR/.grok/skills"
-  CODEX_AGENTS_ROOT="$HOME_DIR/.codex/agents"
+  CODEX_AGENTS_ROOT="$CODEX_BASE/agents"
 else
   add_root "$HOME_DIR/.agents/skills"
   add_root "$HOME_DIR/.claude/skills"
@@ -279,8 +327,8 @@ else
   if [ -d "$HOME_DIR/.grok" ] || has_cmd grok; then
     add_root "$HOME_DIR/.grok/skills"
   fi
-  if [ -d "$HOME_DIR/.codex" ] || has_cmd codex; then
-    CODEX_AGENTS_ROOT="$HOME_DIR/.codex/agents"
+  if [ -d "$CODEX_BASE" ] || has_cmd codex; then
+    CODEX_AGENTS_ROOT="$CODEX_BASE/agents"
   fi
 fi
 
@@ -345,8 +393,24 @@ while IFS= read -r root; do
   fi
   rm -rf -- "$dest"
   mkdir -p -- "$root"
-  cp -R -- "$SRC" "$dest"
-  echo "  + $dest"
+  case "$root" in
+    "$PWD/.agents/skills") canonical="$PWD/.agents/skills/$NAME" ;;
+    "$HOME_DIR/.agents/skills") canonical="$HOME_DIR/.agents/skills/$NAME" ;;
+    "$PWD"/*) canonical="$PWD/.agents/skills/$NAME" ;;
+    *) canonical="$HOME_DIR/.agents/skills/$NAME" ;;
+  esac
+  if [ "$COPY_MODE" -eq 0 ] && [ "$dest" != "$canonical" ] && [ -d "$canonical" ]; then
+    if ln -s "$canonical" "$dest" 2>/dev/null && [ -L "$dest" ]; then
+      echo "  + $dest -> $canonical"
+    else
+      rm -rf -- "$dest"
+      cp -R -- "$SRC" "$dest"
+      echo "  + $dest (copy fallback)"
+    fi
+  else
+    cp -R -- "$SRC" "$dest"
+    echo "  + $dest"
+  fi
 done < "$ROOTS_FILE"
 
 if [ -n "$CODEX_AGENTS_ROOT" ]; then
@@ -370,6 +434,11 @@ if [ -n "$CODEX_AGENTS_ROOT" ]; then
 fi
 
 if [ "$DRY_RUN" -eq 1 ]; then
+  echo
+  echo "Updates: copied folders are not auto-updated by npm or npx."
+  echo "Refresh detected copies: sh install.sh --update"
+  echo "PowerShell: powershell -ExecutionPolicy Bypass -File .\\install.ps1 -Update"
+  echo "npx skills installs: rerun npx skills add withkeshav/humanise, then copy humanise_*.toml to ~/.codex/agents/ for Codex specialists."
   exit 0
 fi
 
@@ -382,6 +451,11 @@ echo "OpenCode, Cursor, Antigravity: ask for the Humanise skill."
 echo "Gemini web app: upload platforms/gemini-web-app/SKILL.md. Grok web app: upload platforms/grok-web-app/SKILL.md."
 echo "Claude Desktop, claude.ai, Duet: add the withkeshav/humanise marketplace, or upload platforms/claude-desktop/humanise-plugin.zip."
 echo "ChatGPT web and chats without skills: upload dist/humanise.zip or paste dist/humanise-prompt.md."
+echo
+echo "Updates: copied folders are not auto-updated by npm or npx."
+echo "Refresh detected copies: sh install.sh --update"
+echo "PowerShell: powershell -ExecutionPolicy Bypass -File .\\install.ps1 -Update"
+echo "npx skills installs: rerun npx skills add withkeshav/humanise, then copy humanise_*.toml to ~/.codex/agents/ for Codex specialists."
 VERIFY_SCRIPT="$PWD/.agents/skills/$NAME/scripts/humanise.py"
 if [ ! -f "$VERIFY_SCRIPT" ]; then
   VERIFY_SCRIPT="$HOME_DIR/.agents/skills/$NAME/scripts/humanise.py"

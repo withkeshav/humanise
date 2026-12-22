@@ -122,8 +122,16 @@ def run_step(name: str, command: list[str], tail: int = 4, summary: str | None =
 def default_installed_dirs() -> list[Path]:
     import os
     home = Path.home()
-    xdg_config = Path(os.environ.get("XDG_CONFIG_HOME") or (home / ".config"))
-    hermes_home = Path(os.environ.get("HERMES_HOME") or (home / ".hermes"))
+    env = os.environ
+    xdg_config = Path(env.get("XDG_CONFIG_HOME") or (home / ".config"))
+    configured_hermes = env.get("HERMES_HOME")
+    if configured_hermes:
+        hermes_home = Path(configured_hermes).expanduser()
+    elif os.name == "nt":
+        local = env.get("LOCALAPPDATA")
+        hermes_home = (Path(local).expanduser() if local else home / "AppData" / "Local") / "hermes"
+    else:
+        hermes_home = home / ".hermes"
     candidates = [
         home / ".agents" / "skills" / "humanise",
         home / ".claude" / "skills" / "humanise",
@@ -133,7 +141,7 @@ def default_installed_dirs() -> list[Path]:
         home / ".grok" / "skills" / "humanise",
         hermes_home / "skills" / "humanise",
     ]
-    return [path for path in candidates if path.exists()]
+    return [path for path in candidates if path.exists() or path.is_symlink()]
 
 
 def main(argv: list[str] | None = None) -> int:

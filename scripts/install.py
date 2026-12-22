@@ -95,6 +95,13 @@ TEXT_FILE_SUFFIXES = {
     ".jsonc", ".cfg", ".ini",
 }
 TEXT_FILE_NAMES = {"LICENSE", ".gitignore", ".gitattributes"}
+UPDATE_HINT = (
+    "Copied folders are not auto-updated by npm or npx. "
+    "Refresh detected copies with `python scripts/install.py --update`, `sh install.sh --update`, "
+    "or `powershell -ExecutionPolicy Bypass -File .\\install.ps1 -Update`. "
+    "If you installed with `npx skills add withkeshav/humanise`, run `npx skills add withkeshav/humanise` again "
+    "and copy `humanise_*.toml` to `~/.codex/agents/` for Codex specialist agents."
+)
 
 
 def _normalized_bytes(path: Path) -> bytes:
@@ -187,6 +194,140 @@ def backup_dir_from_env() -> Path:
     return Path(os.environ.get("HUMANISE_BACKUP_DIR") or (Path.home() / ".humanise" / "backups")).expanduser()
 
 
+def hermes_home(home: Path | None = None, env: dict | None = None) -> Path:
+    env = os.environ if env is None else env
+    home = Path.home() if home is None else home
+    configured = env.get("HERMES_HOME")
+    if configured:
+        return Path(configured).expanduser()
+    if os.name == "nt":
+        local = env.get("LOCALAPPDATA")
+        if local:
+            return Path(local).expanduser() / "hermes"
+        return home / "AppData" / "Local" / "hermes"
+    return home / ".hermes"
+
+
+def codex_home(home: Path | None = None, env: dict | None = None) -> Path:
+    env = os.environ if env is None else env
+    home = Path.home() if home is None else home
+    configured = env.get("CODEX_HOME")
+    if configured:
+        return Path(configured).expanduser()
+    return home / ".codex"
+
+
+def legacy_gemini_skill_paths(home: Path | None = None) -> list[Path]:
+    home = Path.home() if home is None else home
+    return [
+        home / ".gemini" / "skills" / SKILL_NAME,
+        home / ".gemini" / "antigravity" / "skills" / SKILL_NAME,
+    ]
+
+
+def manual_remove_command(path: Path) -> str:
+    if os.name == "nt":
+        return f'Remove-Item -Recurse -Force "{path}"'
+    return f'rm -rf "{path}"'
+
+
+def find_git_repo_root(path: Path) -> Path | None:
+    current = Path(path).expanduser().absolute()
+    while not current.exists() and current != current.parent:
+        current = current.parent
+    while True:
+        if (current / ".git").exists():
+            return current
+        if current == current.parent:
+            return None
+        current = current.parent
+
+
+def _git_dir(repo_root: Path) -> Path:
+    dot_git = repo_root / ".git"
+    if dot_git.is_dir():
+        return dot_git
+    if dot_git.is_file():
+        try:
+            text = dot_git.read_text(encoding="utf-8").strip()
+            if text.startswith("gitdir:"):
+                target = Path(text.split(":", 1)[1].strip())
+                return target if target.is_absolute() else (repo_root / target).resolve()
+        except OSError:
+            pass
+    return dot_git
+
+
+def git_exclude_command(destination: Path, repo_root: Path) -> str:
+    try:
+        relative = destination.absolute().relative_to(repo_root.absolute()).as_posix()
+    except ValueError:
+        relative = destination.name
+    exclude = _git_dir(repo_root) / "info" / "exclude"
+    if os.name == "nt":
+        return f'Add-Content -LiteralPath "{exclude}" -Value "{relative}"'
+    return f'printf \'%s\\n\' \'{relative}\' >> "{exclude}"'
+
+
+def print_git_repo_warning(destination: Path, repo_root: Path, canonical: Path) -> None:
+    print(f"  ! warning: {destination} is inside git repository {repo_root}; installed files will be untracked.")
+    print("    Never stage, commit, or push them automatically.")
+    try:
+        relative = destination.absolute().relative_to(repo_root.absolute()).as_posix()
+    except ValueError:
+        relative = destination.name
+    print(
+        f"    Option 1 (keep the dotfiles repo clean): add '{relative}' to {repo_root}/.git/info/exclude "
+        f"with: {git_exclude_command(destination, repo_root)}"
+    )
+    print(
+        f"    Option 2 (skip covered tool folders in git repos): rerun with --skip-git-repos; "
+        f"the shared canonical copy at {canonical} covers OpenCode, Cursor, Grok, and Antigravity."
+    )
+
+
+def existing_legacy_paths(home: Path | None = None) -> list[Path]:
+    return [path for path in legacy_gemini_skill_paths(home) if path.exists() or path.is_symlink()]
+
+
+def print_legacy_warnings(home: Path | None = None) -> list[Path]:
+    legacy = existing_legacy_paths(home)
+    if not legacy:
+        return []
+    print("Legacy Gemini/Antigravity humanise folders found:")
+    for path in legacy:
+        print(f"  ! {path} may shadow or duplicate ~/.gemini/config/skills/humanise.")
+        print(f"    Remove manually: {manual_remove_command(path)}")
+    print("    Or rerun with --clean-legacy to remove only these legacy humanise copies.")
+    return legacy
+
+
+def clean_legacy_paths(home: Path | None = None, dry_run: bool = False) -> list[Path]:
+    legacy = existing_legacy_paths(home)
+    if not legacy:
+        print("  = no legacy Gemini/Antigravity humanise copies found")
+        return []
+    print("Cleaning legacy Gemini/Antigravity humanise copies:")
+    removed: list[Path] = []
+    for path in legacy:
+        if dry_run:
+            print(f"  would remove legacy copy {path}")
+            continue
+        _remove_installed_path(path)
+        print(f"  - removed legacy copy {path}")
+        removed.append(path)
+    return removed
+
+
+def print_update_hint() -> None:
+    print("Updates:")
+    print("  - Copied folders are not auto-updated by npm or npx.")
+    print("  - Refresh every detected copy: python scripts/install.py --update")
+    print("    (or: sh install.sh --update / powershell -ExecutionPolicy Bypass -File .\\install.ps1 -Update)")
+    print("  - npx skills install: run `npx skills add withkeshav/humanise` again and copy `humanise_*.toml`")
+    print("    to `~/.codex/agents/` for Codex specialist agents.")
+
+
 def backup_existing(destination: Path, backup_dir: Path) -> Path:
     backup_dir.mkdir(parents=True, exist_ok=True)
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
@@ -200,14 +341,14 @@ def codex_agent_names() -> list[str]:
     return sorted(f"{spec['codex']}.toml" for spec in SPECIALISTS)
 
 
-def codex_agents_root(home: Path) -> Path:
-    return home / ".codex" / "agents"
+def codex_agents_root(home: Path, env: dict | None = None) -> Path:
+    return codex_home(home, env) / "agents"
 
 
-def detected_codex_agents_root(home: Path, which=shutil.which) -> Path | None:
-    """Return ~/.codex/agents when Codex is detected through its folder or command."""
-    root = codex_agents_root(home)
-    if (home / ".codex").exists() or which("codex"):
+def detected_codex_agents_root(home: Path, which=shutil.which, env: dict | None = None) -> Path | None:
+    """Return the Codex agents folder when Codex is detected through its folder or command."""
+    root = codex_agents_root(home, env)
+    if codex_home(home, env).exists() or which("codex"):
         return root
     return None
 
@@ -261,13 +402,20 @@ def uninstall_codex_agents(agents_root: Path, dry_run: bool = False) -> None:
     print(f"  - removed {len(existing)} Codex custom agent file(s) from {agents_root}")
 
 
-def selected_codex_agents_roots(home: Path, cwd: Path, all_platforms: bool, user_wide: bool, project: bool) -> list[Path]:
+def selected_codex_agents_roots(
+    home: Path,
+    cwd: Path,
+    all_platforms: bool,
+    user_wide: bool,
+    project: bool,
+    env: dict | None = None,
+) -> list[Path]:
     roots: list[Path] = []
     if user_wide:
         if all_platforms:
-            roots.append(codex_agents_root(home))
+            roots.append(codex_agents_root(home, env))
         else:
-            detected = detected_codex_agents_root(home)
+            detected = detected_codex_agents_root(home, env=env)
             if detected is not None:
                 roots.append(detected)
     if project:
@@ -285,6 +433,7 @@ def install_to(
     dry_run: bool = False,
     copy_mode: bool = False,
     canonical: Path | None = None,
+    reason: str | None = None,
 ) -> Path:
     """Install skills_root/humanise, linking to canonical when supported and falling back to a copy."""
     destination = (skills_root / SKILL_NAME).absolute()
@@ -292,11 +441,12 @@ def install_to(
         print(f"  = {destination} (source folder; skipped)")
         return destination
     use_link = bool(canonical is not None and not copy_mode and destination.absolute() != canonical.absolute())
+    suffix = f" ({reason})" if reason else ""
     if dry_run:
         if use_link:
-            print(f"  would install to {destination} (link to {canonical})")
+            print(f"  would install to {destination} (link to {canonical}){suffix}")
         else:
-            print(f"  would install to {destination}")
+            print(f"  would install to {destination}{suffix}")
         return destination
     if destination.is_symlink() or destination.exists():
         if backup:
@@ -307,12 +457,12 @@ def install_to(
         try:
             relative_target = os.path.relpath(canonical, destination.parent)
             destination.symlink_to(relative_target, target_is_directory=True)
-            print(f"  + {destination} -> {relative_target}")
+            print(f"  + {destination} -> {relative_target}{suffix}")
             return destination
         except OSError:
             pass
     _copy_skill_tree(SOURCE, destination)
-    print(f"  + {destination}")
+    print(f"  + {destination}{suffix}")
     return destination
 
 
@@ -1293,40 +1443,105 @@ def build_hermes_plugin(base_dir: Path = ROOT) -> Path:
     return dest_root
 
 
-def user_skill_roots(home: Path, all_platforms: bool = False, which=shutil.which, env: dict | None = None) -> list[Path]:
-    """User-wide skill folders. Always includes universal roots, plus native tool folders when detected or when all_platforms is true."""
+def user_skill_targets(
+    home: Path,
+    all_platforms: bool = False,
+    which=shutil.which,
+    env: dict | None = None,
+) -> list[dict]:
+    """Return user-wide target details with a clear reason and shared-reading metadata."""
     env = os.environ if env is None else env
     xdg_config = Path(env.get("XDG_CONFIG_HOME") or (home / ".config")).expanduser()
-    hermes_home = Path(env.get("HERMES_HOME") or (home / ".hermes")).expanduser()
-    roots = [
-        home / ".agents" / "skills",
-        home / ".claude" / "skills",
-        hermes_home / "skills",
+    hermes = hermes_home(home, env)
+    targets = [
+        {
+            "path": home / ".agents" / "skills",
+            "reason": "shared canonical path read by Codex, OpenCode, Cursor, Grok, and Antigravity",
+            "canonical": True,
+            "covered_by_shared": False,
+        },
+        {
+            "path": home / ".claude" / "skills",
+            "reason": "tool-specific path for Claude Code",
+            "canonical": False,
+            "covered_by_shared": False,
+        },
+        {
+            "path": hermes / "skills",
+            "reason": "tool-specific path for Hermes Agent (HERMES_HOME)",
+            "canonical": False,
+            "covered_by_shared": False,
+        },
     ]
     candidates = [
-        (xdg_config / "opencode", ("opencode",), xdg_config / "opencode" / "skills"),
-        (home / ".gemini" / "config", ("antigravity", "agy"), home / ".gemini" / "config" / "skills"),
-        (home / ".cursor", ("cursor", "agent"), home / ".cursor" / "skills"),
-        (home / ".grok", ("grok",), home / ".grok" / "skills"),
+        (
+            xdg_config / "opencode",
+            ("opencode",),
+            xdg_config / "opencode" / "skills",
+            "tool-specific path for OpenCode (OpenCode also reads ~/.agents/skills)",
+            True,
+        ),
+        (
+            home / ".gemini" / "config",
+            ("antigravity", "agy"),
+            home / ".gemini" / "config" / "skills",
+            "official tool-specific path for Antigravity (also reads ~/.agents/skills)",
+            True,
+        ),
+        (
+            home / ".cursor",
+            ("cursor", "agent"),
+            home / ".cursor" / "skills",
+            "tool-specific path for Cursor (also reads ~/.agents/skills)",
+            True,
+        ),
+        (
+            home / ".grok",
+            ("grok",),
+            home / ".grok" / "skills",
+            "tool-specific path for Grok CLI (also reads ~/.agents/skills)",
+            True,
+        ),
     ]
-    for marker, commands, root in candidates:
+    for marker, commands, root, reason, covered in candidates:
         detected = all_platforms or marker.exists() or any(which(command) for command in commands)
-        if detected and root not in roots:
-            roots.append(root)
-    return roots
+        if detected and not any(item["path"] == root for item in targets):
+            targets.append({
+                "path": root,
+                "reason": reason,
+                "canonical": False,
+                "covered_by_shared": covered,
+            })
+    return targets
 
 
-def resolved_mcp_server() -> Path:
+def user_skill_roots(home: Path, all_platforms: bool = False, which=shutil.which, env: dict | None = None) -> list[Path]:
+    """User-wide skill folders. Always includes universal roots, plus native tool folders when detected or when all_platforms is true."""
+    return [item["path"] for item in user_skill_targets(home, all_platforms=all_platforms, which=which, env=env)]
+
+
+def resolved_mcp_server(app: str | None = None, home: Path | None = None, env: dict | None = None) -> Path:
+    if app == "hermes":
+        env_values = os.environ if env is None else env
+        installed = hermes_home(home, env_values) / "skills" / SKILL_NAME / "scripts" / "humanise_mcp.py"
+        if installed.is_file() or env_values.get("HERMES_HOME"):
+            return installed.resolve()
     wrapper = ROOT / "mcp" / "humanise_mcp.py"
     if wrapper.is_file():
         return wrapper.resolve()
     return (SOURCE / "scripts" / "humanise_mcp.py").resolve()
 
 
-def render_mcp_config(app: str, python_executable: str | None = None, server_path: Path | None = None) -> str:
+def render_mcp_config(
+    app: str,
+    python_executable: str | None = None,
+    server_path: Path | None = None,
+    home: Path | None = None,
+    env: dict | None = None,
+) -> str:
     """Return a paste-ready local MCP config using the resolved Python executable."""
     python_exe = str(Path(python_executable or sys.executable).resolve())
-    server = str((server_path or resolved_mcp_server()).resolve())
+    server = str((server_path or resolved_mcp_server(app, home=home, env=env)).resolve())
     if app == "opencode":
         payload = {
             "mcp": {
@@ -1392,6 +1607,103 @@ def build_gemini_package(dist_dir: Path) -> tuple[Path, Path, Path]:
     return folder, zip_out, prompt_path
 
 
+def update_installed_copies(
+    home: Path,
+    cwd: Path,
+    env: dict | None = None,
+    backup: bool = False,
+    dry_run: bool = False,
+    copy_mode: bool = False,
+    link_mode: bool = False,
+    skip_git_repos: bool = False,
+) -> Path | None:
+    """Refresh every currently detected Humanise copy and Codex custom-agent folder."""
+    env = os.environ if env is None else env
+    user_details = [
+        item for item in user_skill_targets(home, all_platforms=True, env=env)
+        if (item["path"] / SKILL_NAME).exists() or (item["path"] / SKILL_NAME).is_symlink()
+    ]
+    project_details: list[dict] = []
+    for root, reason in (
+        (cwd / ".agents" / "skills", "project shared canonical path (.agents/skills)"),
+        (cwd / ".claude" / "skills", "project tool-specific path for Claude Code"),
+        (cwd / ".grok" / "skills", "project tool-specific path for Grok CLI"),
+    ):
+        if (root / SKILL_NAME).exists() or (root / SKILL_NAME).is_symlink():
+            project_details.append({
+                "path": root,
+                "reason": reason,
+                "canonical": root == cwd / ".agents" / "skills",
+                "covered_by_shared": root != cwd / ".agents" / "skills",
+            })
+    codex_roots: list[Path] = []
+    user_codex = detected_codex_agents_root(home, env=env)
+    if user_codex is not None and (
+        (user_codex.exists() and any(user_codex.glob("humanise_*.toml"))) or codex_home(home, env).exists()
+    ):
+        codex_roots.append(user_codex)
+    project_codex = cwd / ".codex" / "agents"
+    if project_codex.exists() and any(project_codex.glob("humanise_*.toml")):
+        codex_roots.append(project_codex)
+    if not user_details and not project_details and not codex_roots:
+        print("  = no installed Humanise copies found to update")
+        print_update_hint()
+        return None
+    canonical_user = home / ".agents" / "skills" / SKILL_NAME
+    canonical_project = cwd / ".agents" / "skills" / SKILL_NAME
+    seen: set[Path] = set()
+    verify_path: Path | None = None
+    updated = 0
+
+    def refresh(detail: dict, canonical: Path, warn_git: bool) -> None:
+        nonlocal verify_path, updated
+        root = detail["path"]
+        destination = root / SKILL_NAME
+        if destination in seen:
+            return
+        seen.add(destination)
+        if warn_git:
+            git_root = find_git_repo_root(root)
+            if git_root is not None:
+                print_git_repo_warning(destination, git_root, canonical)
+                if skip_git_repos and detail["covered_by_shared"]:
+                    print(
+                        f"  = skipped {destination} (--skip-git-repos: inside git repository {git_root}; "
+                        f"shared {canonical} covers this tool)"
+                    )
+                    return
+        target_copy = copy_mode or (not link_mode and destination.exists() and not destination.is_symlink())
+        install_to(
+            root,
+            backup=backup,
+            dry_run=dry_run,
+            copy_mode=target_copy,
+            canonical=None if detail["canonical"] else canonical,
+            reason="refresh existing " + detail["reason"],
+        )
+        updated += 1
+        candidate = destination / "scripts" / "humanise.py"
+        if detail["canonical"] and verify_path is None:
+            verify_path = candidate
+
+    for detail in user_details:
+        refresh(detail, canonical_user, True)
+    for detail in project_details:
+        refresh(detail, canonical_project, False)
+    for root in codex_roots:
+        try:
+            install_codex_agents(root, backup=backup, dry_run=dry_run)
+        except ValueError as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return None
+        updated += 1
+    if updated == 0:
+        print("  = no installed Humanise copies found to update")
+        print_update_hint()
+        return None
+    return verify_path
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Install or package the Humanise Agent Skill.")
     parser.add_argument("--user", action="store_true", help="Install user-wide (default).")
@@ -1399,6 +1711,28 @@ def main(argv: list[str] | None = None) -> int:
         "--all",
         action="store_true",
         help="Install into every known user-wide folder, including native folders for OpenCode, Antigravity, Cursor, and Grok Build.",
+    )
+    parser.add_argument(
+        "--update",
+        action="store_true",
+        help="Refresh every currently detected Humanise copy, Codex custom-agent folder, and HERMES_HOME copy.",
+    )
+    parser.add_argument(
+        "--symlink",
+        "--link",
+        action="store_true",
+        dest="link_mode",
+        help="Link tool-specific paths to the shared canonical copy; falls back to a copy when links are unsupported.",
+    )
+    parser.add_argument(
+        "--clean-legacy",
+        action="store_true",
+        help="Remove only humanise copies from legacy ~/.gemini/skills and ~/.gemini/antigravity/skills paths.",
+    )
+    parser.add_argument(
+        "--skip-git-repos",
+        action="store_true",
+        help="Skip covered tool-specific paths that sit inside a git repository; the shared ~/.agents copy still installs.",
     )
     parser.add_argument(
         "--project",
@@ -1469,15 +1803,22 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument(
         "--print-mcp-config",
-        choices=("opencode", "claude", "cursor", "codex", "antigravity"),
+        choices=("opencode", "claude", "cursor", "codex", "antigravity", "hermes"),
         metavar="APP",
         help="Print a local MCP config snippet with the resolved Python executable and server path, then exit.",
     )
     args = parser.parse_args(argv)
 
+    if args.copy and args.link_mode:
+        print("error: --copy and --symlink/--link cannot be combined", file=sys.stderr)
+        return 2
+
     if args.print_mcp_config:
         if (
             args.uninstall
+            or args.update
+            or args.clean_legacy
+            or args.skip_git_repos
             or args.gemini
             or args.zip is not None
             or args.plugin_zip is not None
@@ -1495,6 +1836,9 @@ def main(argv: list[str] | None = None) -> int:
     if args.doctor:
         if (
             args.uninstall
+            or args.update
+            or args.clean_legacy
+            or args.skip_git_repos
             or args.gemini
             or args.zip is not None
             or args.plugin_zip is not None
@@ -1516,6 +1860,20 @@ def main(argv: list[str] | None = None) -> int:
         print("error: --uninstall cannot be combined with --gemini, --zip, --plugin-zip, or --platforms", file=sys.stderr)
         return 2
 
+    if args.update and (
+        args.uninstall
+        or args.gemini
+        or args.zip is not None
+        or args.plugin_zip is not None
+        or args.platforms
+        or args.user
+        or args.all
+        or args.project
+        or args.target
+    ):
+        print("error: --update cannot be combined with install scope or build flags", file=sys.stderr)
+        return 2
+
     if (
         args.zip is not None
         and args.plugin_zip is None
@@ -1524,17 +1882,22 @@ def main(argv: list[str] | None = None) -> int:
         args.plugin_zip = str(ROOT / "dist" / f"{SKILL_NAME}-plugin.zip")
 
     explicit = bool(args.user or args.all or args.project or args.target)
+    home = Path.home()
+    cwd = Path.cwd()
+    env = os.environ
 
     if args.uninstall:
         print(f"Uninstalling {SKILL_NAME}")
-        home = Path.home()
-        cwd = Path.cwd()
         user_wide = args.all or args.user or not explicit
+        if args.clean_legacy:
+            clean_legacy_paths(home, dry_run=args.dry_run)
+        elif existing_legacy_paths(home):
+            print_legacy_warnings(home)
         if args.all:
-            for root in user_skill_roots(home, all_platforms=True):
+            for root in user_skill_roots(home, all_platforms=True, env=env):
                 uninstall_from(root, dry_run=args.dry_run)
         elif args.user or not explicit:
-            for root in user_skill_roots(home):
+            for root in user_skill_roots(home, env=env):
                 uninstall_from(root, dry_run=args.dry_run)
         if args.project:
             uninstall_from(cwd / ".agents" / "skills", dry_run=args.dry_run)
@@ -1542,8 +1905,21 @@ def main(argv: list[str] | None = None) -> int:
             uninstall_from(cwd / ".grok" / "skills", dry_run=args.dry_run)
         for target in args.target or []:
             uninstall_from(Path(target).expanduser(), dry_run=args.dry_run)
-        for codex_root in selected_codex_agents_roots(home, cwd, args.all, user_wide, args.project):
+        for codex_root in selected_codex_agents_roots(home, cwd, args.all, user_wide, args.project, env=env):
             uninstall_codex_agents(codex_root, dry_run=args.dry_run)
+        return 0
+
+    clean_only = (
+        args.clean_legacy
+        and not explicit
+        and not args.update
+        and args.zip is None
+        and not args.gemini
+        and not args.platforms
+        and args.plugin_zip is None
+    )
+    if clean_only:
+        clean_legacy_paths(home, dry_run=args.dry_run)
         return 0
 
     if args.dry_run and (args.gemini or args.zip is not None or args.plugin_zip is not None or args.platforms):
@@ -1561,37 +1937,98 @@ def main(argv: list[str] | None = None) -> int:
             print(f"error: {exc}", file=sys.stderr)
             return 2
 
-    do_install = explicit or (args.zip is None and not args.gemini and not args.platforms and args.plugin_zip is None)
+    do_install = (
+        not args.update
+        and (explicit or (args.zip is None and not args.gemini and not args.platforms and args.plugin_zip is None))
+    )
     verify_path = None
+
+    if args.clean_legacy and (do_install or args.update):
+        clean_legacy_paths(home, dry_run=args.dry_run)
+    elif do_install or args.update:
+        print_legacy_warnings(home)
+
+    if args.update:
+        print(f"Updating {SKILL_NAME} from {SOURCE}{' (dry run)' if args.dry_run else ''}")
+        verify_path = update_installed_copies(
+            home,
+            cwd,
+            env=env,
+            backup=args.backup,
+            dry_run=args.dry_run,
+            copy_mode=args.copy,
+            link_mode=args.link_mode,
+            skip_git_repos=args.skip_git_repos,
+        )
 
     if do_install:
         print(f"Installing {SKILL_NAME} from {SOURCE}{' (dry run)' if args.dry_run else ''}")
-        home = Path.home()
-        cwd = Path.cwd()
         user_wide = args.all or args.user or not explicit
-        if args.all:
-            roots = user_skill_roots(home, all_platforms=True)
-            canonical = roots[0] / SKILL_NAME
-            for root in roots:
-                install_to(root, backup=args.backup, dry_run=args.dry_run, copy_mode=args.copy, canonical=canonical)
-            verify_path = canonical / "scripts" / "humanise.py"
-        elif args.user or not explicit:
-            roots = user_skill_roots(home)
-            canonical = roots[0] / SKILL_NAME
-            for root in roots:
-                install_to(root, backup=args.backup, dry_run=args.dry_run, copy_mode=args.copy, canonical=canonical)
+        if args.all or args.user or not explicit:
+            details = user_skill_targets(home, all_platforms=args.all, env=env)
+            canonical = details[0]["path"] / SKILL_NAME
+            for detail in details:
+                root = detail["path"]
+                destination = root / SKILL_NAME
+                git_root = find_git_repo_root(root)
+                if git_root is not None:
+                    print_git_repo_warning(destination, git_root, canonical)
+                    if args.skip_git_repos and detail["covered_by_shared"]:
+                        print(
+                            f"  = skipped {destination} (--skip-git-repos: inside git repository {git_root}; "
+                            f"shared {canonical} covers this tool)"
+                        )
+                        continue
+                install_to(
+                    root,
+                    backup=args.backup,
+                    dry_run=args.dry_run,
+                    copy_mode=args.copy,
+                    canonical=canonical,
+                    reason=detail["reason"],
+                )
             verify_path = canonical / "scripts" / "humanise.py"
         if args.project:
             canonical = (cwd / ".agents" / "skills" / SKILL_NAME).absolute()
-            install_to(cwd / ".agents" / "skills", backup=args.backup, dry_run=args.dry_run)
-            install_to(cwd / ".claude" / "skills", backup=args.backup, dry_run=args.dry_run, copy_mode=args.copy, canonical=canonical)
-            install_to(cwd / ".grok" / "skills", backup=args.backup, dry_run=args.dry_run, copy_mode=args.copy, canonical=canonical)
+            install_to(
+                cwd / ".agents" / "skills",
+                backup=args.backup,
+                dry_run=args.dry_run,
+                reason="project shared canonical path (.agents/skills)",
+            )
+            install_to(
+                cwd / ".claude" / "skills",
+                backup=args.backup,
+                dry_run=args.dry_run,
+                copy_mode=args.copy,
+                canonical=canonical,
+                reason="project tool-specific path for Claude Code",
+            )
+            install_to(
+                cwd / ".grok" / "skills",
+                backup=args.backup,
+                dry_run=args.dry_run,
+                copy_mode=args.copy,
+                canonical=canonical,
+                reason="project tool-specific path for Grok CLI",
+            )
             verify_path = canonical / "scripts" / "humanise.py"
         for target in args.target or []:
-            destination = install_to(Path(target).expanduser(), backup=args.backup, dry_run=args.dry_run, copy_mode=True)
+            custom_root = Path(target).expanduser()
+            custom_destination = custom_root / SKILL_NAME
+            git_root = find_git_repo_root(custom_root)
+            if git_root is not None:
+                print_git_repo_warning(custom_destination, git_root, custom_root / SKILL_NAME)
+            destination = install_to(
+                custom_root,
+                backup=args.backup,
+                dry_run=args.dry_run,
+                copy_mode=True,
+                reason="custom --target path",
+            )
             if verify_path is None:
                 verify_path = destination / "scripts" / "humanise.py"
-        for codex_root in selected_codex_agents_roots(home, cwd, args.all, user_wide, args.project):
+        for codex_root in selected_codex_agents_roots(home, cwd, args.all, user_wide, args.project, env=env):
             try:
                 install_codex_agents(codex_root, backup=args.backup, dry_run=args.dry_run)
             except ValueError as exc:
@@ -1637,17 +2074,19 @@ def main(argv: list[str] | None = None) -> int:
             print(f"error: {exc}", file=sys.stderr)
             return 2
 
-    if do_install or args.gemini or args.zip is not None or args.plugin_zip is not None or args.platforms:
+    if do_install or args.update or args.gemini or args.zip is not None or args.plugin_zip is not None or args.platforms:
         print()
         print("Next steps:")
-        if do_install:
+        if do_install or args.update:
             print("  - Restart or reload your agent if Humanise does not appear.")
             print("  - Claude Code / Antigravity / Hermes / Grok Build: /humanise")
             print("    Codex: $humanise or /skills   ChatGPT: @humanise")
             print("    OpenCode, Cursor, and Antigravity: ask for the Humanise skill.")
             print("  - Codex custom agents install to ~/.codex/agents or .codex/agents when selected and detected.")
+            print("  - Installed copies in tool-specific paths link to the shared ~/.agents/skills/humanise copy when supported.")
             if verify_path is not None and not args.dry_run:
                 print(f"  - Verify: {verify_command_for(verify_path)}")
+            print_update_hint()
         if args.gemini or args.platforms:
             print("  - Per-app bundles are in platforms/<app>/. Open platforms/README.md to pick the app.")
             print("    Gemini web app: upload platforms/gemini-web-app/SKILL.md under Customise > Skills")

@@ -505,19 +505,25 @@ class Installer(unittest.TestCase):
             cwd = Path(tmp)
             expected_python = str(Path(sys.executable).resolve())
             expected_server = str((ROOT / "mcp" / "humanise_mcp.py").resolve())
-            for app in ("opencode", "claude", "cursor", "codex", "antigravity"):
+            env = {**os.environ, "HERMES_HOME": str(cwd / "hermes-home")}
+            for app in ("opencode", "claude", "cursor", "codex", "antigravity", "hermes"):
                 with self.subTest(app=app):
                     proc = subprocess.run(
                         [sys.executable, str(INSTALL_PATH), "--print-mcp-config", app],
                         cwd=str(cwd),
+                        env=env,
                         capture_output=True,
                         text=True,
                         encoding="utf-8",
                         check=False,
                     )
                     self.assertEqual(proc.returncode, 0, proc.stderr + proc.stdout)
+                    if app == "hermes":
+                        expected_app_server = str((cwd / "hermes-home" / "skills" / "humanise" / "scripts" / "humanise_mcp.py").resolve())
+                    else:
+                        expected_app_server = expected_server
                     self.assertIn(json.dumps(expected_python), proc.stdout)
-                    self.assertIn(json.dumps(expected_server), proc.stdout)
+                    self.assertIn(json.dumps(expected_app_server), proc.stdout)
                     self.assertNotIn('"python3"', proc.stdout)
                     if app == "codex":
                         self.assertIn("[mcp_servers.humanise]", proc.stdout)
@@ -526,11 +532,11 @@ class Installer(unittest.TestCase):
                         payload = json.loads(proc.stdout)
                         if app == "opencode":
                             server = payload["mcp"]["servers"]["humanise"]
-                            self.assertEqual(server["command"], [expected_python, expected_server])
+                            self.assertEqual(server["command"], [expected_python, expected_app_server])
                         else:
                             server = payload["mcpServers"]["humanise"]
                             self.assertEqual(server["command"], expected_python)
-                            self.assertEqual(server["args"], [expected_server])
+                            self.assertEqual(server["args"], [expected_app_server])
             self.assertEqual(list(cwd.iterdir()), [], "--print-mcp-config must not write files")
 
             proc = subprocess.run(
@@ -550,7 +556,7 @@ class Installer(unittest.TestCase):
     def test_user_skill_roots_cover_platforms(self):
         home = Path("/home/example")
         never = lambda name: False
-        base = [home / ".agents" / "skills", home / ".claude" / "skills", home / ".hermes" / "skills"]
+        base = [home / ".agents" / "skills", home / ".claude" / "skills", installer.hermes_home(home, {}) / "skills"]
         self.assertEqual(installer.user_skill_roots(home, which=never, env={}), base)
         native = [
             home / ".config" / "opencode" / "skills",
@@ -566,6 +572,13 @@ class Installer(unittest.TestCase):
         self.assertIn(home / "hermes-home" / "skills", override)
         self.assertIn(home / "xdg" / "opencode" / "skills", override)
         self.assertNotIn(home / ".hermes" / "skills", override)
+        self.assertNotIn(home / "AppData" / "Local" / "hermes" / "skills", override)
+        expected_fallback = (
+            home / "AppData" / "Local" / "hermes" if os.name == "nt" else home / ".hermes"
+        )
+        self.assertEqual(installer.hermes_home(home, {}), expected_fallback)
+        if os.name == "nt":
+            self.assertEqual(installer.hermes_home(home, {"LOCALAPPDATA": str(home / "Local")}), home / "Local" / "hermes")
 
     def test_backup_and_uninstall_flags(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -803,9 +816,331 @@ class Installer(unittest.TestCase):
         for text in (sh, ps):
             self.assertIn("humanise.py", text)
             self.assertIn("doctor", text)
+            self.assertIn("--update" if text is sh else "-Update", text)
+            self.assertIn("HERMES_HOME", text)
+            self.assertIn("CODEX_HOME", text)
+            self.assertIn("not auto-updated by npm or npx", text)
             self.assertNotIn("copilot", text.lower())
             self.assertNotIn("gemini cli", text.lower())
 
+
+
+class InstallerFrictionPoints(unittest.TestCase):
+    def base_env(self, home: Path, tmp: Path) -> dict:
+        env = dict(os.environ)
+        env.update({
+            "HOME": str(home),
+            "USERPROFILE": str(home),
+            "HUMANISE_HOME": str(home),
+            "XDG_CONFIG_HOME": str(tmp / "xdg"),
+            "HERMES_HOME": str(tmp / "hermes-home"),
+            "CODEX_HOME": str(tmp / "codex-home"),
+            "LOCALAPPDATA": str(tmp / "AppData" / "Local"),
+        })
+        return env
+
+    def test_hermes_home_install_uninstall_and_mcp_config(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            home = tmp_path / "home"
+            home.mkdir()
+            custom_hermes = tmp_path / "mnt" / "hermes-home"
+            env = self.base_env(home, tmp_path)
+            env["HERMES_HOME"] = str(custom_hermes)
+            proc = subprocess.run(
+                [sys.executable, str(INSTALL_PATH), "--all", "--copy"],
+                env=env,
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                check=False,
+            )
+            self.assertEqual(proc.returncode, 0, proc.stderr + proc.stdout)
+            self.assertTrue((custom_hermes / "skills" / "humanise" / "SKILL.md").is_file())
+            self.assertFalse((home / ".hermes" / "skills" / "humanise").exists())
+            config = subprocess.run(
+                [sys.executable, str(INSTALL_PATH), "--print-mcp-config", "hermes"],
+                env=env,
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                check=False,
+            )
+            self.assertEqual(config.returncode, 0, config.stderr + config.stdout)
+            payload = json.loads(config.stdout)
+            server = payload["mcpServers"]["humanise"]
+            self.assertEqual(
+                Path(server["args"][0]).resolve(),
+                (custom_hermes / "skills" / "humanise" / "scripts" / "humanise_mcp.py").resolve(),
+            )
+            uninstall = subprocess.run(
+                [sys.executable, str(INSTALL_PATH), "--all", "--uninstall"],
+                env=env,
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                check=False,
+            )
+            self.assertEqual(uninstall.returncode, 0, uninstall.stderr + uninstall.stdout)
+            self.assertFalse((custom_hermes / "skills" / "humanise").exists())
+
+    def test_codex_home_update_and_uninstall_only_humanise_agents(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            home = tmp_path / "home"
+            home.mkdir()
+            env = self.base_env(home, tmp_path)
+            codex_agents = tmp_path / "codex-home" / "agents"
+            codex_agents.mkdir(parents=True)
+            (codex_agents / "custom.toml").write_text("keep me", encoding="utf-8")
+            proc = subprocess.run(
+                [sys.executable, str(INSTALL_PATH)],
+                env=env,
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                check=False,
+            )
+            self.assertEqual(proc.returncode, 0, proc.stderr + proc.stdout)
+            expected = sorted(f"{spec['codex']}.toml" for spec in installer.SPECIALISTS)
+            self.assertEqual(sorted(p.name for p in codex_agents.glob("humanise_*.toml")), expected)
+            (codex_agents / "humanise_academic.toml").write_text("stale agent", encoding="utf-8")
+            (codex_agents / "humanise_stale.toml").write_text("stale extra", encoding="utf-8")
+            update = subprocess.run(
+                [sys.executable, str(INSTALL_PATH), "--update"],
+                env=env,
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                check=False,
+            )
+            self.assertEqual(update.returncode, 0, update.stderr + update.stdout)
+            self.assertEqual(
+                (codex_agents / "humanise_academic.toml").read_bytes(),
+                (SKILL_DIR / "agents" / "humanise_academic.toml").read_bytes(),
+            )
+            self.assertFalse((codex_agents / "humanise_stale.toml").exists())
+            self.assertEqual((codex_agents / "custom.toml").read_text(encoding="utf-8"), "keep me")
+            uninstall = subprocess.run(
+                [sys.executable, str(INSTALL_PATH), "--uninstall"],
+                env=env,
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                check=False,
+            )
+            self.assertEqual(uninstall.returncode, 0, uninstall.stderr + uninstall.stdout)
+            self.assertEqual(list(codex_agents.glob("humanise_*.toml")), [])
+            self.assertEqual((codex_agents / "custom.toml").read_text(encoding="utf-8"), "keep me")
+
+    def test_legacy_paths_warn_and_clean_legacy_removes_only_legacy_copies(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            home = tmp_path / "home"
+            home.mkdir()
+            env = self.base_env(home, tmp_path)
+            legacy_one = home / ".gemini" / "skills" / "humanise"
+            legacy_two = home / ".gemini" / "antigravity" / "skills" / "humanise"
+            legacy_one.mkdir(parents=True)
+            legacy_two.mkdir(parents=True)
+            (legacy_one / "LOCAL.txt").write_text("old", encoding="utf-8")
+            (legacy_two / "LOCAL.txt").write_text("old", encoding="utf-8")
+            sibling = home / ".gemini" / "skills" / "other.txt"
+            sibling.write_text("keep me", encoding="utf-8")
+            dry = subprocess.run(
+                [sys.executable, str(INSTALL_PATH), "--dry-run"],
+                env=env,
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                check=False,
+            )
+            self.assertEqual(dry.returncode, 0, dry.stderr + dry.stdout)
+            self.assertIn("Legacy Gemini/Antigravity humanise folders found", dry.stdout)
+            self.assertIn(str(legacy_one), dry.stdout)
+            self.assertIn(str(legacy_two), dry.stdout)
+            self.assertIn("--clean-legacy", dry.stdout)
+            self.assertIn("Remove manually:", dry.stdout)
+            self.assertTrue((legacy_one / "LOCAL.txt").is_file())
+            self.assertTrue((legacy_two / "LOCAL.txt").is_file())
+            clean = subprocess.run(
+                [sys.executable, str(INSTALL_PATH), "--clean-legacy"],
+                env=env,
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                check=False,
+            )
+            self.assertEqual(clean.returncode, 0, clean.stderr + clean.stdout)
+            self.assertIn("removed legacy copy", clean.stdout)
+            self.assertFalse(legacy_one.exists())
+            self.assertFalse(legacy_two.exists())
+            self.assertEqual(sibling.read_text(encoding="utf-8"), "keep me")
+            self.assertFalse((home / ".agents").exists(), "--clean-legacy must not install copies")
+
+    def test_update_refreshes_all_detected_copies_and_prints_hint(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            home = tmp_path / "home"
+            home.mkdir()
+            env = self.base_env(home, tmp_path)
+            installed = subprocess.run(
+                [sys.executable, str(INSTALL_PATH), "--all", "--copy"],
+                env=env,
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                check=False,
+            )
+            self.assertEqual(installed.returncode, 0, installed.stderr + installed.stdout)
+            copies = [
+                home / ".agents" / "skills" / "humanise",
+                home / ".claude" / "skills" / "humanise",
+                tmp_path / "hermes-home" / "skills" / "humanise",
+                tmp_path / "xdg" / "opencode" / "skills" / "humanise",
+                home / ".gemini" / "config" / "skills" / "humanise",
+                home / ".grok" / "skills" / "humanise",
+            ]
+            for copy in copies:
+                self.assertTrue((copy / "SKILL.md").is_file(), copy)
+                (copy / "LOCAL-STALE.txt").write_text("stale", encoding="utf-8")
+            codex_agents = tmp_path / "codex-home" / "agents"
+            self.assertTrue((codex_agents / "humanise_academic.toml").is_file())
+            (codex_agents / "humanise_academic.toml").write_text("stale", encoding="utf-8")
+            update = subprocess.run(
+                [sys.executable, str(INSTALL_PATH), "--update"],
+                env=env,
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                check=False,
+            )
+            self.assertEqual(update.returncode, 0, update.stderr + update.stdout)
+            expected_skill = installer._normalized_bytes(SKILL_DIR / "SKILL.md")
+            for copy in copies:
+                self.assertEqual((copy / "SKILL.md").read_bytes(), expected_skill, copy)
+                self.assertFalse((copy / "LOCAL-STALE.txt").exists(), copy)
+            self.assertEqual(
+                (codex_agents / "humanise_academic.toml").read_bytes(),
+                (SKILL_DIR / "agents" / "humanise_academic.toml").read_bytes(),
+            )
+            self.assertIn("Updates:", update.stdout)
+            self.assertIn("not auto-updated by npm or npx", update.stdout)
+            self.assertIn("python scripts/install.py --update", update.stdout)
+            self.assertIn("npx skills add withkeshav/humanise", update.stdout)
+            self.assertIn("humanise_*.toml", update.stdout)
+
+    def test_all_install_reports_target_reasons_and_links_when_supported(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            home = tmp_path / "home"
+            home.mkdir()
+            env = self.base_env(home, tmp_path)
+            dry = subprocess.run(
+                [sys.executable, str(INSTALL_PATH), "--all", "--dry-run"],
+                env=env,
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                check=False,
+            )
+            self.assertEqual(dry.returncode, 0, dry.stderr + dry.stdout)
+            self.assertIn("shared canonical path read by Codex, OpenCode, Cursor, Grok, and Antigravity", dry.stdout)
+            self.assertIn("tool-specific path for Claude Code", dry.stdout)
+            self.assertIn("tool-specific path for Hermes Agent (HERMES_HOME)", dry.stdout)
+            self.assertIn("tool-specific path for OpenCode", dry.stdout)
+            conflict = subprocess.run(
+                [sys.executable, str(INSTALL_PATH), "--all", "--copy", "--symlink", "--dry-run"],
+                env=env,
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                check=False,
+            )
+            self.assertEqual(conflict.returncode, 2)
+            self.assertIn("--copy and --symlink/--link cannot be combined", conflict.stderr)
+            actual = subprocess.run(
+                [sys.executable, str(INSTALL_PATH), "--all", "--symlink"],
+                env=env,
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                check=False,
+            )
+            self.assertEqual(actual.returncode, 0, actual.stderr + actual.stdout)
+            canonical = home / ".agents" / "skills" / "humanise"
+            claude = home / ".claude" / "skills" / "humanise"
+            self.assertTrue((canonical / "SKILL.md").is_file())
+            if os.name != "nt":
+                self.assertTrue(claude.is_symlink(), actual.stdout)
+                self.assertEqual(claude.resolve(), canonical.resolve())
+                self.assertIn("->", actual.stdout)
+            else:
+                self.assertTrue((claude / "SKILL.md").is_file(), actual.stdout)
+
+    def test_git_tracked_config_warning_and_skip_git_repos(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            repo = tmp_path / "xdg" / "opencode"
+            git_dir = repo / ".git"
+            git_dir.mkdir(parents=True)
+            (git_dir / "HEAD").write_text("ref: refs/heads/main\n", encoding="utf-8")
+            before = {
+                p.relative_to(repo).as_posix(): p.read_bytes()
+                for p in sorted(repo.rglob("*")) if p.is_file()
+            }
+            home = tmp_path / "home"
+            home.mkdir()
+            env = self.base_env(home, tmp_path)
+            proc = subprocess.run(
+                [sys.executable, str(INSTALL_PATH), "--all"],
+                env=env,
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                check=False,
+            )
+            self.assertEqual(proc.returncode, 0, proc.stderr + proc.stdout)
+            self.assertIn("inside git repository", proc.stdout)
+            self.assertIn(".git/info/exclude", proc.stdout)
+            self.assertIn("--skip-git-repos", proc.stdout)
+            self.assertTrue((home / ".agents" / "skills" / "humanise" / "SKILL.md").is_file())
+            self.assertTrue((repo / "skills" / "humanise" / "SKILL.md").is_file())
+            after = {
+                p.relative_to(repo).as_posix(): p.read_bytes()
+                for p in sorted(repo.rglob("*"))
+                if p.is_file() and ".git" in p.relative_to(repo).parts
+            }
+            self.assertEqual(
+                before,
+                after,
+                "installer must never modify the user's git repository metadata",
+            )
+            self.assertFalse((repo / ".gitignore").exists())
+
+            home2 = tmp_path / "home2"
+            home2.mkdir()
+            env2 = self.base_env(home2, tmp_path / "second")
+            repo2 = tmp_path / "second" / "xdg" / "opencode"
+            (repo2 / ".git").mkdir(parents=True)
+            (repo2 / ".git" / "HEAD").write_text("ref: refs/heads/main\n", encoding="utf-8")
+            skip = subprocess.run(
+                [sys.executable, str(INSTALL_PATH), "--all", "--skip-git-repos"],
+                env=env2,
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                check=False,
+            )
+            self.assertEqual(skip.returncode, 0, skip.stderr + skip.stdout)
+            self.assertIn("skipped", skip.stdout)
+            self.assertIn("--skip-git-repos", skip.stdout)
+            self.assertTrue((home2 / ".agents" / "skills" / "humanise" / "SKILL.md").is_file())
+            self.assertFalse((repo2 / "skills" / "humanise").exists())
+            self.assertEqual(
+                (repo2 / ".git" / "HEAD").read_text(encoding="utf-8"),
+                "ref: refs/heads/main\n",
+            )
 
 
 class InstallerTrust(unittest.TestCase):

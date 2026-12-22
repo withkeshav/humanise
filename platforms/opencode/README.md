@@ -73,6 +73,6 @@ In an OpenCode session, ask for the Humanise skill by name, mention `@humanise` 
 
 ## Update
 
-Replace the installed `humanise` folder with a newer release or rerun the repository installer. Start a new OpenCode session if the skill list has not refreshed. Rebuild local plugin artifacts with `python scripts/install.py --platforms`.
+Replace the installed `humanise` folder with a newer release or rerun the repository installer. Copied folders are not auto-updated by `npm` or `npx`; use `python scripts/install.py --update` (or `sh install.sh --update` / `powershell -ExecutionPolicy Bypass -File .\install.ps1 -Update`) to refresh every detected copy. If `~/.config/opencode` is a git repository, the installer warns before writing untracked files; add `skills/humanise/` to `<repo>/.git/info/exclude` or use `--skip-git-repos` and rely on `~/.agents/skills/humanise`. Start a new OpenCode session if the skill list has not refreshed. Rebuild local plugin artifacts with `python scripts/install.py --platforms`.
 
 Official docs checked 2026-12-22: https://opencode.ai/docs/skills/ , https://opencode.ai/docs/build/plugins/ , https://opencode.ai/docs/build/plugins/server/ , https://opencode.ai/docs/mcp-servers/

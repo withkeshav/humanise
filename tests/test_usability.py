@@ -1,5 +1,6 @@
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -113,6 +114,163 @@ class FreshUserUsabilityTests(unittest.TestCase):
             text = cli.render_doctor_text(report)
             self.assertIn("Windows Store alias, not runnable", text)
             self.assertIn("minimum 3.9", text)
+
+    def test_doctor_hermes_home_codex_legacy_drift_git_and_update_hint(self):
+        cli = load_module("humanise_cli_lifecycle_test", HUMANISE_CLI_PATH)
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            home = root / "home"
+            home.mkdir()
+            custom_hermes = root / "custom-hermes"
+            env = {
+                **os.environ,
+                "HOME": str(home),
+                "USERPROFILE": str(home),
+                "XDG_CONFIG_HOME": str(root / "xdg"),
+                "HERMES_HOME": str(custom_hermes),
+                "CODEX_HOME": str(root / "codex-home"),
+                "LOCALAPPDATA": str(root / "AppData" / "Local"),
+            }
+            hermes_copy = custom_hermes / "skills" / "humanise"
+            shutil.copytree(HUMANISE_CLI_PATH.parent.parent, hermes_copy)
+            codex_base = root / "codex-home"
+            codex_agents = codex_base / "agents"
+            codex_agents.mkdir(parents=True)
+            expected_toml = sorted((HUMANISE_CLI_PATH.parent.parent / "agents").glob("humanise_*.toml"))
+            for path in expected_toml:
+                shutil.copy2(path, codex_agents / path.name)
+            legacy_one = home / ".gemini" / "skills" / "humanise"
+            legacy_two = home / ".gemini" / "antigravity" / "skills" / "humanise"
+            (legacy_one).mkdir(parents=True)
+            (legacy_two).mkdir(parents=True)
+            (legacy_one / "LOCAL.txt").write_text("legacy", encoding="utf-8")
+            report = cli.doctor_report(home=home, env=env, cwd=root)
+            self.assertTrue(report["healthy"], report)
+            hermes_entry = next(
+                item for item in report["installed_copies"]
+                if Path(item["path"]).resolve() == hermes_copy.resolve()
+            )
+            self.assertEqual(hermes_entry["version"], "0.1.5")
+            self.assertEqual(report["codex_agents"]["detected"], True)
+            self.assertTrue(report["codex_agents"]["healthy"])
+            self.assertEqual(len(report["codex_agents"]["present"]), 11)
+            legacy_paths = {item["path"] for item in report["legacy_paths"]}
+            self.assertIn(str(legacy_one), legacy_paths)
+            self.assertIn(str(legacy_two), legacy_paths)
+            self.assertTrue(any("may shadow or duplicate" in warning for warning in report["warnings"]))
+            self.assertTrue(any("--clean-legacy" in fix for fix in report["fixes"]))
+            self.assertTrue((legacy_one / "LOCAL.txt").is_file(), "doctor must not delete legacy folders")
+            self.assertIn("--update", report["update_hint"])
+            self.assertIn("not auto-updated by npm or npx", report["update_hint"])
+            self.assertIn("npx skills add withkeshav/humanise", report["update_hint"])
+            self.assertIn("humanise_*.toml", report["update_hint"])
+            text = cli.render_doctor_text(report)
+            self.assertIn("Warnings:", text)
+            self.assertIn("Updates:", text)
+            self.assertIn("Legacy Gemini/Antigravity copy", text)
+
+            # Codex agents: present, missing, outdated, and unexpected.
+            (codex_agents / expected_toml[0].name).unlink()
+            missing = cli.doctor_report(home=home, env=env, cwd=root)
+            self.assertIn(expected_toml[0].name, missing["codex_agents"]["missing"])
+            self.assertFalse(missing["codex_agents"]["healthy"])
+            self.assertFalse(missing["healthy"])
+            self.assertIn("humanise_*.toml", missing["codex_agents"]["fix"])
+            self.assertIn(str(codex_agents), missing["codex_agents"]["fix"])
+            shutil.copy2(expected_toml[0], codex_agents / expected_toml[0].name)
+            (codex_agents / expected_toml[1].name).write_text("stale", encoding="utf-8")
+            (codex_agents / "humanise_stale.toml").write_text("stale extra", encoding="utf-8")
+            drifted_agents = cli.doctor_report(home=home, env=env, cwd=root)
+            self.assertIn(expected_toml[1].name, drifted_agents["codex_agents"]["outdated"])
+            self.assertEqual(drifted_agents["codex_agents"]["unexpected"], ["humanise_stale.toml"])
+            self.assertFalse(drifted_agents["healthy"])
+
+            # Version drift across copies and symlink/canonical distinction.
+            canonical = home / ".agents" / "skills" / "humanise"
+            shutil.copytree(HUMANISE_CLI_PATH.parent.parent, canonical)
+            older = home / ".claude" / "skills" / "humanise"
+            shutil.copytree(HUMANISE_CLI_PATH.parent.parent, older)
+            skill_md = older / "SKILL.md"
+            skill_md.write_text(
+                skill_md.read_text(encoding="utf-8").replace('version: "0.1.5"', 'version: "0.1.4"'),
+                encoding="utf-8",
+            )
+            symlink_checked = False
+            try:
+                linked = home / ".grok" / "skills" / "humanise"
+                linked.parent.mkdir(parents=True, exist_ok=True)
+                os.symlink(os.path.relpath(canonical, linked.parent), linked, target_is_directory=True)
+                symlink_checked = True
+            except (OSError, NotImplementedError):
+                linked = None
+            drift = cli.doctor_report(home=home, env=env, cwd=root)
+            self.assertFalse(drift["healthy"])
+            self.assertTrue(any("version drift" in warning for warning in drift["warnings"]))
+            self.assertTrue(any("--update" in fix for fix in drift["fixes"]))
+            copies = {item["path"]: item for item in drift["installed_copies"]}
+            self.assertTrue(copies[str(canonical)]["canonical"])
+            self.assertEqual(copies[str(older)]["kind"], "copy")
+            if symlink_checked and linked is not None:
+                self.assertEqual(copies[str(linked)]["kind"], "symlink")
+                self.assertEqual(Path(copies[str(linked)]["resolved_path"]).resolve(), canonical.resolve())
+
+            # Git-tracked config directory warning and no repository mutation.
+            repo = root / "xdg" / "opencode"
+            git_dir = repo / ".git"
+            git_dir.mkdir(parents=True)
+            (git_dir / "HEAD").write_text("ref: refs/heads/main\n", encoding="utf-8")
+            opencode_copy = repo / "skills" / "humanise"
+            shutil.copytree(HUMANISE_CLI_PATH.parent.parent, opencode_copy)
+            before = {
+                p.relative_to(repo).as_posix(): p.read_bytes()
+                for p in sorted(repo.rglob("*"))
+                if p.is_file() and ".git" in p.relative_to(repo).parts
+            }
+            git_report = cli.doctor_report(home=home, env=env, cwd=root)
+            repos = {item["repo_root"] for item in git_report["git_repositories"]}
+            self.assertIn(str(repo), repos)
+            self.assertTrue(any("never stage, commit, or push" in warning for warning in git_report["warnings"]))
+            self.assertTrue(any(".git/info/exclude" in warning for warning in git_report["warnings"]))
+            after = {
+                p.relative_to(repo).as_posix(): p.read_bytes()
+                for p in sorted(repo.rglob("*"))
+                if p.is_file() and ".git" in p.relative_to(repo).parts
+            }
+            self.assertEqual(before, after)
+            self.assertFalse((repo / ".gitignore").exists())
+
+            # Isolated doctor output includes update_hint and fallback values.
+            empty_home = root / "empty-home"
+            empty_home.mkdir()
+            fallback = cli._hermes_home(empty_home, {})
+            expected_fallback = (
+                empty_home / "AppData" / "Local" / "hermes" if os.name == "nt" else empty_home / ".hermes"
+            )
+            self.assertEqual(fallback, expected_fallback)
+
+    def test_doctor_detects_codex_missing_agents_for_npx_style_install(self):
+        cli = load_module("humanise_cli_codex_missing_test", HUMANISE_CLI_PATH)
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            home = root / "home"
+            home.mkdir()
+            codex_home = root / "codex-home"
+            (codex_home / "agents").mkdir(parents=True)
+            env = {
+                **os.environ,
+                "HOME": str(home),
+                "USERPROFILE": str(home),
+                "XDG_CONFIG_HOME": str(root / "xdg"),
+                "HERMES_HOME": str(root / "hermes"),
+                "CODEX_HOME": str(codex_home),
+            }
+            report = cli.doctor_report(home=home, env=env, cwd=root)
+            self.assertTrue(report["codex_agents"]["detected"])
+            self.assertFalse(report["codex_agents"]["healthy"])
+            self.assertEqual(len(report["codex_agents"]["missing"]), 11)
+            self.assertFalse(report["healthy"])
+            self.assertTrue(any("npx skills" in warning for warning in report["warnings"]))
+            self.assertIn("humanise_*.toml", report["codex_agents"]["fix"])
 
     def test_minimum_python_version_is_consistent(self):
         readme = (ROOT / "README.md").read_text(encoding="utf-8")

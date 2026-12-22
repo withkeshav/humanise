@@ -83,11 +83,90 @@ def _read_version() -> str | None:
     return None
 
 
-def _installed_copy_roots() -> list[Path]:
-    home = Path.home()
-    env = os.environ
-    xdg_config = Path(env.get("XDG_CONFIG_HOME") or (home / ".config"))
-    hermes_home = Path(env.get("HERMES_HOME") or (home / ".hermes"))
+UPDATE_HINT = (
+    "Copied folders are not auto-updated by npm or npx. "
+    "Refresh detected copies with `python scripts/install.py --update`, `sh install.sh --update`, "
+    "or `powershell -ExecutionPolicy Bypass -File .\\install.ps1 -Update`. "
+    "If you installed with `npx skills add withkeshav/humanise`, run `npx skills add withkeshav/humanise` again "
+    "and copy `humanise_*.toml` to `~/.codex/agents/` for Codex specialist agents."
+)
+
+
+def _hermes_home(home: Path, env: dict) -> Path:
+    configured = env.get("HERMES_HOME")
+    if configured:
+        return Path(configured).expanduser()
+    if os.name == "nt":
+        local = env.get("LOCALAPPDATA")
+        if local:
+            return Path(local).expanduser() / "hermes"
+        return home / "AppData" / "Local" / "hermes"
+    return home / ".hermes"
+
+
+def _codex_home(home: Path, env: dict) -> Path:
+    configured = env.get("CODEX_HOME")
+    if configured:
+        return Path(configured).expanduser()
+    return home / ".codex"
+
+
+def _legacy_gemini_skill_paths(home: Path) -> list[Path]:
+    return [
+        home / ".gemini" / "skills" / "humanise",
+        home / ".gemini" / "antigravity" / "skills" / "humanise",
+    ]
+
+
+def _manual_remove_command(path: Path) -> str:
+    if os.name == "nt":
+        return f'Remove-Item -Recurse -Force "{path}"'
+    return f'rm -rf "{path}"'
+
+
+def _find_git_repo_root(path: Path) -> Path | None:
+    current = Path(path).expanduser().absolute()
+    while not current.exists() and current != current.parent:
+        current = current.parent
+    while True:
+        if (current / ".git").exists():
+            return current
+        if current == current.parent:
+            return None
+        current = current.parent
+
+
+def _git_dir(repo_root: Path) -> Path:
+    dot_git = repo_root / ".git"
+    if dot_git.is_dir():
+        return dot_git
+    if dot_git.is_file():
+        try:
+            text = dot_git.read_text(encoding="utf-8").strip()
+            if text.startswith("gitdir:"):
+                target = Path(text.split(":", 1)[1].strip())
+                return target if target.is_absolute() else (repo_root / target).resolve()
+        except OSError:
+            pass
+    return dot_git
+
+
+def _git_exclude_command(destination: Path, repo_root: Path) -> str:
+    try:
+        relative = destination.absolute().relative_to(repo_root.absolute()).as_posix()
+    except ValueError:
+        relative = destination.name
+    exclude = _git_dir(repo_root) / "info" / "exclude"
+    if os.name == "nt":
+        return f'Add-Content -LiteralPath "{exclude}" -Value "{relative}"'
+    return f"printf '%s\\n' '{relative}' >> \"{exclude}\""
+
+
+def _installed_copy_roots(home: Path | None = None, env: dict | None = None) -> list[Path]:
+    home = Path.home() if home is None else home
+    env = os.environ if env is None else env
+    xdg_config = Path(env.get("XDG_CONFIG_HOME") or (home / ".config")).expanduser()
+    hermes = _hermes_home(home, env)
     return [
         home / ".agents" / "skills" / "humanise",
         home / ".claude" / "skills" / "humanise",
@@ -95,7 +174,7 @@ def _installed_copy_roots() -> list[Path]:
         home / ".gemini" / "config" / "skills" / "humanise",
         home / ".cursor" / "skills" / "humanise",
         home / ".grok" / "skills" / "humanise",
-        hermes_home / "skills" / "humanise",
+        hermes / "skills" / "humanise",
     ]
 
 
@@ -196,7 +275,47 @@ def probe_python_command(name: str, path: str | None) -> dict:
     }
 
 
-def doctor_report() -> dict:
+def _codex_agents_report(home: Path, env: dict) -> dict:
+    codex_base = _codex_home(home, env)
+    root = codex_base / "agents"
+    detected = codex_base.exists() or bool(shutil.which("codex"))
+    expected_dir = SKILL_ROOT / "agents"
+    expected_names = sorted(path.name for path in expected_dir.glob("humanise_*.toml"))
+    present_names = sorted(path.name for path in root.glob("humanise_*.toml")) if root.is_dir() else []
+    missing = [name for name in expected_names if name not in present_names]
+    outdated = [
+        name for name in expected_names
+        if name in present_names and (root / name).read_bytes() != (expected_dir / name).read_bytes()
+    ]
+    unexpected = [name for name in present_names if name not in expected_names]
+    healthy = (not detected) or (not missing and not outdated and not unexpected)
+    fix = None
+    if not healthy:
+        source = str(expected_dir)
+        if os.name == "nt":
+            fix = (
+                f'New-Item -ItemType Directory -Force "{root}" | Out-Null; '
+                f'Copy-Item "{source}\\humanise_*.toml" "{root}\\" -Force'
+            )
+        else:
+            fix = f'mkdir -p "{root}" && cp "{source}"/humanise_*.toml "{root}/"'
+    return {
+        "detected": detected,
+        "root": str(root),
+        "expected": expected_names,
+        "present": present_names,
+        "missing": missing,
+        "outdated": outdated,
+        "unexpected": unexpected,
+        "healthy": healthy,
+        "fix": fix,
+    }
+
+
+def doctor_report(home: Path | None = None, env: dict | None = None, cwd: Path | None = None) -> dict:
+    home = Path.home() if home is None else Path(home)
+    env = os.environ if env is None else env
+    cwd = Path.cwd() if cwd is None else Path(cwd)
     version = platform.python_version()
     supported = sys.version_info >= MIN_PYTHON
     commands = {name: shutil.which(name) for name in ("python", "python3")}
@@ -212,17 +331,26 @@ def doctor_report() -> dict:
     mcp_present = MCP_SCRIPT.is_file()
     mcp_reachable = _mcp_reachable(MCP_SCRIPT)
     current = {"path": str(SKILL_ROOT.resolve()), "version": _read_version()}
+    canonical_path = (home / ".agents" / "skills" / "humanise").absolute()
     installed_copies = []
-    for root in _installed_copy_roots():
-        if root.exists():
-            installed_copies.append({"path": str(root), "version": _copy_version(root)})
-    cwd = Path.cwd()
+    for root in _installed_copy_roots(home, env):
+        if root.exists() or root.is_symlink():
+            is_link = root.is_symlink()
+            installed_copies.append({
+                "path": str(root),
+                "version": _copy_version(root),
+                "kind": "symlink" if is_link else "copy",
+                "canonical": root.absolute() == canonical_path if not is_link else False,
+                "resolved_path": str(root.resolve()) if is_link else str(root),
+            })
+    cwd = Path(cwd)
     workspace = {
         "cwd": str(cwd),
         "humaniserc_json": (cwd / ".humaniserc.json").is_file(),
         "voice_md": (cwd / "VOICE.md").is_file(),
     }
     fixes = []
+    warnings: list[str] = []
     if not supported:
         fixes.append(f"Install Python {MIN_PYTHON_TEXT} or newer, then rerun `python humanise.py doctor`.")
     for check in command_checks.values():
@@ -238,7 +366,81 @@ def doctor_report() -> dict:
             "Reinstall Humanise, then test `python skills/humanise/scripts/humanise_mcp.py` "
             "for the startup error."
         )
-    healthy = supported and not missing_scripts and mcp_present and mcp_reachable
+    version_drift = False
+    if installed_copies:
+        current_version = current["version"]
+        versions = [copy["version"] for copy in installed_copies]
+        if len(set(versions)) > 1 or any(value != current_version for value in versions):
+            version_drift = True
+            detail = ", ".join(
+                f"{copy['path']}={copy['version'] or 'unknown'}" for copy in installed_copies
+            )
+            warnings.append(
+                f"Installed copy version drift detected ({detail}); current skill is {current_version or 'unknown'}."
+            )
+            fixes.append(
+                "Refresh every detected copy with `python scripts/install.py --update`, `sh install.sh --update`, "
+                "or `powershell -ExecutionPolicy Bypass -File .\\install.ps1 -Update`."
+            )
+    legacy_paths = []
+    for path in _legacy_gemini_skill_paths(home):
+        if path.exists() or path.is_symlink():
+            legacy_paths.append({"path": str(path), "version": _copy_version(path)})
+            warnings.append(
+                f"Legacy Gemini/Antigravity copy found at {path}; it may shadow or duplicate "
+                f"~/.gemini/config/skills/humanise. Remove manually: {_manual_remove_command(path)}"
+            )
+            fixes.append(
+                f"Remove legacy copy: {_manual_remove_command(path)} (or run python scripts/install.py --clean-legacy)."
+            )
+    git_repositories = []
+    for copy in installed_copies:
+        repo_root = _find_git_repo_root(Path(copy["path"]))
+        if repo_root is None:
+            continue
+        destination = Path(copy["path"])
+        try:
+            relative = destination.absolute().relative_to(repo_root.absolute()).as_posix()
+        except ValueError:
+            relative = destination.name
+        command = _git_exclude_command(destination, repo_root)
+        git_repositories.append({
+            "path": copy["path"],
+            "repo_root": str(repo_root),
+            "relative_path": relative,
+            "exclude_command": command,
+        })
+        warnings.append(
+            f"Installed copy {destination} is inside git repository {repo_root}; never stage, commit, or push it "
+            f"automatically. Add '{relative}' to {repo_root}/.git/info/exclude (exclude command: {command}) "
+            f"or rerun install.py with --skip-git-repos."
+        )
+    codex_agents = _codex_agents_report(home, env)
+    if codex_agents["detected"] and not codex_agents["healthy"]:
+        problems = []
+        if codex_agents["missing"]:
+            problems.append(f"missing {len(codex_agents['missing'])}")
+        if codex_agents["outdated"]:
+            problems.append(f"outdated {len(codex_agents['outdated'])}")
+        if codex_agents["unexpected"]:
+            problems.append(f"unexpected {len(codex_agents['unexpected'])}")
+        warnings.append(
+            f"Codex custom agents need attention at {codex_agents['root']}: {', '.join(problems)}. "
+            "The npx skills route installs the skill only and skips humanise_*.toml agents."
+        )
+        if codex_agents["fix"]:
+            fixes.append(codex_agents["fix"])
+    codex_blocks_healthy = (
+        codex_agents["detected"] and not codex_agents["healthy"] and _codex_home(home, env).exists()
+    )
+    healthy = (
+        supported
+        and not missing_scripts
+        and mcp_present
+        and mcp_reachable
+        and not version_drift
+        and not codex_blocks_healthy
+    )
     return {
         "healthy": healthy,
         "python": {
@@ -257,8 +459,13 @@ def doctor_report() -> dict:
         },
         "current_skill": current,
         "installed_copies": installed_copies,
+        "codex_agents": codex_agents,
+        "legacy_paths": legacy_paths,
+        "git_repositories": git_repositories,
+        "warnings": warnings,
         "workspace": workspace,
         "fixes": fixes,
+        "update_hint": UPDATE_HINT,
     }
 
 
@@ -297,18 +504,46 @@ def render_doctor_text(report: dict) -> str:
         f"Installed copies: {len(report['installed_copies'])} found",
     ]
     for copy in report["installed_copies"]:
-        lines.append(f"  - {copy['path']} (version {copy['version'] or 'unknown'})")
+        if copy.get("kind") == "symlink":
+            kind = f"symlink -> {copy.get('resolved_path', '?')}"
+        elif copy.get("canonical"):
+            kind = "canonical copy"
+        else:
+            kind = "copy"
+        lines.append(f"  - {copy['path']} (version {copy['version'] or 'unknown'}, {kind})")
+    codex = report.get("codex_agents", {})
+    if codex.get("detected"):
+        if codex.get("healthy"):
+            codex_status = f"ok ({len(codex.get('present', []))} humanise_*.toml files)"
+        else:
+            codex_status = (
+                f"needs attention (missing {len(codex.get('missing', []))}, "
+                f"outdated {len(codex.get('outdated', []))}, "
+                f"unexpected {len(codex.get('unexpected', []))})"
+            )
+        lines.append(f"Codex custom agents: {codex_status} in {codex.get('root')}")
+    for legacy in report.get("legacy_paths", []):
+        lines.append(
+            f"Legacy Gemini/Antigravity copy: {legacy['path']} (version {legacy.get('version') or 'unknown'}); "
+            f"remove manually: {_manual_remove_command(Path(legacy['path']))}"
+        )
     workspace = report["workspace"]
     lines.append(
         f"Workspace: {workspace['cwd']}; .humaniserc.json={'yes' if workspace['humaniserc_json'] else 'no'}; "
         f"VOICE.md={'yes' if workspace['voice_md'] else 'no'}"
     )
+    if report.get("warnings"):
+        lines.append("Warnings:")
+        for warning in report["warnings"]:
+            lines.append(f"  - {warning}")
     if report["fixes"]:
         lines.append("Fixes:")
         for fix in report["fixes"]:
             lines.append(f"  - {fix}")
     else:
         lines.append("Fixes: none needed.")
+    if report.get("update_hint"):
+        lines.append(f"Updates: {report['update_hint']}")
     return "\n".join(lines)
 
 

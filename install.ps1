@@ -12,6 +12,7 @@ plus native folders for tools already present on this machine. No admin rights a
 
 Options when run as a file:
   .\install.ps1 -All          Install into every known user-wide agent folder.
+  .\install.ps1 -Update       Refresh every currently detected installed copy and Codex custom agents.
   .\install.ps1 -Project      Install into .agents\skills, .claude\skills, .grok\skills, and .codex\agents in the current folder.
   .\install.ps1 -Source DIR   Use a local skill folder or repository checkout.
   .\install.ps1 -Ref REF      Release tag to download, or main/branch/commit for a source archive (default: latest).
@@ -25,11 +26,14 @@ Environment overrides:
   HUMANISE_HOME        Home folder to install under (default: $HOME).
   HUMANISE_SHA256      SHA-256 digest to verify the download.
   HUMANISE_BACKUP_DIR  Folder for -Backup copies (default: $HOME\.humanise\backups).
+  HERMES_HOME          Hermes home folder (default: %LOCALAPPDATA%\hermes when unset).
+  CODEX_HOME           Codex config folder (default: $HOME\.codex).
 #>
 [CmdletBinding()]
 param(
   [string]$Source = "",
   [switch]$All,
+  [switch]$Update,
   [switch]$Project,
   [string]$Ref = "",
   [string]$Sha256 = "",
@@ -136,12 +140,37 @@ try {
     if ($Root -and -not $Targets.Contains($Root)) { $Targets.Add($Root) }
   }
 
-  $HermesSkills = if ($env:HERMES_HOME) { Join-Path $env:HERMES_HOME "skills" } else { Join-Path $HomeDir ".hermes\skills" }
+  $HermesRoot = if ($env:HERMES_HOME) { $env:HERMES_HOME } elseif ($env:LOCALAPPDATA) { Join-Path $env:LOCALAPPDATA "hermes" } else { Join-Path (Join-Path (Join-Path $HomeDir "AppData") "Local") "hermes" }
+  $HermesSkills = Join-Path $HermesRoot "skills"
   $XdgConfig = if ($env:XDG_CONFIG_HOME) { $env:XDG_CONFIG_HOME } else { Join-Path $HomeDir ".config" }
   $OpenCodeSkills = Join-Path (Join-Path $XdgConfig "opencode") "skills"
+  $CodexBase = if ($env:CODEX_HOME) { $env:CODEX_HOME } else { Join-Path $HomeDir ".codex" }
 
   $CodexAgentsRoot = $null
-  if ($Project) {
+  if ($Update) {
+    foreach ($candidate in @(
+      (Join-Path (Join-Path $HomeDir ".agents") "skills"),
+      (Join-Path (Join-Path $HomeDir ".claude") "skills"),
+      $HermesSkills,
+      $OpenCodeSkills,
+      (Join-Path (Join-Path (Join-Path $HomeDir ".gemini") "config") "skills"),
+      (Join-Path (Join-Path $HomeDir ".cursor") "skills"),
+      (Join-Path (Join-Path $HomeDir ".grok") "skills"),
+      (Join-Path (Join-Path (Get-Location).Path ".agents") "skills"),
+      (Join-Path (Join-Path (Get-Location).Path ".claude") "skills"),
+      (Join-Path (Join-Path (Get-Location).Path ".grok") "skills")
+    )) {
+      $candidateDest = Join-Path $candidate $Name
+      if (Test-Path -LiteralPath $candidateDest) { Add-Target $candidate }
+    }
+    if ((Test-Path -LiteralPath $CodexBase) -or (Has-Command "codex")) {
+      $CodexAgentsRoot = Join-Path $CodexBase "agents"
+    }
+    $projectCodex = Join-Path (Join-Path (Join-Path (Get-Location).Path ".codex") "agents") "humanise_*.toml"
+    if (Test-Path -Path $projectCodex) {
+      $CodexAgentsRoot = Join-Path (Join-Path (Get-Location).Path ".codex") "agents"
+    }
+  } elseif ($Project) {
     Add-Target (Join-Path (Join-Path (Get-Location).Path ".agents") "skills")
     Add-Target (Join-Path (Join-Path (Get-Location).Path ".claude") "skills")
     Add-Target (Join-Path (Join-Path (Get-Location).Path ".grok") "skills")
@@ -154,7 +183,7 @@ try {
     Add-Target (Join-Path (Join-Path (Join-Path $HomeDir ".gemini") "config") "skills")
     Add-Target (Join-Path (Join-Path $HomeDir ".cursor") "skills")
     Add-Target (Join-Path (Join-Path $HomeDir ".grok") "skills")
-    $CodexAgentsRoot = Join-Path (Join-Path $HomeDir ".codex") "agents"
+    $CodexAgentsRoot = Join-Path $CodexBase "agents"
   } else {
     Add-Target (Join-Path (Join-Path $HomeDir ".agents") "skills")
     Add-Target (Join-Path (Join-Path $HomeDir ".claude") "skills")
@@ -172,8 +201,8 @@ try {
     if ((Test-Path -LiteralPath (Join-Path $HomeDir ".grok")) -or (Has-Command "grok")) {
       Add-Target (Join-Path (Join-Path $HomeDir ".grok") "skills")
     }
-    if ((Test-Path -LiteralPath (Join-Path $HomeDir ".codex")) -or (Has-Command "codex")) {
-      $CodexAgentsRoot = Join-Path (Join-Path $HomeDir ".codex") "agents"
+    if ((Test-Path -LiteralPath $CodexBase) -or (Has-Command "codex")) {
+      $CodexAgentsRoot = Join-Path $CodexBase "agents"
     }
   }
 
@@ -269,6 +298,10 @@ try {
     Write-Host "Gemini web app: upload platforms\gemini-web-app\SKILL.md. Grok web app: upload platforms\grok-web-app\SKILL.md."
     Write-Host "Claude Desktop, claude.ai, Duet: add the withkeshav/humanise marketplace, or upload platforms\claude-desktop\humanise-plugin.zip."
     Write-Host "ChatGPT web and chats without skills: upload dist\humanise.zip or paste dist\humanise-prompt.md."
+    Write-Host ""
+    Write-Host "Updates: copied folders are not auto-updated by npm or npx."
+    Write-Host "Refresh detected copies: powershell -ExecutionPolicy Bypass -File .\install.ps1 -Update (or python scripts/install.py --update)"
+    Write-Host "npx skills installs: rerun npx skills add withkeshav/humanise, then copy humanise_*.toml to ~/.codex/agents/ for Codex specialists."
     $verifyScript = Join-Path (Join-Path (Join-Path (Join-Path (Get-Location).Path ".agents") "skills") $Name) "scripts\humanise.py"
     if (-not (Test-Path -LiteralPath $verifyScript)) {
       $verifyScript = Join-Path (Join-Path (Join-Path (Join-Path $HomeDir ".agents") "skills") $Name) "scripts\humanise.py"
