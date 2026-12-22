@@ -314,6 +314,29 @@ class ExamplesAndBenchmarkDocs(unittest.TestCase):
             (installed / "extra.txt").write_text("extra", encoding="utf-8")
             self.assertIn("extra: extra.txt", module.compare_installed(source, installed))
 
+    def test_release_workflow_staged_sources_exist_after_build(self):
+        workflow = (ROOT / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8")
+        staged_sources = re.findall(r"cp\s+(\S+)\s+release-assets/", workflow)
+        self.assertEqual(len(staged_sources), 11)
+        proc = subprocess.run(
+            [sys.executable, "-B", str(ROOT / "scripts" / "build.py"), "--check"],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            check=False,
+        )
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+        for source in staged_sources:
+            self.assertTrue((ROOT / source).is_file(), f"release.yml stages missing source: {source}")
+        for source, asset in (
+            ("dist/core/SKILL.md", "humanise-core-SKILL.md"),
+            ("dist/packs/academic-research.md", "humanise-pack-academic-research.md"),
+            ("dist/packs/legal-finance.md", "humanise-pack-legal-finance.md"),
+            ("dist/packs/comms-content.md", "humanise-pack-comms-content.md"),
+        ):
+            self.assertIn(source, staged_sources)
+            self.assertIn(asset, workflow)
+
     def test_size_budget_script(self):
         body = re.sub(r"^---\n.*?\n---\n", "", (SKILL_DIR / "SKILL.md").read_text(encoding="utf-8"), count=1, flags=re.S)
         self.assertLessEqual(len(body.encode("utf-8")), sizes.BODY_BUDGET_BYTES)

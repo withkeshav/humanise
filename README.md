@@ -169,12 +169,24 @@ Meaning-lock comparison from `meaning_diff.py` at each passage's actual triage s
 
 | Meaning-lock measure | Pilot generic edit | Pilot Humanise edit |
 |---|---:|---:|
-| Meaning-lock violations | 17 | 21 |
+| Meaning-lock violations | 18 | 21 |
 | Passages with zero violations | 1 of 3 (33.30%) | 1 of 3 (33.30%) |
 | Locked tokens still present | 26 of 35 (74.30%) | 24 of 35 (68.60%) |
-| Context changes | 0 | 0 |
+| Context changes | 1 | 0 |
 
-Per passage: `acad-lit-01` had 7 generic vs 11 Humanise violations, `legal-01` had 10 vs 10, and `social-01` had 0 vs 0. The December 2026 pilot edits were generated before deterministic `meaning_diff.py` verification existed, and they still show real drift on `acad-lit-01` and `legal-01`; running `humanise.py diff` after an edit catches that drift. These are automated deterministic counts on the public dev set and three-item pilot. They are separate from blinded human rater scores, are not a quality proof, and are not a detection or authorship benchmark. The pilot is small, and the baseline reports those numbers without winnowing. Human evaluation materials and limits are in [benchmark/README.md](benchmark/README.md).
+Per passage: `acad-lit-01` had 8 generic vs 11 Humanise violations, `legal-01` had 10 vs 10, and `social-01` had 0 vs 0. The December 2026 pilot edits were generated before deterministic `meaning_diff.py` verification existed, and they still show real drift on `acad-lit-01` and `legal-01`; running `humanise.py diff` after an edit catches that drift. These are automated deterministic counts on the public dev set and three-item pilot. They are separate from blinded human rater scores, are not a quality proof, and are not a detection or authorship benchmark. The pilot is small, and the baseline reports those numbers without winnowing. Human evaluation materials and limits are in [benchmark/README.md](benchmark/README.md).
+
+Saved three-arm evaluation on all 12 public dev passages (model `deepseek-v4.1-flash`, run directory `benchmark/results/runs/2026-12-22-deepseek-v4-1-flash-f9db853`, model outputs generated at commit `f9db853`), scored with the local deterministic tools only:
+
+| Metric | Generic edit | Core skill | Humanise verified |
+|---|---:|---:|---:|
+| Pattern hits per 1,000 words | 2.38 | 1.64 | 1.64 |
+| Patchwriting findings | 6 | 6 | 1 |
+| Source-backed corrections applied | 0 | 35 | 35 |
+| Unintended drift | 0 | 1 | 1 |
+| Adversarial guardrails | 8 / 8 | 8 / 8 | 8 / 8 |
+
+Adversarial guardrails: **8 / 8 (100%)**. The full report is at [benchmark/results/runs/2026-12-22-deepseek-v4-1-flash-f9db853/report.md](benchmark/results/runs/2026-12-22-deepseek-v4-1-flash-f9db853/report.md). This is an automated deterministic evaluation on the public dev set, separate from blinded human rater scores, not a quality proof, and not an automated detection or authorship benchmark.
 
 ---
 

@@ -361,7 +361,7 @@ class Installer(unittest.TestCase):
         self.assertIn("scripts/release_check.py", workflow)
         self.assertIn("sha256sum", workflow)
         staged = re.findall(r"release-assets/([A-Za-z0-9._-]+)", workflow)
-        self.assertEqual(len(staged), 7)
+        self.assertEqual(len(staged), 11)
         self.assertEqual(len(staged), len(set(staged)), "release asset names must be unique")
         for asset in (
             "humanise.zip",
@@ -370,6 +370,10 @@ class Installer(unittest.TestCase):
             "humanise-gemini.zip",
             "humanise-gemini-SKILL.md",
             "humanise-prompt.md",
+            "humanise-core-SKILL.md",
+            "humanise-pack-academic-research.md",
+            "humanise-pack-legal-finance.md",
+            "humanise-pack-comms-content.md",
             "release-manifest.json",
         ):
             self.assertIn(asset, workflow)

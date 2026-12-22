@@ -30,6 +30,10 @@ jobs:
           cp dist/gemini/humanise.zip release-assets/humanise-gemini.zip
           cp dist/gemini/humanise/SKILL.md release-assets/humanise-gemini-SKILL.md
           cp dist/humanise-prompt.md release-assets/humanise-prompt.md
+          cp dist/core/SKILL.md release-assets/humanise-core-SKILL.md
+          cp dist/packs/academic-research.md release-assets/humanise-pack-academic-research.md
+          cp dist/packs/legal-finance.md release-assets/humanise-pack-legal-finance.md
+          cp dist/packs/comms-content.md release-assets/humanise-pack-comms-content.md
           cp release-manifest.json release-assets/release-manifest.json
       - name: Create checksums and publish release assets
         working-directory: release-assets
@@ -43,6 +47,10 @@ jobs:
             humanise-gemini.zip \
             humanise-gemini-SKILL.md \
             humanise-prompt.md \
+            humanise-core-SKILL.md \
+            humanise-pack-academic-research.md \
+            humanise-pack-legal-finance.md \
+            humanise-pack-comms-content.md \
             release-manifest.json > SHA256SUMS.txt
           gh release create "${GITHUB_REF_NAME}" \
             --repo "${{ github.repository }}" \
@@ -55,4 +63,8 @@ jobs:
             humanise-gemini.zip \
             humanise-gemini-SKILL.md \
             humanise-prompt.md \
+            humanise-core-SKILL.md \
+            humanise-pack-academic-research.md \
+            humanise-pack-legal-finance.md \
+            humanise-pack-comms-content.md \
             release-manifest.json

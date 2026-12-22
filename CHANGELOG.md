@@ -8,6 +8,7 @@ All notable changes to Humanise are recorded here. The format follows [Keep a Ch
 
 - Version-agnostic evaluation scorer `benchmark/scripts/score_eval.py` with saved run scoring, metadata capture from `git_sha` and `humanise.json`, `--compare` summary diffs, and blinded `rater-bundle/` generation from Arm A and Arm C outputs, plus `benchmark/data/guardrail-cases.json` with eight deterministic guardrail fixtures and tests in `tests/test_benchmark.py`.
 - Saved model-output evaluation run under `benchmark/results/runs/2026-12-22-deepseek-v4-1-flash-f9db853/` with three arm outputs, guardrail outputs, pre-repair and post-repair verified outputs, `summary.json`, `report.md`, and blinded rater bundle.
+- Release workflow staging and checksum coverage for `dist/core/SKILL.md` (`humanise-core-SKILL.md`) and the three domain packs (`humanise-pack-academic-research.md`, `humanise-pack-legal-finance.md`, `humanise-pack-comms-content.md`), with a staged-source existence test in `tests/test_docs_platforms.py`.
 
 ### Changed
 

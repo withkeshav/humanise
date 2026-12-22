@@ -28,6 +28,8 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
+sys.dont_write_bytecode = True
+
 FORMATS = ("text", "json", "sarif")
 LEVELS = (0, 1, 2, 3)
 DOMAINS = ("general", "academic", "legal", "finance", "technical")
