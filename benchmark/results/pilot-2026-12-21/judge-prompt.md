@@ -1,6 +1,6 @@
 # Fair pilot blind judge prompt
 
-Judge model route: `opencode-go/beam-contributor`. Date: 2026-12-21. Read-only evaluation; no repository edits.
+Judge model route: Model B. Date: 2026-12-21. Read-only evaluation; no repository edits.
 
 The judge received the item tasks, claim lists, source extracts, and writer voice samples from `benchmark/data/dev-passages.json` and `benchmark/data/dev-voice-samples.json`. It saw Candidate A and Candidate B without condition names. Presentation order was Humanise first for the academic and legal items and generic first for the social item.
 

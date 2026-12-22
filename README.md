@@ -133,6 +133,6 @@ python skills/humanise/scripts/lint.py AFTER.md --locked-diff BEFORE.md
 - [CONTRIBUTING.md](CONTRIBUTING.md), [CHANGELOG.md](CHANGELOG.md), [SECURITY.md](SECURITY.md), [CITATION.cff](CITATION.cff).
 - [Wiki](https://github.com/withkeshav/humanise/wiki): installation, commands, web apps, maintenance, and FAQ.
 
-Credits: pattern research draws on Wikipedia's *Signs of AI writing* and public discussion of humaniser skills; packaging ideas are inspired by [Impeccable](https://github.com/pbakaus/impeccable). All before and after examples here are original fiction. Platform claims were checked on 21 December 2026 and are recorded in the platform claims register in [INSTALL.md](INSTALL.md); benchmark evidence sources are in [benchmark/evidence-base.md](benchmark/evidence-base.md).
+All before and after examples here are original fiction. Platform claims were checked on 21 December 2026 and are recorded in the platform claims register in [INSTALL.md](INSTALL.md); benchmark evidence sources are in [benchmark/evidence-base.md](benchmark/evidence-base.md).
 
 These docs follow Humanise's own rules: plain prose, no em dashes, no stock AI phrasing, claims checked against sources, and an honest AI-use record. They were drafted and edited with AI help and reviewed by the author. They are not proof of authorship or writing quality.

@@ -150,7 +150,7 @@ Keep one entry per session so disclosure writes itself. Record:
 
 Example, fictional:
 
-> 2026-12-21, DeepSeek V4.1 Flash, draft origin: author's notes plus an AI-generated first draft; sources: supplied protocol and dataset notes; edited Methods and Discussion for voice and rhythm and checked figures and citations against supplied records; writer to confirm: every check and rewrite listed, and acceptance of responsibility for the final text. Disclosure: "During the preparation of this work the author used DeepSeek V4.1 Flash to edit the language and structure of Sections 3 and 4 and to check citations against supplied sources. The author reviewed and edited the output [writer to confirm] and takes full responsibility for the content [writer to confirm]."
+> 2026-12-21, AI writing assistant, draft origin: author's notes plus an AI-generated first draft; sources: supplied protocol and dataset notes; edited Methods and Discussion for voice and rhythm and checked figures and citations against supplied records; writer to confirm: every check and rewrite listed, and acceptance of responsibility for the final text. Disclosure: "During the preparation of this work the author used an AI writing assistant to edit the language and structure of Sections 3 and 4 and to check citations against supplied sources. The author reviewed and edited the output [writer to confirm] and takes full responsibility for the content [writer to confirm]."
 
 Never claim the writer did work they did not do. Write "writer to confirm" for any review or acceptance step not yet stated; do not assert human review on the writer's behalf. Follow the governing rule's location and wording.
 

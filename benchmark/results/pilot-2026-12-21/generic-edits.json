@@ -1,7 +1,7 @@
 {
   "pilot": "2026-12-21-llm-only-fair",
   "condition": "fair generic copy-edit baseline with access to the same claim list and source extracts",
-  "model": "opencode-go/subq-savant-1.4-free",
+  "model": "Model A",
   "date": "2026-12-21",
   "notice": "LLM-only pilot output, not human-rated proof. Generated for a fairness rerun on public dev items only.",
   "items": {

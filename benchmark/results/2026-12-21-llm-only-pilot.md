@@ -10,8 +10,8 @@
 
 - Skill state: commit `aa59f8d` plus uncommitted working-tree changes on 2026-12-21. No release or version change was made.
 - Date: 2026-12-21.
-- Generator model for both conditions: `opencode-go/subq-savant-1.4-free`, via an OpenCode general subagent, default settings, one call per condition covering three items.
-- Judge model: `opencode-go/beam-contributor`, via a separate OpenCode general subagent. It is a different free model route from the generator.
+- Generator model for both conditions: Model A, run through a general subagent with default settings, one call per condition covering three items.
+- Judge model: Model B, run through a separate general subagent. It is a different model route from the generator.
 - Humanise condition prompt: read `skills/humanise/SKILL.md` and the item task, draft, claim list, and source text; edit in the writer's voice, preserve meaning and locks, correct claims that conflict with the supplied evidence, remove unsupported claims, flag what cannot be verified, and never invent facts. Output revised prose only.
 - Fair generic baseline prompt: same items, draft, task, claim list, and source text; careful generic copy-edit for clarity, flow, and concision in a plain neutral style, without using a personal voice sample; check factual and citation accuracy against the same supplied claim list and source extracts, correct conflicts, remove unsupported claims, preserve exact numbers, dates, quotations, and locators, and flag unverifiable items where appropriate. Output revised prose only.
 - Items: `acad-lit-01`, `social-01`, `legal-01` from `benchmark/data/dev-passages.json`. All are fictional public development items.
@@ -39,13 +39,13 @@ Judge reasons, recorded in the rating sheet: the academic choice cited complete 
 
 - Only one rater (the LLM judge) rated each item, so raw agreement, Fleiss' kappa, and Krippendorff's alpha cannot be computed. `analysis.json` reports JSON `null`. The item-clustered bootstrap is degenerate (1.000 to 1.000 for Humanise and 0.000 to 0.000 for generic) because all three items have the same outcome; it adds no information at n = 3.
 - No human agreement, rater training, or inter-rater reliability exists for this pilot.
-- The judge knew the claim lists and could check source fidelity directly. Position bias and self-preference bias were not measured. The judge is a different model route from the generator, but both are free routes with unknown training relationships. The result mostly shows that a single LLM judge can prefer complete locators, a review flag, and a terser social edit; it does not establish voice match or human preference.
+- The judge knew the claim lists and could check source fidelity directly. Position bias and self-preference bias were not measured. The judge is a different model route from the generator, but the two routes have unknown training relationships. The result mostly shows that a single LLM judge can prefer complete locators, a review flag, and a terser social edit; it does not establish voice match or human preference.
 
 ## Failures and costs
 
 - Model failures, timeouts, or retries: none observed.
 - User interventions: 0 beyond the initial generation and judge prompts. Each condition was run as one batched request, so per-item independent sampling was not tested.
-- Wall-clock time, token counts, and cost: not measured. The routes were free.
+- Wall-clock time, token counts, and cost: not measured.
 - Human rater hours and pay: none.
 
 ## Limitations

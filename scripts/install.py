@@ -170,7 +170,7 @@ This compact web edition includes everything needed for most jobs in one upload.
 
 Humanise is a writing and language voice skill: voice means writing voice, not audio or speech. It gives a draft the writer's own voice; it is not a tool for disguising AI-written text.
 
-Built by Keshav Maheshwari (withkeshav.com, x.com/withkeshav) from the *Human writing and integrity protocol* (December 2026). Pattern research draws on Wikipedia's *Signs of AI writing* (WikiProject AI Cleanup) and public research on AI writing detection.
+Built by Keshav Maheshwari (withkeshav.com, x.com/withkeshav) from the *Human writing and integrity protocol* (December 2026).
 
 Copyright (c) 2026 Keshav Maheshwari. Licensed under the MIT License; the full licence text is at the end of this file.
 """

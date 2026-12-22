@@ -223,7 +223,7 @@ This compact web edition includes everything needed for most jobs in one upload.
 
 Humanise is a writing and language voice skill: voice means writing voice, not audio or speech. It gives a draft the writer's own voice; it is not a tool for disguising AI-written text.
 
-Built by Keshav Maheshwari (withkeshav.com, x.com/withkeshav) from the *Human writing and integrity protocol* (December 2026). Pattern research draws on Wikipedia's *Signs of AI writing* (WikiProject AI Cleanup) and public research on AI writing detection.
+Built by Keshav Maheshwari (withkeshav.com, x.com/withkeshav) from the *Human writing and integrity protocol* (December 2026).
 
 Copyright (c) 2026 Keshav Maheshwari. Licensed under the MIT License; the full licence text is at the end of this file.
 
@@ -568,7 +568,7 @@ Keep one entry per session so disclosure writes itself. Record:
 
 Example, fictional:
 
-> 2026-12-21, DeepSeek V4.1 Flash, draft origin: author's notes plus an AI-generated first draft; sources: supplied protocol and dataset notes; edited Methods and Discussion for voice and rhythm and checked figures and citations against supplied records; writer to confirm: every check and rewrite listed, and acceptance of responsibility for the final text. Disclosure: "During the preparation of this work the author used DeepSeek V4.1 Flash to edit the language and structure of Sections 3 and 4 and to check citations against supplied sources. The author reviewed and edited the output [writer to confirm] and takes full responsibility for the content [writer to confirm]."
+> 2026-12-21, AI writing assistant, draft origin: author's notes plus an AI-generated first draft; sources: supplied protocol and dataset notes; edited Methods and Discussion for voice and rhythm and checked figures and citations against supplied records; writer to confirm: every check and rewrite listed, and acceptance of responsibility for the final text. Disclosure: "During the preparation of this work the author used an AI writing assistant to edit the language and structure of Sections 3 and 4 and to check citations against supplied sources. The author reviewed and edited the output [writer to confirm] and takes full responsibility for the content [writer to confirm]."
 
 Never claim the writer did work they did not do. Write "writer to confirm" for any review or acceptance step not yet stated; do not assert human review on the writer's behalf. Follow the governing rule's location and wording.
 
@@ -660,7 +660,7 @@ Keep one entry per session, so the disclosure note writes itself. A complete ent
 
 Example, fictional:
 
-> 2026-12-21, DeepSeek V4.1 Flash, draft origin: author's notes plus an AI-generated first draft; sources: supplied protocol and dataset notes; edited Methods and Discussion for voice and rhythm and checked figures and citations against supplied records; writer to confirm: every check and rewrite listed, and acceptance of responsibility for the final text. Disclosure: "During the preparation of this work the author used DeepSeek V4.1 Flash to edit the structure and language of Sections 3 and 4 and to check citations against supplied sources. The author reviewed and edited the output [writer to confirm] and takes full responsibility for the content [writer to confirm]."
+> 2026-12-21, AI writing assistant, draft origin: author's notes plus an AI-generated first draft; sources: supplied protocol and dataset notes; edited Methods and Discussion for voice and rhythm and checked figures and citations against supplied records; writer to confirm: every check and rewrite listed, and acceptance of responsibility for the final text. Disclosure: "During the preparation of this work the author used an AI writing assistant to edit the structure and language of Sections 3 and 4 and to check citations against supplied sources. The author reviewed and edited the output [writer to confirm] and takes full responsibility for the content [writer to confirm]."
 
 Ask which rule applies (journal or publisher, university, funder, or client policy) and follow its exact wording and location: cover letter and manuscript, Materials and Methods, an acknowledgements section, or a separate declaration before the references. Basic grammar, spelling, and punctuation checks are exempt in some policies, but substantive edits and AI drafting usually need disclosure. If AI helped draft or restructure ideas, say so. Never describe the output as "undetectable" or "AI-free".
 

@@ -232,4 +232,4 @@ Read these only when the task needs them. Paths are relative to this skill folde
 
 ## Credits
 
-Built by Keshav Maheshwari (https://www.withkeshav.com, https://x.com/withkeshav) from the *Human writing and integrity protocol* (December 2026). Pattern research draws on Wikipedia's *Signs of AI writing* (WikiProject AI Cleanup) and the public literature cited in `references/research.md`.
+Built by Keshav Maheshwari (https://www.withkeshav.com, https://x.com/withkeshav) from the *Human writing and integrity protocol* (December 2026).

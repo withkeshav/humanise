@@ -4,6 +4,10 @@ All notable changes to Humanise are recorded here. The format follows [Keep a Ch
 
 ## [Unreleased]
 
+### Changed
+
+- Removed outside inspiration credits and internal tool or model names from public docs, examples, and benchmark pilot reports. Public examples now use the generic "AI writing assistant" label.
+
 ## [0.1.4] - 2026-12-21
 
 ### Added
@@ -46,7 +50,7 @@ All notable changes to Humanise are recorded here. The format follows [Keep a Ch
 - **Rule number one: never invent anything.** Added the rule as the product's stated USP, updated `SKILL.md` and shared rules, and added message layout and name rules with `references/formatting.md` and a new web appendix. Centralized shared-rule extraction from `SKILL.md` so generated Claude agents, Codex TOMLs, web editions, and platform bundles cannot drift from the source; added propagation tests.
 - Implemented the orchestration pass for 0.1.4: added root `humanise.json` as the single source for skill identity, version, specialist registry, platform targets, shared-rule markers, and size budgets; moved specialist and platform registries out of `scripts/install.py`; added `scripts/build.py --check` to build into a temporary directory and compare every generated artifact without touching the workspace; added `release-manifest.json` with source and artifact SHA-256 hashes; updated CI and `release_check.py` to run the non-mutating build check; made the Python installer link-first with relative links and copy fallback (`--copy` forces independent copies); expanded `--check-installed` to all existing local roots; removed the seven committed local platform copy trees so platform folders hold only hand-written instructions and generated web/plugin upload files (release manifest entries fell from 261 to 30); added a tag-gated release workflow that checks the tag against `humanise.json`, runs `release_check.py`, stages uniquely named release assets, creates `SHA256SUMS.txt`, and publishes the assets on the GitHub release.
 - Added portable Agent Plugins 1.1.0 support: root `plugin.json` uses the closed official schema and sits alongside `.claude-plugin/plugin.json`, and the authored plugin ZIP includes both manifests plus `skills/humanise/` so the same package can be loaded by conformant clients. Added deterministic `dist/humanise.tar.gz` for the shell installer, with byte-identical rebuild checks and release checksum coverage. Added a pre-0.1.4 fallback row to platform docs and claims register for the Agent Plugins schema.
-- Audit follow-up: fixed the email and finance worked examples so they obey rule one and the formatting rules, clarified message layout and name handling, corrected British spellings and stale doc sizes, normalized generated text files and ZIP entries to LF, made `--dry-run` read-only for generated manifests, made `release_check.py` flag stale generated outputs after rebuilding and verify all existing installed skill folders, and moved the background diagnostic protocol out of public docs into internal notes.
+- Audit follow-up: fixed the email and finance worked examples so they obey rule one and the formatting rules, clarified message layout and name handling, corrected British spellings and stale doc sizes, normalized generated text files and ZIP entries to LF, made `--dry-run` read-only for generated manifests, made `release_check.py` flag stale generated outputs after rebuilding and verify all existing installed skill folders, and moved the background diagnostic protocol out of public docs.
 - Added a safety-audit follow-up that tightened internal refusal precedence, shared Codex agent rules, provenance-erasure warnings, research-use limits, similarity-format cautions, and AI-use log examples.
 
 ### Removed

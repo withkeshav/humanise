@@ -44,7 +44,7 @@ class ExamplesAndBenchmarkDocs(unittest.TestCase):
         academic = (ROOT / "examples" / "academic" / "run.md").read_text(encoding="utf-8")
         self.assertIn("Integrity audit", academic)
         self.assertIn("Source manifest", academic)
-        self.assertIn("DeepSeek V4.1 Flash", academic)
+        self.assertIn("AI writing assistant", academic)
 
     def test_example_commands_match_output_type_and_platform_dates(self):
         expectations = {

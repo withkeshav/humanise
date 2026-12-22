@@ -1,7 +1,7 @@
 {
   "pilot": "2026-12-21-llm-only-fair",
   "condition": "Humanise-rule prompt edit",
-  "model": "opencode-go/subq-savant-1.4-free",
+  "model": "Model A",
   "date": "2026-12-21",
   "notice": "LLM-only pilot output, not human-rated proof. One free model followed the skill file and checked supplied claims on public dev items; no claim of skill effectiveness is made from this run.",
   "items": {

@@ -2,7 +2,7 @@
 
 - Status: illustrative edited example, not a measured result. Abridged run record: full mode also returns a rhythm plan, the full category A to H audit table, and a rhythm report.
 - Date: 21 December 2026.
-- Model named in the illustrative log: DeepSeek V4.1 Flash (fictional scenario uses this name for a complete log format; no measured run is claimed).
+- Tool label in the illustrative log: AI writing assistant (fictional scenario uses the generic fallback label for a complete log format; no measured run is claimed).
 - Command: `/humanise full`
 - Voice sample used: [voice-sample.md](voice-sample.md)
 - Inputs: [input-notes.md](input-notes.md), [draft.md](draft.md)
@@ -35,7 +35,7 @@ The full audit would also record the corrected statistic (71% to 62%) and its pa
 
 ## AI-use log
 
-> 2026-12-21, DeepSeek V4.1 Flash (illustrative), draft origin: the author's interview notes and supplied fictional source extracts plus an AI-generated first draft; sources used: the 2024 fictional extract and the author's 112-vendor interview notes; edited for voice and rhythm, corrected one statistic and its page locator, added the missing quotation page, removed an unsupported causal claim, and added the author's stated limitation; human review: writer to confirm the 47-vendor count and final read-through. Disclosure sentence to confirm on review: "During the preparation of this work the author used DeepSeek V4.1 Flash to edit the language and structure of this section and to check citations against supplied sources. The author must review and edit the output before submission and takes full responsibility for the content."
+> 2026-12-21, AI writing assistant (illustrative), draft origin: the author's interview notes and supplied fictional source extracts plus an AI-generated first draft; sources used: the 2024 fictional extract and the author's 112-vendor interview notes; edited for voice and rhythm, corrected one statistic and its page locator, added the missing quotation page, removed an unsupported causal claim, and added the author's stated limitation; human review: writer to confirm the 47-vendor count and final read-through. Disclosure sentence to confirm on review: "During the preparation of this work the author used an AI writing assistant to edit the language and structure of this section and to check citations against supplied sources. The author must review and edit the output before submission and takes full responsibility for the content."
 
 ## Questions for the author
 

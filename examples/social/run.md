@@ -25,7 +25,7 @@
 
 ## AI-use log
 
-> 2026-12-21, DeepSeek V4.1 Flash (illustrative), draft origin: the writer's event notes plus an AI-generated draft; sources used: the fictional event notes only; rewrote in the writer's voice, kept the event counts and date, and removed two unsupported claims; human review: writer to confirm the final facts and posting permission before publishing. Draft disclosure to confirm before posting: "This post was edited with DeepSeek V4.1 Flash from my event notes. Before posting I will check the numbers and dates and I am responsible for the final text."
+> 2026-12-21, AI writing assistant (illustrative), draft origin: the writer's event notes plus an AI-generated draft; sources used: the fictional event notes only; rewrote in the writer's voice, kept the event counts and date, and removed two unsupported claims; human review: writer to confirm the final facts and posting permission before publishing. Draft disclosure to confirm before posting: "This post was edited with an AI writing assistant from my event notes. Before posting I will check the numbers and dates and I am responsible for the final text."
 
 ## Needs your input
 

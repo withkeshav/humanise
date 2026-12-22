@@ -231,7 +231,7 @@ See [`platforms/antigravity/README.md`](platforms/antigravity/README.md).
 
 Antigravity defaults to `.agents/skills` and still reads the legacy `.agent/skills` folder. Copy `skills/humanise` to a project's `.agents/skills/humanise`, or copy the folder to `~/.gemini/config/skills/humanise` for user-wide use. Antigravity also reads `~/.agents/skills/`; `~/.gemini/config/skills/` takes precedence for user installs. The repository installer writes the shared `~/.agents/skills/humanise` copy and adds `~/.gemini/config/skills/humanise` when Antigravity is detected. Invoke `/humanise` where supported, or ask for the Humanise skill.
 
-The portable `SKILL.md` body is about 22.9 KB (23,452 bytes), under Antigravity's 24,000-byte preload limit with 548 bytes to spare. References load separately.
+The portable `SKILL.md` body is about 22.8 KB (23,306 bytes), under Antigravity's 24,000-byte preload limit with 694 bytes to spare. References load separately.
 
 ### ChatGPT
 
@@ -264,7 +264,7 @@ Platform notes:
 - **OpenCode** reads `~/.config/opencode/skills/`, `~/.claude/skills/`, `~/.agents/skills/`, and project `.opencode/skills/`, `.claude/skills/`, `.agents/skills/`.
 - **Grok CLI and Grok Build** read `.grok/skills/` and `~/.grok/skills/` for the Terminal UI, and `.cursor/skills/`, `~/.cursor/skills/`, `.agents/skills/`, `~/.agents/skills/` for the Agents Window. `~/.agents/skills/` is shared by both Grok surfaces. Grok also reads Claude Code and Codex skill folders for compatibility.
 - **Hermes Agent** keeps all skills in `~/.hermes/skills/`. Project skills live in `.hermes/skills/` or `.agents/skills/` and require `hermes skills trust` once per repository. Check with `hermes skills list`; start a new session or use `/reset` if a new skill is not visible.
-- **Antigravity** defaults to `.agents/skills/` and still reads `.agent/skills/` for compatibility. User-level skills live in `~/.gemini/config/skills/` (higher precedence) or `~/.agents/skills/`. Its preloaded `SKILL.md` body cap is 24,000 bytes; the portable body is 23,452 bytes and fits with 548 bytes to spare.
+- **Antigravity** defaults to `.agents/skills/` and still reads `.agent/skills/` for compatibility. User-level skills live in `~/.gemini/config/skills/` (higher precedence) or `~/.agents/skills/`. Its preloaded `SKILL.md` body cap is 24,000 bytes; the portable body is 23,306 bytes and fits with 694 bytes to spare.
 - **Claude Desktop, claude.ai, and Claude Duet** use account plugins and skills. Add the repository as a marketplace, install Humanise, and turn on **Sync automatically** or use **Check for updates**. Manual plugin uploads use `platforms/claude-desktop/humanise-plugin.zip`.
 - **Gemini web app and Grok web app** use uploaded files, not local folders or repository links. Gemini takes `platforms/gemini-web-app/SKILL.md`; Grok takes `platforms/grok-web-app/SKILL.md`.
 
