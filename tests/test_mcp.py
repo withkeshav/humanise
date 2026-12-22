@@ -53,7 +53,9 @@ class McpProcess:
 
     def close(self) -> tuple[int, str, str]:
         assert self.proc.stdin is not None
-        self.proc.stdin.close()
+        if not self.proc.stdin.closed:
+            self.proc.stdin.close()
+        self.proc.stdin = None
         try:
             stdout, stderr = self.proc.communicate(timeout=10)
         except subprocess.TimeoutExpired:

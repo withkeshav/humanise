@@ -1268,10 +1268,8 @@ def build_hermes_plugin(base_dir: Path = ROOT) -> Path:
         "license": MANIFEST["license"],
         "keywords": MANIFEST["keywords"],
     }
-    (dest_root / "plugin.json").write_text(
-        json.dumps(plugin_manifest, indent=2, ensure_ascii=False) + "\n",
-        encoding="utf-8",
-        newline="\n",
+    (dest_root / "plugin.json").write_bytes(
+        (json.dumps(plugin_manifest, indent=2, ensure_ascii=False) + "\n").encode("utf-8")
     )
     mcp_manifest = {
         "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
@@ -1283,10 +1281,8 @@ def build_hermes_plugin(base_dir: Path = ROOT) -> Path:
             }
         },
     }
-    (dest_root / "mcp.json").write_text(
-        json.dumps(mcp_manifest, indent=2, ensure_ascii=False) + "\n",
-        encoding="utf-8",
-        newline="\n",
+    (dest_root / "mcp.json").write_bytes(
+        (json.dumps(mcp_manifest, indent=2, ensure_ascii=False) + "\n").encode("utf-8")
     )
     _copy_skill_tree(SOURCE, dest_root / "skills" / SKILL_NAME)
     mcp_dest = dest_root / "mcp" / "humanise_mcp.py"
