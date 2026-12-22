@@ -1,0 +1,215 @@
+import json
+import subprocess
+import sys
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from support import MCP_PATH, ROOT
+
+
+class McpProcess:
+    def __init__(self):
+        self.proc = subprocess.Popen(
+            [sys.executable, str(MCP_PATH)],
+            cwd=str(ROOT),
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+            encoding="utf-8",
+            bufsize=1,
+        )
+        self.next_id = 1
+
+    def send(self, message: dict) -> None:
+        assert self.proc.stdin is not None
+        self.proc.stdin.write(json.dumps(message, ensure_ascii=False) + "\n")
+        self.proc.stdin.flush()
+
+    def send_raw(self, line: str) -> None:
+        assert self.proc.stdin is not None
+        self.proc.stdin.write(line + "\n")
+        self.proc.stdin.flush()
+
+    def read(self) -> dict:
+        assert self.proc.stdout is not None
+        line = self.proc.stdout.readline()
+        if not line:
+            stderr = self.proc.stderr.read() if self.proc.stderr else ""
+            raise AssertionError(f"no response from MCP server; stderr={stderr!r}")
+        return json.loads(line)
+
+    def request(self, method: str, params=None) -> dict:
+        request_id = self.next_id
+        self.next_id += 1
+        message = {"jsonrpc": "2.0", "id": request_id, "method": method}
+        if params is not None:
+            message["params"] = params
+        self.send(message)
+        response = self.read()
+        assert response.get("id") == request_id, response
+        return response
+
+    def close(self) -> tuple[int, str, str]:
+        assert self.proc.stdin is not None
+        self.proc.stdin.close()
+        try:
+            stdout, stderr = self.proc.communicate(timeout=10)
+        except subprocess.TimeoutExpired:
+            self.proc.kill()
+            stdout, stderr = self.proc.communicate(timeout=5)
+        return self.proc.returncode, stdout, stderr
+
+
+class McpServerTests(unittest.TestCase):
+    def test_initialize_notifications_list_and_all_four_tools(self):
+        client = McpProcess()
+        try:
+            init = client.request(
+                "initialize",
+                {
+                    "protocolVersion": "2025-11-25",
+                    "capabilities": {},
+                    "clientInfo": {"name": "test-client", "version": "1.0"},
+                },
+            )
+            result = init["result"]
+            self.assertEqual(result["protocolVersion"], "2025-11-25")
+            self.assertEqual(result["serverInfo"]["name"], "humanise")
+            self.assertIn("tools", result["capabilities"])
+
+            client.send({"jsonrpc": "2.0", "method": "notifications/initialized"})
+            ping = client.request("ping")
+            self.assertEqual(ping["result"], {})
+
+            listed = client.request("tools/list")
+            tools = listed["result"]["tools"]
+            names = [tool["name"] for tool in tools]
+            self.assertEqual(
+                names,
+                [
+                    "humanise_lint",
+                    "humanise_meaning_diff",
+                    "humanise_citation_audit",
+                    "humanise_patchwrite_check",
+                ],
+            )
+            self.assertNotIn("humanise_format_disclosure", names)
+            for tool in tools:
+                schema = tool["inputSchema"]
+                self.assertEqual(schema["type"], "object")
+                self.assertIn("properties", schema)
+                self.assertIn("required", schema)
+                self.assertTrue(tool["description"])
+
+            lint_response = client.request(
+                "tools/call",
+                {
+                    "name": "humanise_lint",
+                    "arguments": {"text": "In today's fast-paced world, we delve into the robust tool."},
+                },
+            )
+            lint_result = lint_response["result"]
+            self.assertFalse(lint_result["isError"])
+            self.assertIn("structuredContent", lint_result)
+            self.assertTrue(lint_result["structuredContent"]["stock_words"])
+            self.assertTrue(lint_result["content"][0]["text"])
+            self.assertEqual(json.loads(lint_result["content"][0]["text"]), lint_result["structuredContent"])
+
+            lint_allow = client.request(
+                "tools/call",
+                {
+                    "name": "humanise_lint",
+                    "arguments": {"text": "One \u2014 two.", "profile": "em_dash: allow"},
+                },
+            )
+            self.assertFalse(
+                any("Em dashes" in finding["message"] for finding in lint_allow["result"]["structuredContent"]["findings"])
+            )
+
+            diff_response = client.request(
+                "tools/call",
+                {
+                    "name": "humanise_meaning_diff",
+                    "arguments": {
+                        "before": "The sample was 120 mg on 4 May 2024.",
+                        "after": "The sample was 150 mg on 4 May 2024.",
+                        "level": 2,
+                        "domain": "general",
+                    },
+                },
+            )
+            diff_result = diff_response["result"]["structuredContent"]
+            self.assertFalse(diff_result["passed"])
+            self.assertGreaterEqual(diff_result["violations"], 1)
+            self.assertTrue(any(item["category"] == "number" for item in diff_result["added"]))
+
+            citation_response = client.request(
+                "tools/call",
+                {
+                    "name": "humanise_citation_audit",
+                    "arguments": {
+                        "text": "Claim one (Smith, 2024).\n\n## References\n\nJones, A. (2020). Title."
+                    },
+                },
+            )
+            citation_result = citation_response["result"]["structuredContent"]
+            self.assertTrue(citation_result["citation_audit"]["missing_references"])
+            self.assertTrue(citation_result["citation_audit"]["uncited_references"])
+
+            patch_response = client.request(
+                "tools/call",
+                {
+                    "name": "humanise_patchwrite_check",
+                    "arguments": {
+                        "draft": "Our report says the market opened early and traders gathered beside the river before sunrise.",
+                        "sources": [
+                            {"name": "source.md", "text": "The market opened early and traders gathered beside the river before sunrise."}
+                        ],
+                    },
+                },
+            )
+            patch_result = patch_response["result"]["structuredContent"]
+            self.assertFalse(patch_result["passed"])
+            self.assertGreaterEqual(patch_result["count"], 1)
+        finally:
+            code, _stdout, _stderr = client.close()
+        self.assertEqual(code, 0)
+
+    def test_error_paths_and_server_survival(self):
+        client = McpProcess()
+        try:
+            unknown = client.request("tools/call", {"name": "does_not_exist", "arguments": {}})
+            self.assertEqual(unknown["error"]["code"], -32602)
+            self.assertIn("Unknown tool", unknown["error"]["message"])
+
+            invalid = client.request("tools/call", {"name": "humanise_lint", "arguments": {}})
+            self.assertTrue(invalid["result"]["isError"])
+            self.assertIn("text is required", invalid["result"]["content"][0]["text"])
+
+            bad_method = client.request("notifications/nope")
+            self.assertEqual(bad_method["error"]["code"], -32601)
+
+            client.send_raw("{not valid json")
+            parse_error = client.read()
+            self.assertEqual(parse_error["error"]["code"], -32700)
+            self.assertIsNone(parse_error["id"])
+
+            # The server stays alive after parse and method errors.
+            ping = client.request("ping")
+            self.assertEqual(ping["result"], {})
+        finally:
+            code, _stdout, _stderr = client.close()
+        self.assertEqual(code, 0)
+
+    def test_eof_exits_cleanly(self):
+        client = McpProcess()
+        code, stdout, stderr = client.close()
+        self.assertEqual(code, 0)
+        self.assertEqual(stdout, "")
+        self.assertEqual(stderr, "")
+
+
+if __name__ == "__main__":
+    unittest.main()

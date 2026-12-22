@@ -1,0 +1,13 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "plugins": ["./platforms/opencode/plugin"],
+  "mcp": {
+    "servers": {
+      "humanise": {
+        "type": "local",
+        "command": ["python3", "mcp/humanise_mcp.py"],
+        "cwd": "."
+      }
+    }
+  }
+}

@@ -17,7 +17,7 @@ User-wide on Windows PowerShell, from the repository root:
 
 ```powershell
 New-Item -ItemType Directory -Force "$HOME\.grok\skills" | Out-Null
-Copy-Item -Recurse -Force "platforms\grok-cli\.grok\skills\humanise" "$HOME\.grok\skills\humanise"
+Copy-Item -Recurse -Force "skills\humanise" "$HOME\.grok\skills\humanise"
 ```
 
 For one project, copy `skills/humanise` to `<project>/.grok/skills/humanise`. The Terminal UI finds `./.grok/skills/` by walking up to the repository root. It also reads `~/.grok/skills/` and the shared `~/.agents/skills/` folder; one-line installers and `gh skill install withkeshav/humanise humanise --agent grok --scope user` (GitHub CLI 2.90.0 or later) write a shared copy there. Grok also reads Claude Code skills and plugins for compatibility.

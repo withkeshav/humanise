@@ -8,7 +8,8 @@ Use:
 --check builds every generated artifact in a temporary directory and compares
 it with the working tree and release-manifest.json without changing the tree.
 --write-manifest records hashes for a clean, up-to-date tree. Run
-`python scripts/install.py --gemini --zip` first after editing source files.
+`python scripts/install.py --gemini --zip` first after editing source files,
+including the generated Hermes Agent Plugins 1.0.0 compatibility package.
 """
 
 from __future__ import annotations
@@ -60,6 +61,13 @@ def source_tree_files() -> dict[str, bytes]:
         "plugin.json",
         ".claude-plugin/plugin.json",
         ".claude-plugin/icon.png",
+        ".mcp.json",
+        "mcp.json",
+        "hooks.json",
+        "hooks/hooks.json",
+        ".cursor-plugin/plugin.json",
+        ".cursor-plugin/mcp.json",
+        "mcp/humanise_mcp.py",
         "README.md",
         "LICENSE",
     ):
@@ -90,6 +98,11 @@ def collect_generated(base: Path) -> dict[str, bytes]:
     plugin_copy = base / "platforms" / "claude-desktop" / f"{SKILL_NAME}-plugin.zip"
     if plugin_copy.is_file():
         files[plugin_copy.relative_to(base).as_posix()] = plugin_copy.read_bytes()
+    hermes_plugin = base / "platforms" / "hermes" / "plugin"
+    if hermes_plugin.exists():
+        for path in sorted(hermes_plugin.rglob("*")):
+            if path.is_file() and "__pycache__" not in path.parts and path.suffix != ".pyc":
+                files[path.relative_to(base).as_posix()] = path.read_bytes()
     return files
 
 
@@ -109,6 +122,7 @@ def build_expected() -> dict[str, bytes]:
                 web_skill_md=web_text,
                 plugin_zip_source=temp / "dist" / f"{SKILL_NAME}-plugin.zip",
             )
+            install.build_hermes_plugin(temp)
         return collect_generated(temp)
 
 

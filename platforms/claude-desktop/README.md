@@ -14,7 +14,7 @@ The authored plugin includes the skill, the eleven specialist subagents for Cowo
 
 ## Manual plugin upload
 
-Use `platforms/claude-desktop/humanise-plugin.zip` in this folder. The archive has one top-level `humanise/` folder with `.claude-plugin/plugin.json`, `.claude-plugin/icon.png`, `skills/humanise/`, the eleven `agents/*.md` subagents, `README.md`, and `LICENSE`.
+Use `platforms/claude-desktop/humanise-plugin.zip` in this folder. The archive has one top-level `humanise/` folder with `.claude-plugin/plugin.json`, `.claude-plugin/icon.png`, `.mcp.json`, `hooks/hooks.json`, root `plugin.json`, `mcp.json`, `hooks.json`, `.cursor-plugin/plugin.json`, `.cursor-plugin/mcp.json`, `mcp/humanise_mcp.py`, `skills/humanise/`, the eleven `agents/*.md` subagents, `README.md`, and `LICENSE`.
 
 1. Open **Plugins > Add > Upload plugin**.
 2. Choose `humanise-plugin.zip`, upload it, and turn the plugin on.

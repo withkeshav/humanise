@@ -1,0 +1,22 @@
+{
+  "name": "humanise",
+  "version": "0.1.4",
+  "description": "Humanise, by Keshav Maheshwari. A writing and language voice and integrity skill, not audio or speech. It edits notes, writer drafts, or AI drafts into prose in your own voice, checks claims, quotes, and citations against the sources you supply, and writes an AI-use log for honest disclosure. Not for disguising AI-written text. One skill, seven commands, eleven specialist playbooks, and a meaning lock for legal, finance, and academic text.",
+  "author": {
+    "name": "Keshav Maheshwari"
+  },
+  "homepage": "https://www.withkeshav.com",
+  "repository": "https://github.com/withkeshav/humanise",
+  "license": "MIT",
+  "keywords": [
+    "writing",
+    "editing",
+    "humanise",
+    "voice",
+    "writing-voice",
+    "citations",
+    "source-integrity",
+    "agent-skills"
+  ],
+  "mcpServers": "./.cursor-plugin/mcp.json"
+}

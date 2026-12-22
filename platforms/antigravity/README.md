@@ -2,9 +2,9 @@
 
 This folder explains how to install Humanise for Google Antigravity. The canonical skill folder is `skills/humanise/`.
 
-The Antigravity path, the legacy `.agent/skills` folder, and the 24,000-byte preload cap were checked against the official documentation on 2026-12-21.
+The Antigravity path, the legacy `.agent/skills` folder, the 24,000-byte preload cap, Agent Plugins 1.1.0 support, and the `agy` validation commands were checked against the official documentation on 2026-12-22.
 
-## Install
+## Install the skill
 
 Run these commands from the repository root.
 
@@ -19,12 +19,24 @@ User-wide on Windows PowerShell, from the repository root:
 
 ```powershell
 New-Item -ItemType Directory -Force "$HOME\.gemini\config\skills" | Out-Null
-Copy-Item -Recurse -Force "platforms\antigravity\.agents\skills\humanise" "$HOME\.gemini\config\skills\humanise"
+Copy-Item -Recurse -Force "skills\humanise" "$HOME\.gemini\config\skills\humanise"
 ```
 
 For one project, copy `skills/humanise` to `<project>/.agents/skills/humanise` and commit it. Antigravity also reads `.agents/skills/` in each parent folder up to the repository root.
 
 User-level skill locations in Antigravity are `~/.gemini/config/skills/` and `~/.agents/skills/`; `~/.gemini/config/skills/` takes precedence when both have the same name. The repository one-line installer writes the shared `~/.agents/skills/humanise` copy and adds `~/.gemini/config/skills/humanise` when Antigravity is detected.
+
+## Portable plugin
+
+The repository root is an Agent Plugins 1.1.0 package with `plugin.json`, `mcp.json`, `hooks.json`, and `skills/humanise/`. Antigravity App 2.39.0 and later support Agent Plugins 1.1.0. Validate and install from the repository root:
+
+```bash
+agy plugin validate .
+agy plugin install .
+agy plugin list
+```
+
+Use non-strict validation in this multi-tool repository. Antigravity reports an expected warning for `.mcp.json`, which belongs to Claude Code and is ignored by Antigravity, while root `mcp.json` is loaded under the Agent Plugins schema. For strict standalone validation, filter known multi-tool files with `agy plugin validate --json .` as shown in the Antigravity docs.
 
 ## Use
 
@@ -32,6 +44,6 @@ Invoke `/humanise` in the message box, or ask Antigravity to use the Humanise sk
 
 ## Update
 
-Replace the installed `humanise` folder with a newer release or rerun the repository installer. Reload the app or start a new session if the skill does not refresh.
+Replace the installed `humanise` folder with a newer release, rerun the repository installer, or reinstall the portable plugin with `agy plugin install .`. Reload the app or start a new session if the skill does not refresh.
 
-Official docs checked on 2026-12-21: https://antigravity.google/docs/skills
+Official docs checked 2026-12-22: https://antigravity.google/docs/skills , https://antigravity.google/docs/build-plugins/ , https://antigravity.google/docs/plugins/ , https://antigravity.google/docs/mcp/
