@@ -1,7 +1,7 @@
 {
   "mcpServers": {
     "humanise": {
-      "command": "python3",
+      "command": "python",
       "args": ["${CLAUDE_PLUGIN_ROOT}/mcp/humanise_mcp.py"]
     }
   }

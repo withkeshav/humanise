@@ -24,6 +24,10 @@ SKILL_LINE_BUDGET = int(MANIFEST["budgets"]["skill_lines"])
 SINGLE_FILE_CHAR_BUDGET = int(MANIFEST["budgets"]["single_file_chars"])
 SINGLE_FILE_CHAR_CAP = int(MANIFEST["budgets"]["single_file_char_cap"])
 SINGLE_FILE_BYTE_CAP = int(MANIFEST["budgets"]["single_file_byte_cap"])
+CORE_EDITION_BYTE_CAP = int(MANIFEST["budgets"]["core_edition_bytes"])
+PACK_BYTE_CAP = int(MANIFEST["budgets"]["pack_bytes"])
+CORE_SKILL = ROOT / "dist" / "core" / "SKILL.md"
+PACK_DIR = ROOT / "dist" / "packs"
 
 FRONTMATTER_RE = re.compile(r"^---\n.*?\n---\n", re.DOTALL)
 
@@ -56,6 +60,30 @@ def main() -> int:
             errors.append(f"single-file edition {len(web_raw)} bytes exceeds the {SINGLE_FILE_BYTE_CAP} byte cap")
     else:
         print("single-file web edition: not built yet")
+    if CORE_SKILL.is_file():
+        core_raw = CORE_SKILL.read_bytes()
+        print(
+            f"core edition SKILL.md: {len(core_raw):,} bytes "
+            f"(cap {CORE_EDITION_BYTE_CAP:,}; margin {CORE_EDITION_BYTE_CAP - len(core_raw):,} bytes)"
+        )
+        if len(core_raw) > CORE_EDITION_BYTE_CAP:
+            errors.append(f"core edition {len(core_raw)} bytes exceeds the {CORE_EDITION_BYTE_CAP} byte cap")
+    else:
+        print("core edition SKILL.md: not built yet")
+    if PACK_DIR.is_dir():
+        pack_files = sorted(PACK_DIR.glob("*.md"))
+        if not pack_files:
+            print("domain packs: none found")
+        for pack in pack_files:
+            pack_raw = pack.read_bytes()
+            print(
+                f"domain pack {pack.name}: {len(pack_raw):,} bytes "
+                f"(cap {PACK_BYTE_CAP:,}; margin {PACK_BYTE_CAP - len(pack_raw):,} bytes)"
+            )
+            if len(pack_raw) > PACK_BYTE_CAP:
+                errors.append(f"domain pack {pack.name} {len(pack_raw)} bytes exceeds the {PACK_BYTE_CAP} byte cap")
+    else:
+        print("domain packs: not built yet")
     if errors:
         for error in errors:
             print(f"error: {error}", file=sys.stderr)

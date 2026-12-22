@@ -382,3 +382,10 @@ echo "OpenCode, Cursor, Antigravity: ask for the Humanise skill."
 echo "Gemini web app: upload platforms/gemini-web-app/SKILL.md. Grok web app: upload platforms/grok-web-app/SKILL.md."
 echo "Claude Desktop, claude.ai, Duet: add the withkeshav/humanise marketplace, or upload platforms/claude-desktop/humanise-plugin.zip."
 echo "ChatGPT web and chats without skills: upload dist/humanise.zip or paste dist/humanise-prompt.md."
+VERIFY_SCRIPT="$PWD/.agents/skills/$NAME/scripts/humanise.py"
+if [ ! -f "$VERIFY_SCRIPT" ]; then
+  VERIFY_SCRIPT="$HOME_DIR/.agents/skills/$NAME/scripts/humanise.py"
+fi
+if [ -f "$VERIFY_SCRIPT" ]; then
+  echo "Verify if Python 3.9+ is installed: python \"$VERIFY_SCRIPT\" doctor"
+fi

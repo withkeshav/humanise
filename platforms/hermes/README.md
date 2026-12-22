@@ -29,8 +29,8 @@ For a project, copy the skill to `<project>/.hermes/skills/humanise` or `<projec
 The repository root stays on Agent Plugins 1.1.0. Hermes v1.0.7 validates portable packages against Agent Plugins 1.0.0 and supports the portable subset of skills and stdio MCP servers, so `python scripts/install.py --platforms` (also run by `--gemini --zip`) generates a self-contained compatibility package at `platforms/hermes/plugin/`:
 
 - `plugin.json` with the Agent Plugins 1.0.0 schema.
-- `mcp.json` with the local `humanise` stdio server.
-- `mcp/humanise_mcp.py` and `skills/humanise/`.
+- `mcp.json` with the local `humanise` stdio server using the single-token `python` command.
+- `mcp/humanise_mcp.py`, a compatibility launcher for the canonical server at `skills/humanise/scripts/humanise_mcp.py`, plus `skills/humanise/`.
 
 Validate it locally from the repository root:
 

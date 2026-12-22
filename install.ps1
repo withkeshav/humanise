@@ -269,6 +269,13 @@ try {
     Write-Host "Gemini web app: upload platforms\gemini-web-app\SKILL.md. Grok web app: upload platforms\grok-web-app\SKILL.md."
     Write-Host "Claude Desktop, claude.ai, Duet: add the withkeshav/humanise marketplace, or upload platforms\claude-desktop\humanise-plugin.zip."
     Write-Host "ChatGPT web and chats without skills: upload dist\humanise.zip or paste dist\humanise-prompt.md."
+    $verifyScript = Join-Path (Join-Path (Join-Path (Join-Path (Get-Location).Path ".agents") "skills") $Name) "scripts\humanise.py"
+    if (-not (Test-Path -LiteralPath $verifyScript)) {
+      $verifyScript = Join-Path (Join-Path (Join-Path (Join-Path $HomeDir ".agents") "skills") $Name) "scripts\humanise.py"
+    }
+    if (Test-Path -LiteralPath $verifyScript) {
+      Write-Host "Verify if Python 3.9+ is installed: python `"$verifyScript`" doctor"
+    }
   }
 } finally {
   if (Test-Path -LiteralPath $TmpDir) {

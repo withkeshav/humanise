@@ -148,7 +148,9 @@
     "skill_lines": 500,
     "single_file_chars": 120000,
     "single_file_char_cap": 500000,
-    "single_file_byte_cap": 10485760
+    "single_file_byte_cap": 10485760,
+    "core_edition_bytes": 24000,
+    "pack_bytes": 64000
   },
   "release_manifest": "release-manifest.json"
 }

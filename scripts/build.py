@@ -11,7 +11,9 @@ it with the working tree and release-manifest.json without changing the tree.
 `python scripts/install.py --gemini --zip` first after editing source files,
 including the generated Hermes Agent Plugins 1.0.0 compatibility package. The
 source hash covers the complete skill tree, so new scripts such as
-disclosure.py and docx_redline.py are tracked and packaged automatically.
+humanise.py, disclosure.py, docx_redline.py, and humanise_mcp.py are tracked and
+packaged automatically. The core edition and focused domain packs are built
+from the same source skill and specialist playbooks as the web edition.
 """
 
 from __future__ import annotations
@@ -115,6 +117,8 @@ def build_expected() -> dict[str, bytes]:
         with contextlib.redirect_stdout(sink):
             install.build_specialist_manifests(temp / "agents", temp / "skills" / SKILL_NAME / "agents", quiet=True)
             folder, zip_path, prompt_path = install.build_gemini_package(temp / "dist")
+            install.build_core_package(temp / "dist")
+            install.build_domain_packs(temp / "dist")
             install.build_zip(temp / "dist" / f"{SKILL_NAME}.zip")
             install.build_tar_gz(temp / "dist" / f"{SKILL_NAME}.tar.gz")
             install.build_plugin_zip(temp / "dist" / f"{SKILL_NAME}-plugin.zip")

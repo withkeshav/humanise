@@ -20,9 +20,9 @@ Ask one short question if the app or environment is unclear: "Which app or codin
 | OpenCode | Copy `skills/humanise` to `~/.config/opencode/skills/humanise` for user scope or `<project>/.opencode/skills/humanise` for project scope. |
 | Hermes Agent | Copy `skills/humanise` to `~/.hermes/skills/humanise` for user scope or `<project>/.hermes/skills/humanise` for project scope. Project skills need `hermes skills trust` once per repository. |
 | Antigravity | Copy `skills/humanise` to `<project>/.agents/skills/humanise` or `~/.gemini/config/skills/humanise` for user scope. Its legacy `.agent/skills` path also works. |
-| Gemini web app | You cannot upload from a URL for this app. Give the user `platforms/gemini-web-app/SKILL.md` and tell them to open **Customise > Skills > Create > Upload**, select that file, and use **More > Replace skill** on updates. |
-| Grok web app | Give the user `platforms/grok-web-app/SKILL.md` to upload under **Skills**. Menu labels vary by build. |
-| ChatGPT on the web where Skills is enabled | If the user can upload, give them `dist/humanise.zip` or `platforms/gemini-web-app/SKILL.md` and tell them to use **Plugins > Skills > Add > Upload from your computer**. Workspace eligibility and settings apply. If upload is unavailable, give them `dist/humanise-prompt.md` to paste into custom instructions or attach. |
+| Gemini web app | You cannot upload from a URL for this app. Give the user `dist/core/SKILL.md` for a compact single-file option or `platforms/gemini-web-app/SKILL.md` for the fuller edition, and tell them to open **Customise > Skills > Create > Upload**, select that file, and use **More > Replace skill** on updates. |
+| Grok web app | Give the user `dist/core/SKILL.md` or `platforms/grok-web-app/SKILL.md` to upload under **Skills**. Menu labels vary by build. |
+| ChatGPT on the web where Skills is enabled | If the user can upload, give them `dist/humanise.zip` or `platforms/gemini-web-app/SKILL.md` and tell them to use **Plugins > Skills > Add > Upload from your computer**. Workspace eligibility and settings apply. If upload is unavailable, give them `dist/humanise-prompt.md` or `dist/core/SKILL.md` to paste into custom instructions or attach. |
 | Any other agent or chat | Try `npx skills add withkeshav/humanise` or `gh skill install withkeshav/humanise humanise --agent <agent-id> --scope user` or `--scope project` if the user has Node.js 22.20 or GitHub CLI 2.90.0 or newer and approves the scope. Otherwise give them `platforms/README.md` and the closest matching folder. For a chat with no skill support, give them `dist/humanise-prompt.md`. |
 | Local coding tools on Windows, macOS, or Linux | Prefer the repository installer. Ask for project scope or user-wide scope before running it. In a repository checkout, use `python scripts/install.py --project` for project scope, or `sh install.sh --source . --project` on macOS/Linux and `powershell -ExecutionPolicy Bypass -File .\install.ps1 -Source . -Project` on Windows. For a user-wide install, use the one-line command below with explicit approval. |
 
@@ -48,6 +48,8 @@ Useful installer flags:
 - `--ref TAG` / `-Ref TAG` pins a release tag instead of the latest release. The default downloads the latest release asset and verifies its SHA-256 against `SHA256SUMS.txt`. Branch or commit refs download a source archive and verify only when a SHA-256 digest is also supplied.
 - `--copy` makes the Python installer copy the skill into each target instead of linking other targets to `.agents/skills/humanise` where links are supported. The default links `.claude` and `.grok` project roots to `.agents`, and user-wide roots to `~/.agents/skills/humanise`, with automatic copy fallback.
 - `--uninstall` removes installed skill copies and only files named `humanise_*.toml` in selected Codex agent folders. It leaves `VOICE.md`, other agents, and backups alone.
+- `--print-mcp-config <opencode|claude|cursor|codex|antigravity>` prints a local MCP config snippet with the resolved Python executable and server path, then exits without writing.
+- `--doctor` runs `humanise.py doctor` from the checkout; add `--json` for machine output. The installed copy has its own `scripts/humanise.py doctor` command.
 
 With `npx`, add `-g` only if the user approves a user-wide install; without it the install is project-local. With `gh`, use `--scope project` or `--scope user` only as approved.
 
@@ -55,7 +57,7 @@ With `npx`, add `-g` only if the user approves a user-wide install; without it t
 
 1. Confirm the exact target folder or upload file with the user.
 2. Run or copy the selected route. Do not skip `--backup` when replacing an existing install whose changes the user wants to keep.
-3. Verify the installed `SKILL.md` exists in the target folder. For a local install, check its frontmatter says `name: humanise` and report the version shown there.
+3. Verify the installed `SKILL.md` exists in the target folder. For a local install, check its frontmatter says `name: humanise` and report the version shown there. If Python 3.9 or newer is available, run `python <installed-skill>/scripts/humanise.py doctor --json` and report whether it says `"healthy": true`. The installer prints the exact verify command and the installed copy also keeps standalone scripts with their original flags.
 4. For browser-only apps, do not claim the skill is installed. Give the exact file to upload and the click path, and ask the user to confirm when it is uploaded.
 5. Tell the user how to invoke it:
    - Claude Desktop, Cowork, Claude Duet, Claude Code plugin, Hermes, Antigravity, Grok CLI: ask for Humanise or use `/humanise` (Claude Code plugin uses `/humanise:humanise`).

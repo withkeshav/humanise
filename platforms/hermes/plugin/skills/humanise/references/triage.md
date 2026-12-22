@@ -2,6 +2,33 @@
 
 Read this before any edit. Voice here means writing and language voice, not audio or speech. Understand the writing and its stakes, pick the specialist, and decide how much freedom a style edit may have. In the name of giving voice, we never change the soul of the writing: its claims and its meaning stay the writer's.
 
+## Three-pass editorial workflow
+
+Run these passes in order. Do not let sentence polish skip the inventory or the structural check.
+
+### Pass 1: Integrity and meaning lock inventory
+
+- Classify the task from Steps 1 to 5: genre, audience, destination, stakes level, primary specialist, overlays, and meaning-lock scope.
+- List the claims, facts, numbers, dates, statistics, quotations, citations, defined terms, obligations, conditions, qualifiers, risk factors, and disclosure statements that must survive.
+- Inventory the supplied sources and note what is missing. Mark gaps `[CITATION NEEDED: ...]` or `[UNVERIFIED: ...]`; never fill them from plausibility.
+- Note the draft origin if known, and the questions only the writer can answer.
+- At Level 3, run the meaning-lock checklist before editing and again before returning.
+
+### Pass 2: Macro-structure and argument shape
+
+- Compare section lengths with the weight of their points. Uniform sections, repeated paragraph shapes, and a flat arc are structure problems; fix the structure, not by chopping sentences.
+- Give each paragraph a job (claim, evidence, qualification, transition, or decision), and open with the point where the genre permits.
+- Look for forced balance, padded triads, false ranges, and sections that close with the same verdict beat. Cut empty material or flag where only the writer can supply detail.
+- Keep functional uniformity in methods, tables, API docs, legal clauses, and finance disclosures. Structure serves meaning and genre, not variety for its own sake.
+- Resolve macro issues before sentence-level style edits.
+
+### Pass 3: Voice, rhythm, and deterministic verification
+
+- Apply the writer's voice profile or supplied samples for rhythm, vocabulary, stance, and emphasis. Never use style to change facts, certainty, attribution, or meaning.
+- Run the pattern and rhythm checks in `SKILL.md` and `references/patterns.md`; fix stock vocabulary, staged openers, neat closers, filler, and repeated sentence shapes without forcing fragments.
+- When shell scripts are available, run `scripts/humanise.py lint`, `diff`, `audit`, `disclose`, or `redline` (or the matching standalone `lint.py`, `meaning_diff.py`, `integrity_check.py`, `disclosure.py`, `docx_redline.py`). When MCP tools are available, use `humanise_lint`, `humanise_meaning_diff`, `humanise_citation_audit`, `humanise_patchwrite_check`, or `humanise_format_disclosure`. Treat results as deterministic checks, not proof of meaning or authorship.
+- Report what was checked, what changed, and what remains unverified. Keep unresolved gaps in the placeholders above and list them for the writer.
+
 ## Step 1: Read the task
 
 Classify the input before editing:

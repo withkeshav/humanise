@@ -3,7 +3,7 @@
   "mcpServers": {
     "humanise": {
       "type": "stdio",
-      "command": "python3",
+      "command": "python",
       "args": [
         "${PLUGIN_ROOT}/mcp/humanise_mcp.py"
       ]

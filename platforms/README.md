@@ -2,7 +2,7 @@
 
 Pick your app. Each local app and most web apps have a folder with a short README and the exact file or folder to copy or upload. Local installs use the canonical skill folder `skills/humanise/`; the Python installer links other local roots to `.agents/skills/humanise` where supported. ChatGPT on the web and chats without skill support use the shared packages in `dist/`. Every platform guide follows the root README, including rule number one: Humanise never invents facts, names, numbers, or citations.
 
-The repository root is an Agent Plugins 1.1.0 package with `plugin.json`, `mcp.json`, and `hooks.json` for portable clients. Thin adapters live at `.claude-plugin/` for Claude Code, `.cursor-plugin/` for Cursor and Grok Build, and `platforms/opencode/plugin/` for OpenCode.
+The repository root is an Agent Plugins 1.1.0 package with `plugin.json`, `mcp.json`, and `hooks.json` for portable clients. Thin adapters live at `.claude-plugin/` for Claude Code, `.cursor-plugin/` for Cursor and Grok Build, and `platforms/opencode/plugin/` for OpenCode. Static manifests use the single-token `python` command for Windows compatibility; run `python scripts/install.py --print-mcp-config <app>` to print a local MCP config with the resolved absolute interpreter path and server path. Run `python skills/humanise/scripts/humanise.py doctor` to check both `python` and `python3` resolution, scripts, and MCP reachability.
 
 The web upload files in `platforms/gemini-web-app/` and `platforms/grok-web-app/`, the Claude plugin copy in `platforms/claude-desktop/`, and the Hermes Agent Plugins 1.0.0 compatibility package in `platforms/hermes/plugin/` are generated from `skills/humanise/` and root manifests by `python scripts/install.py --platforms` (also run by `--gemini --zip`). Local app folders contain instructions only; do not store a second skill copy there. Each platform README is hand-written and stays in place when the generator runs.
 
@@ -19,9 +19,9 @@ The web upload files in `platforms/gemini-web-app/` and `platforms/grok-web-app/
 | Antigravity | `platforms/antigravity/` | Install and usage steps; copy `skills/humanise` or use the installer |
 | Gemini web app | `platforms/gemini-web-app/` | Exact upload file `SKILL.md` |
 | Grok web app | `platforms/grok-web-app/` | Exact upload file `SKILL.md` |
-| ChatGPT on the web (where Skills is enabled) | No app folder | Use `dist/humanise.zip` or the shared single-file web edition at `platforms/gemini-web-app/SKILL.md` |
+| ChatGPT on the web (where Skills is enabled) | No app folder | Use `dist/humanise.zip`, `dist/core/SKILL.md`, or the shared single-file web edition at `platforms/gemini-web-app/SKILL.md` |
 | Portable Agent Plugins 1.1.0 clients | Repository root (`plugin.json`, `mcp.json`, `hooks.json`, and `skills/humanise/`) | Load the repository folder as a plugin, or use `dist/humanise-plugin.zip` |
-| Any chat without skill support | No app folder | Use `dist/humanise-prompt.md` |
+| Any chat without skill support | No app folder | Use `dist/humanise-prompt.md` or `dist/core/SKILL.md` |
 
 Every local skill folder works on Windows, macOS, and Linux. On Windows, `~` means `%USERPROFILE%` (PowerShell `$HOME`). The installers in the repository root handle all supported local tools at once; see [INSTALL.md](../INSTALL.md) for one-line installs, flags, checksums, backups, and uninstall.
 

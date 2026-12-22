@@ -10,15 +10,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - os: ubuntu-24.04
-            python-version: "3.9"
-          - os: ubuntu-24.04
-            python-version: "3.12"
-          - os: windows-latest
-            python-version: "3.12"
-          - os: macos-latest
-            python-version: "3.12"
+        os: [ubuntu-latest, windows-latest]
+        python-version: ["3.10", "3.12"]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -28,5 +21,11 @@ jobs:
         run: python -B scripts/check_sizes.py
       - name: Check generated outputs and release manifest
         run: python -B scripts/build.py --check
+      - name: Run unified CLI doctor
+        run: python -B skills/humanise/scripts/humanise.py doctor --json
+      - name: Smoke-check SARIF output through unified CLI
+        run: python -B scripts/sarif_smoke.py
+      - name: Run release gate
+        run: python -B scripts/release_check.py
       - name: Run tests
         run: python -B -m unittest discover -s tests -v

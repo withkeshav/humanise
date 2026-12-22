@@ -167,6 +167,29 @@ class ExamplesAndBenchmarkDocs(unittest.TestCase):
                     missing.append((rel, target))
         self.assertEqual(missing, [], f"broken relative links: {missing}")
 
+    def test_skill_and_docs_cover_unified_cli_and_install_simplicity(self):
+        install = (ROOT / "INSTALL.md").read_text(encoding="utf-8")
+        agent_install = (ROOT / "AGENT-INSTALL.md").read_text(encoding="utf-8")
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        self.assertIn("## Choose Your 30-Second Setup", install)
+        for persona in ("Web Chat", "Coding Agent", "CLI/Word Writer", "Team CI"):
+            self.assertIn(persona, install)
+        for needle in (
+            "humanise.py doctor",
+            "humanise.py lint",
+            "--print-mcp-config",
+            "--doctor",
+            "dist/core/SKILL.md",
+            "dist/packs/",
+            "single command token `python`",
+        ):
+            self.assertIn(needle, install, needle)
+        self.assertIn("humanise.py doctor --json", agent_install)
+        self.assertIn("--print-mcp-config", agent_install)
+        self.assertIn("humanise.py doctor", readme)
+        self.assertIn("dist/core/SKILL.md", readme)
+        self.assertIn("dist/packs/academic-research.md", readme)
+
     def test_no_em_dashes_in_source_docs_and_data(self):
         skip_parts = {".git", ".progress", "dist", "__pycache__"}
         checked = []
@@ -277,6 +300,10 @@ class ExamplesAndBenchmarkDocs(unittest.TestCase):
         self.assertEqual(proc.returncode, 0, proc.stderr + proc.stdout)
         self.assertIn("portable SKILL.md body", proc.stdout)
         self.assertIn("single-file web edition", proc.stdout)
+        self.assertIn("core edition SKILL.md", proc.stdout)
+        self.assertIn("domain pack academic-research.md", proc.stdout)
+        self.assertIn("domain pack legal-finance.md", proc.stdout)
+        self.assertIn("domain pack comms-content.md", proc.stdout)
 
 
 if __name__ == "__main__":

@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3",
+            "command": "python",
             "args": [
               "${CLAUDE_PLUGIN_ROOT}/skills/humanise/scripts/hook_runner.py",
               "--protocol",

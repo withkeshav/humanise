@@ -33,6 +33,8 @@ Requirements: Python 3.9 or newer for the installer, linter, size check, benchma
 python -B scripts/build.py --check
 python -B scripts/release_check.py
 python -B -m unittest discover -s tests -v
+python -B skills/humanise/scripts/humanise.py doctor --json
+python -B scripts/sarif_smoke.py
 python -B scripts/install.py --gemini --zip
 ```
 python skills/humanise/scripts/lint.py README.md AGENT-INSTALL.md INSTALL.md CHANGELOG.md CONTRIBUTING.md SECURITY.md examples/README.md benchmark/README.md benchmark/HUMAN-STUDY.md benchmark/DATASET-DESIGN.md benchmark/RATING-PROTOCOL.md benchmark/evidence-base.md benchmark/results/TEMPLATE.md benchmark/rater-pack/README.md benchmark/rater-pack/instructions.md benchmark/rater-pack/consent-and-privacy.md benchmark/rater-pack/recruitment.md benchmark/rater-pack/training-example.md platforms/README.md platforms/*/README.md
@@ -50,8 +52,9 @@ Generated files must not be edited by hand:
 - `agents/humanise-*.md` (Claude Code plugin specialist agents)
 - `skills/humanise/agents/humanise_*.toml` (Codex custom-agent TOML files bundled in the skill)
 - `dist/gemini/humanise/SKILL.md`, `dist/gemini/humanise.zip`, `dist/humanise-prompt.md`
+- `dist/core/SKILL.md`, `dist/packs/academic-research.md`, `dist/packs/legal-finance.md`, `dist/packs/comms-content.md`
 - `dist/humanise.zip`, `dist/humanise.tar.gz`, `dist/humanise-plugin.zip`
-- `platforms/gemini-web-app/SKILL.md`, `platforms/grok-web-app/SKILL.md`, `platforms/claude-desktop/humanise-plugin.zip`
+- `platforms/gemini-web-app/SKILL.md`, `platforms/grok-web-app/SKILL.md`, `platforms/claude-desktop/humanise-plugin.zip`, `platforms/hermes/plugin/`
 
 The `platforms/README.md`, `platforms/<app>/README.md`, `INSTALL.md` claims register, and root docs are hand-written. When a packaging change affects an app, edit the platform README, the register in `INSTALL.md`, the root docs, and the tests together.
 

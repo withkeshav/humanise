@@ -49,8 +49,9 @@ irm https://raw.githubusercontent.com/withkeshav/humanise/main/install.ps1 | iex
 | App or surface | How to install |
 |---|---|
 | Claude Desktop, claude.ai, Cowork, Claude Duet | **Plugins > Add > Add marketplace** with `withkeshav/humanise`, install **Humanise**, then turn on **Sync automatically** or use **Check for updates**. Manual upload: [platforms/claude-desktop/humanise-plugin.zip](platforms/claude-desktop/humanise-plugin.zip) or [dist/humanise-plugin.zip](dist/humanise-plugin.zip). |
-| Gemini web app | Upload [platforms/gemini-web-app/SKILL.md](platforms/gemini-web-app/SKILL.md) under **Customise > Skills > Create > Upload**. |
-| Grok web app | Upload [platforms/grok-web-app/SKILL.md](platforms/grok-web-app/SKILL.md) under **Skills**. |
+| Gemini web app | Upload [platforms/gemini-web-app/SKILL.md](platforms/gemini-web-app/SKILL.md) under **Customise > Skills > Create > Upload**, or upload the smaller [dist/core/SKILL.md](dist/core/SKILL.md) for a faster single file. |
+| Grok web app | Upload [platforms/grok-web-app/SKILL.md](platforms/grok-web-app/SKILL.md) or [dist/core/SKILL.md](dist/core/SKILL.md) under **Skills**. |
+| Focused domain packs | Upload or paste [dist/packs/academic-research.md](dist/packs/academic-research.md), [dist/packs/legal-finance.md](dist/packs/legal-finance.md), or [dist/packs/comms-content.md](dist/packs/comms-content.md) for a smaller specialist pack. |
 | ChatGPT on the web where Skills is enabled | Upload [dist/humanise.zip](dist/humanise.zip) or the Gemini single file above under **Plugins > Skills > Add > Upload from your computer**. |
 | Portable Agent Plugins 1.1.0 clients | Load the repository root as a plugin (`plugin.json` and `skills/humanise/`), or distribute [dist/humanise-plugin.zip](dist/humanise-plugin.zip). |
 | Any chat without skill support | Paste [dist/humanise-prompt.md](dist/humanise-prompt.md) into custom instructions, or attach it and ask the model to follow it. |
@@ -101,13 +102,17 @@ A full run ends with an AI-use log covering date, tool and model if known, draft
 
 **Meaning lock and specialists:** Humanise triages genre, audience, destination, sources, and stakes before editing. Contracts, legal terms, policies, regulatory text, finance reports, medical or safety instructions, and similar text get minimal, meaning-preserving edits only; ambiguity is flagged instead of guessed. The eleven specialists and the fallback routing map are in [skills/humanise/references/specialists/](skills/humanise/references/specialists/) and [skills/humanise/references/triage.md](skills/humanise/references/triage.md). Output is not legal, financial, tax, or accounting advice.
 
-**Optional linter:** [skills/humanise/scripts/lint.py](skills/humanise/scripts/lint.py) counts em dashes, stock words, connectors, rhythm runs, placeholders, and changed locked tokens. It is a review aid, not a scoring tool and not a meaning proof.
+**Optional linter and unified CLI:** [skills/humanise/scripts/humanise.py](skills/humanise/scripts/humanise.py) wraps [lint.py](skills/humanise/scripts/lint.py) and the other deterministic tools. `lint.py` counts em dashes, stock words, connectors, rhythm runs, placeholders, and changed locked tokens. It is a review aid, not a scoring tool and not a meaning proof.
 
 ```bash
-python skills/humanise/scripts/lint.py draft.md
-python skills/humanise/scripts/lint.py AFTER.md --before BEFORE.md
-python skills/humanise/scripts/lint.py AFTER.md --locked-diff BEFORE.md
+python skills/humanise/scripts/humanise.py doctor
+python skills/humanise/scripts/humanise.py lint draft.md
+python skills/humanise/scripts/humanise.py lint AFTER.md --before BEFORE.md
+python skills/humanise/scripts/humanise.py lint AFTER.md --locked-diff BEFORE.md
+python skills/humanise/scripts/humanise.py lint draft.md --format sarif
 ```
+
+The same command also exposes `diff`, `audit`, `disclose`, `redline`, and `mcp`; every standalone script keeps its original flags. `doctor --json` reports Python, script, MCP server, installed-copy, and workspace checks with one-line fixes.
 
 ---
 

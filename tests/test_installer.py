@@ -44,6 +44,8 @@ class Installer(unittest.TestCase):
             self.assertTrue((installed / "scripts" / "lint.py").is_file())
             self.assertTrue((installed / "scripts" / "disclosure.py").is_file())
             self.assertTrue((installed / "scripts" / "docx_redline.py").is_file())
+            self.assertTrue((installed / "scripts" / "humanise.py").is_file())
+            self.assertTrue((installed / "scripts" / "humanise_mcp.py").is_file())
             self.assertTrue((installed / "agents" / "openai.yaml").is_file())
             self.assertTrue((installed / "LICENSE").is_file())
             self.assertFalse(any("__pycache__" in str(p) for p in installed.rglob("*")))
@@ -59,6 +61,8 @@ class Installer(unittest.TestCase):
             self.assertIn("humanise/scripts/lint.py", names)
             self.assertIn("humanise/scripts/disclosure.py", names)
             self.assertIn("humanise/scripts/docx_redline.py", names)
+            self.assertIn("humanise/scripts/humanise.py", names)
+            self.assertIn("humanise/scripts/humanise_mcp.py", names)
             self.assertIn("humanise/agents/openai.yaml", names)
             self.assertIn("humanise/agents/humanise_academic.toml", names)
             self.assertIn("humanise/agents/humanise_legal_writing.toml", names)
@@ -143,6 +147,8 @@ class Installer(unittest.TestCase):
                 "humanise/skills/humanise/scripts/hook_runner.py",
                 "humanise/skills/humanise/scripts/disclosure.py",
                 "humanise/skills/humanise/scripts/docx_redline.py",
+                "humanise/skills/humanise/scripts/humanise.py",
+                "humanise/skills/humanise/scripts/humanise_mcp.py",
                 "humanise/skills/humanise/agents/openai.yaml",
                 "humanise/skills/humanise/agents/humanise_academic.toml",
                 "humanise/agents/humanise-academic.md",
@@ -458,6 +464,85 @@ class Installer(unittest.TestCase):
             self.assertEqual((ROOT / "dist" / "gemini" / "humanise.zip").read_bytes(), zip_path.read_bytes(), "dist/gemini/humanise.zip is stale")
             self.assertEqual((ROOT / "dist" / "humanise-prompt.md").read_bytes(), prompt_path.read_bytes(), "dist/humanise-prompt.md is stale")
 
+    def test_core_edition_and_domain_packs_are_current(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            dist = Path(tmp) / "dist"
+            core_path = installer.build_core_package(dist)
+            pack_paths = installer.build_domain_packs(dist)
+            committed_core = ROOT / "dist" / "core" / "SKILL.md"
+            self.assertTrue(committed_core.is_file(), "missing dist/core/SKILL.md; run scripts/install.py --gemini --zip")
+            self.assertEqual(committed_core.read_bytes(), core_path.read_bytes(), "dist/core/SKILL.md is stale")
+            self.assertLessEqual(len(committed_core.read_bytes()), sizes.CORE_EDITION_BYTE_CAP)
+            committed_packs = sorted((ROOT / "dist" / "packs").glob("*.md"))
+            self.assertEqual({p.name for p in committed_packs}, {"academic-research.md", "legal-finance.md", "comms-content.md"})
+            self.assertEqual({p.name for p in pack_paths}, {p.name for p in committed_packs})
+            for path in pack_paths:
+                committed = ROOT / "dist" / "packs" / path.name
+                self.assertEqual(committed.read_bytes(), path.read_bytes(), f"dist/packs/{path.name} is stale")
+                self.assertLessEqual(len(committed.read_bytes()), sizes.PACK_BYTE_CAP)
+                text = committed.read_text(encoding="utf-8")
+                self.assertNotIn("\u2014", text)
+            core_text = committed_core.read_text(encoding="utf-8")
+            for needle in ("Rule number one: never invent anything", "## Commands and modes", "| `init` |", "| `checklist` |", "## Triage and meaning lock", "## Integrity audit", "## Voice profile template", "## Message layout and names"):
+                self.assertIn(needle, core_text)
+            academic = (ROOT / "dist" / "packs" / "academic-research.md").read_text(encoding="utf-8")
+            legal = (ROOT / "dist" / "packs" / "legal-finance.md").read_text(encoding="utf-8")
+            comms = (ROOT / "dist" / "packs" / "comms-content.md").read_text(encoding="utf-8")
+            self.assertIn("Academic writing specialist", academic)
+            self.assertIn("Source integrity specialist", academic)
+            self.assertIn("Voice and rhythm specialist", academic)
+            self.assertIn("Legal writing specialist", legal)
+            self.assertIn("Finance writing specialist", legal)
+            for title in ("Social media specialist", "Copywriting specialist", "Blog and website specialist", "Email and workplace specialist", "Technical documentation specialist", "Fiction and narrative specialist"):
+                self.assertIn(title, comms)
+
+    def test_print_mcp_config_and_doctor_passthrough(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            cwd = Path(tmp)
+            expected_python = str(Path(sys.executable).resolve())
+            expected_server = str((ROOT / "mcp" / "humanise_mcp.py").resolve())
+            for app in ("opencode", "claude", "cursor", "codex", "antigravity"):
+                with self.subTest(app=app):
+                    proc = subprocess.run(
+                        [sys.executable, str(INSTALL_PATH), "--print-mcp-config", app],
+                        cwd=str(cwd),
+                        capture_output=True,
+                        text=True,
+                        encoding="utf-8",
+                        check=False,
+                    )
+                    self.assertEqual(proc.returncode, 0, proc.stderr + proc.stdout)
+                    self.assertIn(json.dumps(expected_python), proc.stdout)
+                    self.assertIn(json.dumps(expected_server), proc.stdout)
+                    self.assertNotIn('"python3"', proc.stdout)
+                    if app == "codex":
+                        self.assertIn("[mcp_servers.humanise]", proc.stdout)
+                        self.assertIn("command =", proc.stdout)
+                    else:
+                        payload = json.loads(proc.stdout)
+                        if app == "opencode":
+                            server = payload["mcp"]["servers"]["humanise"]
+                            self.assertEqual(server["command"], [expected_python, expected_server])
+                        else:
+                            server = payload["mcpServers"]["humanise"]
+                            self.assertEqual(server["command"], expected_python)
+                            self.assertEqual(server["args"], [expected_server])
+            self.assertEqual(list(cwd.iterdir()), [], "--print-mcp-config must not write files")
+
+            proc = subprocess.run(
+                [sys.executable, str(INSTALL_PATH), "--doctor", "--json"],
+                cwd=str(cwd),
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                check=False,
+            )
+            self.assertEqual(proc.returncode, 0, proc.stderr + proc.stdout)
+            report = json.loads(proc.stdout)
+            self.assertTrue(report["healthy"])
+            self.assertTrue(report["mcp_server"]["reachable"])
+            self.assertEqual(set(report["scripts"]), {"lint", "diff", "audit", "disclose", "redline"})
+
     def test_user_skill_roots_cover_platforms(self):
         home = Path("/home/example")
         never = lambda name: False
@@ -557,7 +642,9 @@ class Installer(unittest.TestCase):
             + list(sorted((SKILL_DIR / "agents").glob("humanise_*.toml")))
             + [
                 ROOT / "dist" / "humanise-prompt.md",
+                ROOT / "dist" / "core" / "SKILL.md",
                 ROOT / "dist" / "gemini" / "humanise" / "SKILL.md",
+                *sorted((ROOT / "dist" / "packs").glob("*.md")),
                 ROOT / "platforms" / "gemini-web-app" / "SKILL.md",
                 ROOT / "platforms" / "grok-web-app" / "SKILL.md",
             ]
@@ -709,6 +796,8 @@ class Installer(unittest.TestCase):
         self.assertIn('platforms\\gemini-web-app\\SKILL.md', ps)
         self.assertIn('platforms\\grok-web-app\\SKILL.md', ps)
         for text in (sh, ps):
+            self.assertIn("humanise.py", text)
+            self.assertIn("doctor", text)
             self.assertNotIn("copilot", text.lower())
             self.assertNotIn("gemini cli", text.lower())
 

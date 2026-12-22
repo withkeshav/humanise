@@ -27,9 +27,11 @@ For one project, copy `skills/humanise` to `<project>/.opencode/skills/humanise`
 The repository root `mcp.json` declares the local `humanise` stdio server for Agent Plugins clients. For OpenCode, run this from the repository root:
 
 ```bash
-opencode mcp add humanise -- python3 mcp/humanise_mcp.py
+python scripts/install.py --print-mcp-config opencode
 opencode mcp list
 ```
+
+`--print-mcp-config` emits a paste-ready JSON block with the resolved `sys.executable` path and server path. If you prefer the CLI helper, run `opencode mcp add humanise -- python mcp/humanise_mcp.py`.
 
 You can also use the example in [`opencode.jsonc`](opencode.jsonc) or add the server to your `opencode.jsonc` under `mcp.servers`:
 
@@ -40,7 +42,7 @@ You can also use the example in [`opencode.jsonc`](opencode.jsonc) or add the se
     "servers": {
       "humanise": {
         "type": "local",
-        "command": ["python3", "mcp/humanise_mcp.py"],
+        "command": ["python", "mcp/humanise_mcp.py"],
         "cwd": "."
       }
     }
@@ -48,11 +50,11 @@ You can also use the example in [`opencode.jsonc`](opencode.jsonc) or add the se
 }
 ```
 
-The server exposes four deterministic tools: `humanise_lint`, `humanise_meaning_diff`, `humanise_citation_audit`, and `humanise_patchwrite_check`.
+The server exposes five deterministic tools: `humanise_lint`, `humanise_meaning_diff`, `humanise_citation_audit`, `humanise_patchwrite_check`, and `humanise_format_disclosure`.
 
 ## Plugin for post-edit prose linting
 
-`platforms/opencode/plugin/` is a thin V2 `@opencode/plugin` adapter using `Plugin.define({ id, setup(ctx) { ... } })` and `ctx.tool.hook("execute.after", ...)`. It detects edit and write tools, resolves `python3` or `python`, runs `skills/humanise/scripts/lint.py` on prose files, appends compact findings to the tool result, and fails softly so a lint error never crashes a session.
+`platforms/opencode/plugin/` is a thin V2 `@opencode/plugin` adapter using `Plugin.define({ id, setup(ctx) { ... } })` and `ctx.tool.hook("execute.after", ...)`. It detects edit and write tools, resolves `python` or `python3`, runs `skills/humanise/scripts/lint.py` on prose files, appends compact findings to the tool result, and fails softly so a lint error never crashes a session.
 
 Add the local plugin directory to `opencode.jsonc`:
 
@@ -67,7 +69,7 @@ Alternatively, copy `platforms/opencode/plugin` to `.opencode/plugins/humanise` 
 
 ## Use
 
-In an OpenCode session, ask for the Humanise skill by name, mention `@humanise` where the UI supports skill mentions, or describe the writing task and let the agent load the skill. All references and the eleven specialist playbooks are in the skill folder. The optional linter runs with `python .../scripts/lint.py <file>` when Python 3 is available.
+In an OpenCode session, ask for the Humanise skill by name, mention `@humanise` where the UI supports skill mentions, or describe the writing task and let the agent load the skill. All references and the eleven specialist playbooks are in the skill folder. The optional linter runs with `python .../scripts/humanise.py lint <file>` or `python .../scripts/lint.py <file>` when Python 3 is available.
 
 ## Update
 

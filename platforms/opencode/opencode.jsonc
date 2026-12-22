@@ -5,7 +5,7 @@
     "servers": {
       "humanise": {
         "type": "local",
-        "command": ["python3", "mcp/humanise_mcp.py"],
+        "command": ["python", "mcp/humanise_mcp.py"],
         "cwd": "."
       }
     }

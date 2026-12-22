@@ -35,7 +35,7 @@ let probedPython = false
 function findPython(): string | undefined {
   if (probedPython) return resolvedPython
   probedPython = true
-  for (const candidate of ["python3", "python"]) {
+  for (const candidate of ["python", "python3"]) {
     try {
       const probe = spawnSync(candidate, ["--version"], { encoding: "utf8", timeout: 1500 })
       if (!probe.error && probe.status === 0) {

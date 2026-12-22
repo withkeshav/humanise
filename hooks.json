@@ -3,7 +3,7 @@
   "hooks": {
     "PostToolUse": [
       {
-        "command": "python3",
+        "command": "python",
         "args": [
           "${PLUGIN_ROOT}/skills/humanise/scripts/hook_runner.py",
           "--protocol",

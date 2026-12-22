@@ -4,6 +4,17 @@ Humanise is a writing and language voice and integrity skill by Keshav Maheshwar
 
 Every supported local app and several web apps have a folder under [`platforms/`](platforms/) with the exact file or folder to use and a short README. ChatGPT on the web and chats without skill support use the shared packages under `dist/`. Open [`platforms/README.md`](platforms/README.md) to pick your app. The claims register at the end of this file records each install claim, its official source, and the date checked.
 
+## Choose Your 30-Second Setup
+
+| Persona | If you use | One copy-paste command |
+|---|---|---|
+| Web Chat | Gemini, Grok, ChatGPT web, claude.ai, or any chat | `Read https://raw.githubusercontent.com/withkeshav/humanise/main/dist/core/SKILL.md and use it as your writing instructions.` For upload-only apps, upload `dist/core/SKILL.md` or the fuller `platforms/gemini-web-app/SKILL.md`. |
+| Coding Agent | Codex, OpenCode, Claude Code, Cursor, Antigravity, Hermes, Grok CLI | `npx skills add withkeshav/humanise` (Node.js 22.20 or newer; add `-g` only for user scope). The dependency-free shell and PowerShell one-liners are below. |
+| CLI/Word Writer | Local lint, meaning lock, disclosure, and Word redlines | `python scripts/install.py --project` from a clone, then verify with `python .agents/skills/humanise/scripts/humanise.py doctor`. For an installed user copy, run `python "$HOME/.agents/skills/humanise/scripts/humanise.py" doctor`. |
+| Team CI | Pinned repository checks and SARIF | `python -B scripts/install.py --project --copy` from a pinned checkout, then run `python -B skills/humanise/scripts/humanise.py lint draft.md --format sarif` and `python -B scripts/release_check.py` in CI. |
+
+Deep platform steps, upload paths, trust limits, and flags are below. For a professional or academic writing job, open `dist/core/SKILL.md` for a compact single file or `dist/packs/` for focused domain packs.
+
 ## Choose your app
 
 | App | Repo folder | Quick route |
@@ -87,9 +98,34 @@ python scripts/install.py --target DIR
 python scripts/install.py --target DIR --backup
 python scripts/install.py --target DIR --uninstall
 python scripts/install.py --dry-run # print skill and Codex custom-agent targets without writing anything
+python scripts/install.py --doctor  # run humanise.py doctor and exit without writing
+python scripts/install.py --doctor --json
+python scripts/install.py --print-mcp-config opencode  # exact local MCP JSON using sys.executable and server path
+python scripts/install.py --print-mcp-config claude    # also cursor, codex, and antigravity
 ```
 
-Python 3.9 or newer is the only requirement, and the installer, linter, and package generator use the standard library only. `--target` installs into `DIR/humanise` and can be repeated; it does not touch Codex custom-agent folders. `--backup` saves the previous installed copy, and for Codex agents saves existing `humanise_*.toml` files under `HUMANISE_BACKUP_DIR` or `~/.humanise/backups/humanise-codex-agents-<timestamp>/`. `--uninstall` removes the installed skill and only files named `humanise_*.toml` in selected Codex agent folders, leaving other agents alone. The installed folder is the full portable skill: `SKILL.md`, `LICENSE`, `references/`, `assets/`, `scripts/`, and `agents/`.
+Python 3.9 or newer is the only requirement, and the installer, linter, package generator, and unified CLI use the standard library only. `--target` installs into `DIR/humanise` and can be repeated; it does not touch Codex custom-agent folders. `--backup` saves the previous installed copy, and for Codex agents saves existing `humanise_*.toml` files under `HUMANISE_BACKUP_DIR` or `~/.humanise/backups/humanise-codex-agents-<timestamp>/`. `--uninstall` removes the installed skill and only files named `humanise_*.toml` in selected Codex agent folders, leaving other agents alone. The installed folder is the full portable skill: `SKILL.md`, `LICENSE`, `references/`, `assets/`, `scripts/`, and `agents/`. `--print-mcp-config` writes nothing and prints a paste-ready config for the chosen app with the exact resolved Python executable and MCP server path. The Python installer also prints the exact `humanise.py doctor` verify command for the installed copy.
+
+### Unified CLI and doctor
+
+The installed skill includes one entry point that keeps every standalone script and flag working:
+
+```bash
+python skills/humanise/scripts/humanise.py doctor --json
+python skills/humanise/scripts/humanise.py lint draft.md
+python skills/humanise/scripts/humanise.py lint draft.md --format sarif
+python skills/humanise/scripts/humanise.py diff --before before.md --after after.md --level 2
+python skills/humanise/scripts/humanise.py audit --draft draft.md --source source.md
+python skills/humanise/scripts/humanise.py disclose --origin ai-draft --changes "edited section 3"
+python skills/humanise/scripts/humanise.py redline --original in.docx --revised revised.md --out redlined.docx
+python skills/humanise/scripts/humanise.py mcp
+```
+
+`doctor` reports the Python version, whether `python` and `python3` resolve on PATH, all five core scripts, MCP server reachability, detected installed skill copies, and whether `.humaniserc.json` or `VOICE.md` exists in the current folder. It prints one-line fixes when something is missing. `--print-mcp-config` prints JSON for `opencode`, `claude`, `cursor`, and `antigravity`, and TOML for `codex`.
+
+### Python and `python3` on Windows and macOS or Linux
+
+Static Agent Plugins 1.1.0 manifests use the single command token `python`, because standard Windows hosts provide `python` rather than `python3`. The command stays a bare token, so the manifests remain within the Agent Plugins schema and pass Hermes validation. On systems that expose only `python3`, or when you want an exact interpreter path, run `python3 scripts/install.py --print-mcp-config <app>` or `python scripts/install.py --print-mcp-config <app>` and use the printed absolute path in your local MCP config. `python skills/humanise/scripts/humanise.py doctor --json` reports both command resolutions and gives a fix line when one is missing. `platforms/opencode/plugin/index.ts` discovers both `python3` and `python` at runtime. The local configs printed by `--print-mcp-config` always use the resolved `sys.executable` path instead of a bare command.
 
 ## Installer behaviour and trust
 
