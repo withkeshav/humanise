@@ -43,7 +43,7 @@ TOOLS = [
             "properties": {
                 "text": {"type": "string", "description": "Draft text to lint."},
                 "profile": {
-                    "description": "Optional VOICE.md style rule text or an object of lint config overrides.",
+                    "description": "Optional genre profile (general, methods, social, legal, technical), VOICE.md style rule text, or an object of lint config overrides.",
                     "oneOf": [
                         {"type": "string"},
                         {"type": "object"},
@@ -51,10 +51,11 @@ TOOLS = [
                 },
                 "config": {
                     "type": "object",
-                    "description": "Optional lint config overrides such as em_dash or em_dash_cap.",
+                    "description": "Optional lint config overrides such as em_dash, em_dash_cap, or profile.",
                     "properties": {
                         "em_dash": {"type": "string", "enum": ["ban", "cap", "allow"]},
                         "em_dash_cap": {"type": "integer", "minimum": 0},
+                        "profile": {"type": "string", "enum": list(lint.LINT_PROFILES)},
                     },
                     "additionalProperties": True,
                 },
@@ -94,6 +95,13 @@ TOOLS = [
                     "default": False,
                     "description": "Optionally check extracted DOIs against Crossref. Sends only DOIs.",
                 },
+                "level": {"type": "integer", "enum": [0, 1, 2, 3], "description": "Optional meaning-lock level for scoped patchwriting."},
+                "domain": {
+                    "type": "string",
+                    "enum": ["general", "academic", "legal", "finance", "technical"],
+                    "default": "general",
+                    "description": "Domain for meaning-lock scope.",
+                },
             },
             "required": ["text"],
             "additionalProperties": False,
@@ -123,6 +131,13 @@ TOOLS = [
                             },
                         ]
                     },
+                },
+                "level": {"type": "integer", "enum": [0, 1, 2, 3], "description": "Optional meaning-lock level for scoped patchwriting."},
+                "domain": {
+                    "type": "string",
+                    "enum": ["general", "academic", "legal", "finance", "technical"],
+                    "default": "general",
+                    "description": "Domain for meaning-lock scope.",
                 },
             },
             "required": ["draft", "sources"],
@@ -180,6 +195,9 @@ def _profile_to_config(profile) -> dict:
     if isinstance(profile, dict):
         return dict(profile)
     if isinstance(profile, str):
+        stripped = profile.strip().lower()
+        if stripped in lint.LINT_PROFILES:
+            return {"profile": stripped}
         cfg: dict = {}
         mode = re.search(r"^\s*(?:[-*]\s*)?em[ _-]?dash\s*:\s*(ban|cap|allow)\b", profile, re.IGNORECASE | re.MULTILINE)
         if mode:
@@ -187,6 +205,9 @@ def _profile_to_config(profile) -> dict:
         cap = re.search(r"^\s*(?:[-*]\s*)?em[ _-]?dash[ _-]?cap\s*:\s*(\d+)\b", profile, re.IGNORECASE | re.MULTILINE)
         if cap:
             cfg["em_dash_cap"] = int(cap.group(1))
+        preset = re.search(r"^\s*(?:[-*]\s*)?profile\s*:\s*(general|methods|social|legal|technical)\b", profile, re.IGNORECASE | re.MULTILINE)
+        if preset:
+            cfg["profile"] = preset.group(1).lower()
         return cfg
     raise ToolInputError("profile must be a string or object")
 
@@ -204,7 +225,11 @@ def _lint_config(profile, config) -> dict:
     cap = merged.get("em_dash_cap", 1)
     if isinstance(cap, bool) or not isinstance(cap, int) or cap < 0:
         raise ToolInputError("em_dash_cap must be a non-negative integer")
+    profile_name = merged.get("profile", "general")
+    if profile_name not in lint.LINT_PROFILES:
+        raise ToolInputError("profile must be one of general, methods, social, legal, technical")
     merged["em_dash_cap"] = cap
+    merged["profile"] = profile_name
     return merged
 
 
@@ -254,15 +279,27 @@ def _call_tool(name: str, arguments: dict) -> dict:
         verify_dois = arguments.get("verify_dois", False)
         if not isinstance(verify_dois, bool):
             raise ToolInputError("verify_dois must be a boolean")
-        return integrity_check.audit_integrity(text, {}, verify_dois=verify_dois)
+        level = arguments.get("level")
+        if level is not None and (isinstance(level, bool) or not isinstance(level, int) or level not in integrity_check.LEVELS):
+            raise ToolInputError("level must be one of 0, 1, 2, 3")
+        domain = arguments.get("domain", "general")
+        if domain not in integrity_check.DOMAINS:
+            raise ToolInputError("domain must be general, academic, legal, finance, or technical")
+        return integrity_check.audit_integrity(text, {}, verify_dois=verify_dois, level=level, domain=domain)
     if name == "humanise_patchwrite_check":
         draft = arguments.get("draft")
         if not isinstance(draft, str):
             raise ToolInputError("draft is required and must be a string")
         if "sources" not in arguments:
             raise ToolInputError("sources is required")
+        level = arguments.get("level")
+        if level is not None and (isinstance(level, bool) or not isinstance(level, int) or level not in integrity_check.LEVELS):
+            raise ToolInputError("level must be one of 0, 1, 2, 3")
+        domain = arguments.get("domain", "general")
+        if domain not in integrity_check.DOMAINS:
+            raise ToolInputError("domain must be general, academic, legal, finance, or technical")
         sources = _normalise_sources(arguments.get("sources"))
-        findings = integrity_check.check_patchwriting(draft, sources)
+        findings = integrity_check.check_patchwriting(draft, sources, level=level, domain=domain)
         return {"findings": findings, "count": len(findings), "passed": not findings}
     if name == "humanise_format_disclosure":
         origin = arguments.get("origin")

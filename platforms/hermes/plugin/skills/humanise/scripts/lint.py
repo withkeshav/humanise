@@ -278,7 +278,8 @@ ALLOWLIST_MAX_BYTES = 256_000
 RC_FILENAME = ".humaniserc.json"
 VOICE_FILENAME = "VOICE.md"
 EM_DASH_MODES = ("ban", "cap", "allow")
-DEFAULT_CONFIG = {"em_dash": "ban", "em_dash_cap": 1}
+LINT_PROFILES = ("general", "methods", "social", "legal", "technical")
+DEFAULT_CONFIG = {"em_dash": "ban", "em_dash_cap": 1, "profile": "general"}
 
 
 def _normal_space(text: str) -> str:
@@ -401,60 +402,178 @@ def extract_locked_tokens(raw: str) -> dict:
     return tokens
 
 
-def _context_signature(plain: str, masked: str, occ: dict, all_occurrences: list[dict]) -> dict:
+MEANING_SHIFT_TERMS = {
+    "not": "negation:not",
+    "no": "negation:no",
+    "never": "negation:never",
+    "without": "negation:without",
+    "neither": "negation:neither",
+    "nor": "negation:nor",
+    "cannot": "negation:cannot",
+    "can't": "negation:cannot",
+    "shall": "modal:shall",
+    "must": "modal:must",
+    "may": "modal:may",
+    "will": "modal:will",
+    "should": "modal:should",
+    "only": "scope:only",
+    "unless": "scope:unless",
+    "except": "scope:except",
+    "provided": "scope:provided",
+    "within": "scope:within",
+    "approximately": "qualifier:approximately",
+    "about": "qualifier:about",
+    "nearly": "qualifier:nearly",
+    "over": "qualifier:over",
+    "under": "qualifier:under",
+    "net": "qualifier:net",
+    "gross": "qualifier:gross",
+    "adjusted": "qualifier:adjusted",
+    "unaudited": "qualifier:unaudited",
+    "projected": "qualifier:projected",
+}
+CLAIM_WEAK_TERMS = {"suggest", "suggests", "suggested", "indicate", "indicates", "indicated"}
+CLAIM_STRONG_TERMS = {
+    "show", "shows", "showed", "shown", "prove", "proves", "proved", "proven",
+    "demonstrate", "demonstrates", "demonstrated", "confirm", "confirms", "confirmed",
+    "report", "reports", "reported",
+}
+MEANING_SHIFT_PHRASES = (
+    ("at least", "scope:at least"),
+    ("no more than", "scope:no more than"),
+    ("up to", "scope:up to"),
+    ("less than", "scope:less than"),
+    ("more than", "scope:more than"),
+)
+
+
+def _meaning_markers(words: list[str]) -> list[str]:
+    lowered = [word.lower() for word in words]
+    markers: set[str] = set()
+    for word in lowered:
+        if word in CLAIM_WEAK_TERMS:
+            markers.add("claim:weak")
+        elif word in CLAIM_STRONG_TERMS:
+            markers.add("claim:strong")
+        elif word in MEANING_SHIFT_TERMS:
+            markers.add(MEANING_SHIFT_TERMS[word])
+    joined = " " + " ".join(lowered) + " "
+    for phrase, marker in MEANING_SHIFT_PHRASES:
+        if " " + phrase + " " in joined:
+            markers.add(marker)
+    return sorted(markers)
+
+
+def _linked_bounds(plain: str, occ: dict, all_occurrences: list[dict]) -> tuple[int, int]:
     start, end = occ["start"], occ["end"]
     if start < 0 or end < 0:
-        return {"left": [], "right": []}
-    left_pos = start
-    right_pos = end
+        return start, end
     if occ["category"] == "unit":
-        # A unit shares the context of the number it belongs to, so "10 mg" and
-        # "20 g" swapping units cannot hide behind identical nearby words.
         for other in all_occurrences:
             if other["category"] != "number" or other["start"] < 0:
                 continue
             between_after = plain[other["end"]:occ["start"]]
             if occ["start"] >= other["end"] and len(between_after) <= 3 and not between_after.strip():
-                return _context_signature(plain, masked, other, all_occurrences)
+                return _linked_bounds(plain, other, all_occurrences)
             between_before = plain[occ["end"]:other["start"]]
             if occ["end"] <= other["start"] and len(between_before) <= 3 and not between_before.strip():
-                return _context_signature(plain, masked, other, all_occurrences)
+                return _linked_bounds(plain, other, all_occurrences)
     if occ["category"] == "number":
         for other in all_occurrences:
             if other["category"] != "unit" or other["start"] < 0:
                 continue
             between_after = plain[occ["end"]:other["start"]]
             if other["start"] >= occ["end"] and len(between_after) <= 3 and not between_after.strip():
-                right_pos = other["end"]
+                end = other["end"]
                 break
             between_before = plain[other["end"]:occ["start"]]
             if other["end"] <= occ["start"] and len(between_before) <= 3 and not between_before.strip():
-                left_pos = other["start"]
+                start = other["start"]
                 break
+    return start, end
 
-    def collect_left(pos: int) -> list[str]:
-        i = pos
-        while i > 0 and pos - i < 240:
-            ch = masked[i - 1]
-            if ch == "\x02" or ch in CONTEXT_BOUNDARY_CHARS:
-                break
-            i -= 1
-        words = [w.lower() for w in CONTEXT_WORD_RE.findall(masked[i:pos])]
-        words = [w for w in words if w not in CONTEXT_STOPWORDS]
-        return words[-2:]
 
-    def collect_right(pos: int) -> list[str]:
-        i = pos
-        while i < len(masked) and i - pos < 240:
-            ch = masked[i]
-            if ch == "\x02" or ch in CONTEXT_BOUNDARY_CHARS:
-                break
-            i += 1
-        words = [w.lower() for w in CONTEXT_WORD_RE.findall(masked[pos:i])]
-        words = [w for w in words if w not in CONTEXT_STOPWORDS]
-        return words[:2]
+def _context_segments(plain: str, masked: str, occ: dict, all_occurrences: list[dict]) -> tuple[str, str]:
+    left_pos, right_pos = _linked_bounds(plain, occ, all_occurrences)
+    if left_pos < 0 or right_pos < 0:
+        return "", ""
+    i = left_pos
+    while i > 0 and left_pos - i < 240:
+        ch = masked[i - 1]
+        if ch == "\x02" or ch in CONTEXT_BOUNDARY_CHARS:
+            break
+        i -= 1
+    left_segment = masked[i:left_pos]
+    i = right_pos
+    while i < len(masked) and i - right_pos < 240:
+        ch = masked[i]
+        if ch == "\x02" or ch in CONTEXT_BOUNDARY_CHARS:
+            break
+        i += 1
+    return left_segment, masked[right_pos:i]
 
-    return {"left": collect_left(left_pos), "right": collect_right(right_pos)}
+
+def _plain_context_segments(plain: str, left_pos: int, right_pos: int) -> tuple[str, str]:
+    i = left_pos
+    while i > 0 and left_pos - i < 240:
+        if plain[i - 1] in CONTEXT_BOUNDARY_CHARS:
+            break
+        i -= 1
+    left_segment = plain[i:left_pos]
+    i = right_pos
+    while i < len(plain) and i - right_pos < 240:
+        if plain[i] in CONTEXT_BOUNDARY_CHARS:
+            break
+        i += 1
+    return left_segment, plain[right_pos:i]
+
+
+def _context_signature(plain: str, masked: str, occ: dict, all_occurrences: list[dict]) -> dict:
+    if occ["start"] < 0 or occ["end"] < 0:
+        return {"left": [], "right": []}
+    left_pos, right_pos = _linked_bounds(plain, occ, all_occurrences)
+    if occ["category"] in ("negation", "modal"):
+        left_segment, right_segment = _context_segments(plain, masked, occ, all_occurrences)
+        left = [w.lower() for w in CONTEXT_WORD_RE.findall(left_segment)]
+        right = [w.lower() for w in CONTEXT_WORD_RE.findall(right_segment)]
+        return {
+            "left": [w for w in left if w not in CONTEXT_STOPWORDS][-2:],
+            "right": [w for w in right if w not in CONTEXT_STOPWORDS][:2],
+        }
+    left_plain, right_plain = _plain_context_segments(plain, left_pos, right_pos)
+    left_plain_words = CONTEXT_WORD_RE.findall(left_plain)
+    right_plain_words = CONTEXT_WORD_RE.findall(right_plain)
+    left_words = [w.lower() for w in left_plain_words[-5:]]
+    right_words = [w.lower() for w in right_plain_words[:5]]
+    left_markers = _meaning_markers(left_words)
+    right_markers = _meaning_markers(right_words)
+    if occ["category"] == "quote":
+        quote_name_ignore = CONTEXT_STOPWORDS | {
+            "section", "sections", "clause", "clauses", "schedule", "schedules", "article",
+            "articles", "appendix", "figure", "figures", "table", "tables", "exhibit",
+            "annex", "chapter", "part", "paragraph", "act", "regulation", "directive",
+            "policy", "contract", "agreement", "january", "february", "march", "april",
+            "may", "june", "july", "august", "september", "october", "november", "december",
+        }
+        left_names = sorted({
+            f"name:{w.lower()}"
+            for w in left_plain_words[-5:]
+            if w[:1].isupper() and w.lower() not in quote_name_ignore
+        })
+        right_names = sorted({
+            f"name:{w.lower()}"
+            for w in right_plain_words[:5]
+            if w[:1].isupper() and w.lower() not in quote_name_ignore
+        })
+        left_markers = sorted(set(left_markers) | set(left_names))
+        right_markers = sorted(set(right_markers) | set(right_names))
+    return {"left": left_markers, "right": right_markers}
+
+
+def _full_context_set(plain: str, masked: str, occ: dict, all_occurrences: list[dict]) -> frozenset[str]:
+    left_segment, right_segment = _context_segments(plain, masked, occ, all_occurrences)
+    words = [w.lower() for w in CONTEXT_WORD_RE.findall(left_segment + " " + right_segment)]
+    return frozenset(w for w in words if w not in CONTEXT_STOPWORDS)
 
 
 def _contexts_match(a: dict, b: dict) -> bool:
@@ -511,6 +630,7 @@ def _compare_contexts(before_plain: str, before_occ: list[dict], after_plain: st
     before_masked = masked_text(before_plain, before_occ)
     after_masked = masked_text(after_plain, after_occ)
     changes: list[dict] = []
+    reported: set[tuple[str, str]] = set()
 
     def reason(category: str) -> str:
         if category == "citation":
@@ -570,6 +690,62 @@ def _compare_contexts(before_plain: str, before_occ: list[dict], after_plain: st
                     "reason": reason(category),
                 }
             )
+            reported.add((category, text))
+
+    # Same kind of locked values can be swapped while every value keeps its
+    # spelling and has no meaning-shift marker nearby. Detect a clean swap of
+    # full neighbor contexts between two unchanged values, without treating a
+    # single neutral synonym swap as a meaning change.
+    by_category_before: dict[str, dict[str, list[frozenset[str]]]] = {}
+    by_category_after: dict[str, dict[str, list[frozenset[str]]]] = {}
+    for occ in before_occ:
+        if occ["category"] in ("negation", "modal", "quote") or occ["start"] < 0:
+            continue
+        context = _full_context_set(before_plain, before_masked, occ, before_occ)
+        by_category_before.setdefault(occ["category"], {}).setdefault(occ["text"], []).append(context)
+    for occ in after_occ:
+        if occ["category"] in ("negation", "modal", "quote") or occ["start"] < 0:
+            continue
+        context = _full_context_set(after_plain, after_masked, occ, after_occ)
+        by_category_after.setdefault(occ["category"], {}).setdefault(occ["text"], []).append(context)
+    for category in sorted(set(by_category_before) & set(by_category_after)):
+        before_texts = by_category_before[category]
+        after_texts = by_category_after[category]
+        if sorted((text, len(items)) for text, items in before_texts.items()) != sorted(
+            (text, len(items)) for text, items in after_texts.items()
+        ):
+            continue
+        candidates = [
+            text for text, items in before_texts.items()
+            if len(items) == 1 and len(after_texts.get(text, [])) == 1 and items[0] != after_texts[text][0]
+        ]
+        for left_index in range(len(candidates)):
+            for right_index in range(left_index + 1, len(candidates)):
+                first = candidates[left_index]
+                second = candidates[right_index]
+                before_first = before_texts[first][0]
+                before_second = before_texts[second][0]
+                after_first = after_texts[first][0]
+                after_second = after_texts[second][0]
+                if before_first == before_second:
+                    continue
+                if before_first == after_second and before_second == after_first:
+                    for token_text, before_set, after_set in (
+                        (first, before_first, after_first),
+                        (second, before_second, after_second),
+                    ):
+                        if (category, token_text) in reported:
+                            continue
+                        changes.append(
+                            {
+                                "category": category,
+                                "text": token_text,
+                                "before_context": {"left": sorted(before_set), "right": []},
+                                "after_context": {"left": sorted(after_set), "right": []},
+                                "reason": reason(category),
+                            }
+                        )
+                        reported.add((category, token_text))
     return changes
 
 
@@ -687,6 +863,19 @@ def count_words(text: str) -> int:
     return len(WORD_RE.findall(text))
 
 
+def rhythm_suppression(result: dict, config: dict | None = None) -> tuple[bool, bool]:
+    """Return (suppress_uniform_runs, suppress_middle_band) for the active profile."""
+    cfg = dict(DEFAULT_CONFIG)
+    if config:
+        cfg.update(config)
+    profile = cfg.get("profile", "general")
+    if profile in ("methods", "technical", "legal"):
+        return True, True
+    if profile == "social" and int(result.get("words", 0)) < 120:
+        return True, True
+    return False, False
+
+
 # --------------------------------------------------------------------------
 # Analysis
 # --------------------------------------------------------------------------
@@ -708,10 +897,17 @@ def analyse(
     locked_diff: dict | None = None,
     allowlist_info: dict | None = None,
     config: dict | None = None,
+    profile: str | None = None,
 ) -> dict:
     cfg = dict(DEFAULT_CONFIG)
     if config:
         cfg.update(config)
+    if profile is not None:
+        if profile not in LINT_PROFILES:
+            raise ValueError("profile must be one of general, methods, social, legal, technical")
+        cfg["profile"] = profile
+    if cfg.get("profile", "general") not in LINT_PROFILES:
+        raise ValueError("profile must be one of general, methods, social, legal, technical")
     em_dash_mode = cfg.get("em_dash", "ban")
     em_dash_cap = int(cfg.get("em_dash_cap", 1))
     allowed = {term.strip().lower() for term in (allowed_terms or []) if term and term.strip()}
@@ -940,6 +1136,7 @@ def analyse(
 
     # --- findings summary ---
     f = result["findings"]
+    suppress_runs, suppress_band = rhythm_suppression(result, cfg)
 
     def add(level: str, message: str) -> None:
         f.append({"level": level, "message": message})
@@ -957,11 +1154,11 @@ def analyse(
         add("warn", f"Negative parallelism: {len(result['negative_parallelism'])} hit(s).")
     if result["trailing_ing"]:
         add("warn", f"Trailing -ing clauses: {len(result['trailing_ing'])} hit(s).")
-    if result["uniform_sentence_runs"]:
+    if result["uniform_sentence_runs"] and not suppress_runs:
         add("warn", f"{len(result['uniform_sentence_runs'])} run(s) of 3+ consecutive sentences (8+ words on average) within 5 words of each other.")
     if result["uniform_paragraph_runs"]:
         add("warn", f"{len(result['uniform_paragraph_runs'])} run(s) of 3 consecutive paragraphs close in length.")
-    if len(sentences) >= 6 and result["sentence_stats"].get("middle_band_pct", 0) >= 60:
+    if len(sentences) >= 6 and result["sentence_stats"].get("middle_band_pct", 0) >= 60 and not suppress_band:
         add("warn", f"{result['sentence_stats']['middle_band_pct']}% of sentences sit in the 10 to 20 word band.")
     if locked_diff and (locked_diff["added"] or locked_diff["removed"]):
         add("warn", f"Locked tokens changed: {len(locked_diff['added'])} added, {len(locked_diff['removed'])} removed.")
@@ -989,6 +1186,7 @@ def render_text(r: dict, config: dict | None = None) -> str:
         cfg.update(config)
     em_dash_mode = cfg.get("em_dash", "ban")
     em_dash_cap = int(cfg.get("em_dash_cap", 1))
+    suppress_runs, suppress_band = rhythm_suppression(r, cfg)
     out: list[str] = []
     out.append(f"=== humanise lint: {r['source']} ===")
     out.append(
@@ -1002,8 +1200,9 @@ def render_text(r: dict, config: dict | None = None) -> str:
             f"  Sentence lengths: min {ss['min']}, median {ss['median']}, max {ss['max']}, "
             f"mean {ss['mean']}, stdev {ss['stdev']}"
         )
-        out.append(f"  In the 10 to 20 word band: {ss['middle_band_pct']}% of sentences")
-        if r["uniform_sentence_runs"]:
+        if not suppress_band:
+            out.append(f"  In the 10 to 20 word band: {ss['middle_band_pct']}% of sentences")
+        if r["uniform_sentence_runs"] and not suppress_runs:
             for run in r["uniform_sentence_runs"]:
                 lens = ", ".join(str(x) for x in run["lengths"])
                 opener = run["first_words"][0]
@@ -1179,6 +1378,9 @@ def parse_voice_config(path: Path) -> dict:
     cap_match = re.search(r"^\s*(?:[-*]\s*)?em[ _-]?dash[ _-]?cap\s*:\s*(\d+)\b", text, re.IGNORECASE | re.MULTILINE)
     if cap_match:
         cfg["em_dash_cap"] = int(cap_match.group(1))
+    profile_match = re.search(r"^\s*(?:[-*]\s*)?profile\s*:\s*(general|methods|social|legal|technical)\b", text, re.IGNORECASE | re.MULTILINE)
+    if profile_match:
+        cfg["profile"] = profile_match.group(1).lower()
     return cfg
 
 
@@ -1202,6 +1404,11 @@ def parse_lint_config(path: Path) -> dict:
         if isinstance(cap, bool) or not isinstance(cap, int) or cap < 0:
             raise ValueError("em_dash_cap must be a non-negative integer")
         cfg["em_dash_cap"] = cap
+    if "profile" in data:
+        profile = data["profile"]
+        if not isinstance(profile, str) or profile not in LINT_PROFILES:
+            raise ValueError("profile must be one of general, methods, social, legal, technical")
+        cfg["profile"] = profile
     return cfg
 
 
@@ -1311,6 +1518,12 @@ def main(argv: list[str] | None = None) -> int:
         "--no-config",
         action="store_true",
         help=f"Ignore {RC_FILENAME} and {VOICE_FILENAME} rules",
+    )
+    parser.add_argument(
+        "--profile",
+        choices=LINT_PROFILES,
+        default=None,
+        help="Genre profile: general (default), methods, social, legal, or technical",
     )
     parser.add_argument(
         "--fail-on-findings",
@@ -1428,6 +1641,8 @@ def main(argv: list[str] | None = None) -> int:
         except ValueError as exc:
             print(f"lint.py: config error: {exc}", file=sys.stderr)
             return 2
+        if args.profile is not None:
+            config["profile"] = args.profile
         allowed_terms = list(args.allow_term) + file_terms
         raw = read_text(path)
         locked = compare_locked_tokens(before_raw, raw) if before_raw is not None else None

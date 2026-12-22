@@ -257,6 +257,62 @@ class MeaningDiffLevels(unittest.TestCase):
         self.assertEqual(result["violations"], 0)
         self.assertGreaterEqual(result["unchanged"], 1)
 
+    def test_neutral_synonym_swaps_near_locked_tokens_pass(self):
+        cases = [
+            (
+                "The vendors moved their stalls before 11 a.m. during May 2024.",
+                "The vendors shifted their stalls before 11 a.m. during May 2024.",
+                2,
+                "general",
+            ),
+            (
+                "Sharma et al. (2023) show that tree cover reduced heat by up to 3.4 degrees.",
+                "Sharma et al. (2023) report that tree cover reduced heat by up to 3.4 degrees.",
+                2,
+                "academic",
+            ),
+        ]
+        for before, after, level, domain in cases:
+            with self.subTest(before=before):
+                result = meaning_diff.compare_meaning(before, after, level=level, domain=domain)
+                self.assertTrue(result["passed"], result)
+                self.assertEqual(result["violations"], 0)
+                self.assertEqual(result["context_changes"], [])
+
+    def test_meaning_shifting_neighbors_still_fail(self):
+        cases = [
+            (
+                "Smith (2020) suggests the effect is real.",
+                "Smith (2020) proves the effect is real.",
+                2,
+                "academic",
+            ),
+            (
+                "The Supplier shall deliver within 14 days.",
+                "The Supplier may deliver within 14 days.",
+                2,
+                "general",
+            ),
+            (
+                "The sample was 120 mg.",
+                "The sample was not 120 mg.",
+                2,
+                "general",
+            ),
+            (
+                "The sample was 120 mg.",
+                "The sample was only 120 mg.",
+                2,
+                "general",
+            ),
+        ]
+        for before, after, level, domain in cases:
+            with self.subTest(before=before, after=after):
+                result = meaning_diff.compare_meaning(before, after, level=level, domain=domain)
+                self.assertFalse(result["passed"], result)
+                self.assertGreaterEqual(result["violations"], 1)
+                self.assertTrue(result["context_changes"] or result["added"] or result["removed"])
+
     def test_sarif_output_is_valid_shape(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

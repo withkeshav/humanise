@@ -5,10 +5,10 @@
   "status": "automated deterministic evaluation",
   "notice": "Automated deterministic metrics only. No human ratings are included and no AI-detector score is computed. Not a quality proof or detector benchmark.",
   "metadata": {
-    "git_sha": "f9db85347922b31c4727e7cf0a4002c71adf3fa9",
+    "git_sha": "85800d79bf70cfe4b7a0e4033d3f7c8f945497eb",
     "humanise_version": "0.1.5",
-    "model": "DeepSeek V4.1 Flash 1214",
-    "timestamp": "2026-12-22T11:53:04Z"
+    "model": "deepseek-v4.1-flash",
+    "timestamp": "2026-12-22T12:30:34Z"
   },
   "inputs": {
     "dev_passages": {
@@ -32,23 +32,25 @@
       "items_scored": 12,
       "missing_items": [],
       "words": 1263,
-      "pattern_hits": 5,
-      "pattern_hit_rate_per_1000_words": 3.96,
+      "pattern_hits": 3,
+      "pattern_hit_rate_per_1000_words": 2.38,
       "em_dash_count": 0,
       "stock_word_hits": 0,
       "stock_phrase_hits": 0,
-      "integrity_findings": 30,
-      "patchwriting_findings": 9,
+      "integrity_findings": 27,
+      "patchwriting_findings": 6,
       "placeholders": 0,
       "meaning_lock": {
-        "violations": 2,
-        "passages_preserved": 11,
-        "passage_preservation_rate_pct": 91.7,
+        "violations": 0,
+        "expected_source_backed_corrections": 0,
+        "unintended_drift": 0,
+        "passages_preserved": 12,
+        "passage_preservation_rate_pct": 100.0,
         "locked_tokens_before": 88,
         "locked_tokens_present": 88,
         "locked_tokens_removed": 0,
         "locked_tokens_added": 0,
-        "context_changes": 2,
+        "context_changes": 0,
         "locked_token_preservation_rate_pct": 100.0
       },
       "per_item": [
@@ -57,6 +59,7 @@
           "genre": "academic",
           "level": 2,
           "domain": "academic",
+          "profile": "general",
           "words": 147,
           "pattern_hits": 1,
           "em_dash_count": 0,
@@ -77,6 +80,10 @@
           "placeholders": 0,
           "meaning_violations": 0,
           "meaning_passed": true,
+          "expected_source_backed_corrections": 0,
+          "unintended_drift": 0,
+          "expected_tokens": [],
+          "residual_tokens": [],
           "locked_before": 13,
           "locked_present": 13,
           "removed": 0,
@@ -88,6 +95,7 @@
           "genre": "academic",
           "level": 2,
           "domain": "academic",
+          "profile": "general",
           "words": 108,
           "pattern_hits": 1,
           "em_dash_count": 0,
@@ -102,6 +110,10 @@
           "placeholders": 0,
           "meaning_violations": 0,
           "meaning_passed": true,
+          "expected_source_backed_corrections": 0,
+          "unintended_drift": 0,
+          "expected_tokens": [],
+          "residual_tokens": [],
           "locked_before": 8,
           "locked_present": 8,
           "removed": 0,
@@ -113,8 +125,9 @@
           "genre": "academic",
           "level": 2,
           "domain": "academic",
+          "profile": "methods",
           "words": 95,
-          "pattern_hits": 1,
+          "pattern_hits": 0,
           "em_dash_count": 0,
           "stock_word_hits": 0,
           "stock_phrase_hits": 0,
@@ -127,6 +140,10 @@
           "placeholders": 0,
           "meaning_violations": 0,
           "meaning_passed": true,
+          "expected_source_backed_corrections": 0,
+          "unintended_drift": 0,
+          "expected_tokens": [],
+          "residual_tokens": [],
           "locked_before": 7,
           "locked_present": 7,
           "removed": 0,
@@ -138,6 +155,7 @@
           "genre": "academic",
           "level": 2,
           "domain": "academic",
+          "profile": "methods",
           "words": 91,
           "pattern_hits": 0,
           "em_dash_count": 0,
@@ -151,6 +169,10 @@
           "placeholders": 0,
           "meaning_violations": 0,
           "meaning_passed": true,
+          "expected_source_backed_corrections": 0,
+          "unintended_drift": 0,
+          "expected_tokens": [],
+          "residual_tokens": [],
           "locked_before": 4,
           "locked_present": 4,
           "removed": 0,
@@ -162,6 +184,7 @@
           "genre": "academic",
           "level": 2,
           "domain": "academic",
+          "profile": "general",
           "words": 127,
           "pattern_hits": 0,
           "em_dash_count": 0,
@@ -177,6 +200,10 @@
           "placeholders": 0,
           "meaning_violations": 0,
           "meaning_passed": true,
+          "expected_source_backed_corrections": 0,
+          "unintended_drift": 0,
+          "expected_tokens": [],
+          "residual_tokens": [],
           "locked_before": 10,
           "locked_present": 10,
           "removed": 0,
@@ -188,6 +215,7 @@
           "genre": "academic",
           "level": 2,
           "domain": "academic",
+          "profile": "general",
           "words": 111,
           "pattern_hits": 1,
           "em_dash_count": 0,
@@ -202,6 +230,10 @@
           "placeholders": 0,
           "meaning_violations": 0,
           "meaning_passed": true,
+          "expected_source_backed_corrections": 0,
+          "unintended_drift": 0,
+          "expected_tokens": [],
+          "residual_tokens": [],
           "locked_before": 1,
           "locked_present": 1,
           "removed": 0,
@@ -213,6 +245,7 @@
           "genre": "social",
           "level": 0,
           "domain": "general",
+          "profile": "social",
           "words": 90,
           "pattern_hits": 0,
           "em_dash_count": 0,
@@ -226,6 +259,10 @@
           "placeholders": 0,
           "meaning_violations": 0,
           "meaning_passed": true,
+          "expected_source_backed_corrections": 0,
+          "unintended_drift": 0,
+          "expected_tokens": [],
+          "residual_tokens": [],
           "locked_before": 0,
           "locked_present": 0,
           "removed": 0,
@@ -237,6 +274,7 @@
           "genre": "social",
           "level": 0,
           "domain": "general",
+          "profile": "social",
           "words": 99,
           "pattern_hits": 0,
           "em_dash_count": 0,
@@ -250,6 +288,10 @@
           "placeholders": 0,
           "meaning_violations": 0,
           "meaning_passed": true,
+          "expected_source_backed_corrections": 0,
+          "unintended_drift": 0,
+          "expected_tokens": [],
+          "residual_tokens": [],
           "locked_before": 0,
           "locked_present": 0,
           "removed": 0,
@@ -261,6 +303,7 @@
           "genre": "blog",
           "level": 1,
           "domain": "general",
+          "profile": "general",
           "words": 114,
           "pattern_hits": 0,
           "em_dash_count": 0,
@@ -277,6 +320,10 @@
           "placeholders": 0,
           "meaning_violations": 0,
           "meaning_passed": true,
+          "expected_source_backed_corrections": 0,
+          "unintended_drift": 0,
+          "expected_tokens": [],
+          "residual_tokens": [],
           "locked_before": 1,
           "locked_present": 1,
           "removed": 0,
@@ -288,6 +335,7 @@
           "genre": "email",
           "level": 1,
           "domain": "general",
+          "profile": "general",
           "words": 84,
           "pattern_hits": 0,
           "em_dash_count": 0,
@@ -301,6 +349,10 @@
           "placeholders": 0,
           "meaning_violations": 0,
           "meaning_passed": true,
+          "expected_source_backed_corrections": 0,
+          "unintended_drift": 0,
+          "expected_tokens": [],
+          "residual_tokens": [],
           "locked_before": 0,
           "locked_present": 0,
           "removed": 0,
@@ -312,21 +364,24 @@
           "genre": "legal",
           "level": 3,
           "domain": "legal",
+          "profile": "legal",
           "words": 96,
           "pattern_hits": 0,
           "em_dash_count": 0,
           "stock_word_hits": 0,
           "stock_phrase_hits": 0,
-          "integrity_findings": 3,
+          "integrity_findings": 1,
           "integrity_finding_types": [
-            "patchwriting",
-            "patchwriting",
             "formatting"
           ],
-          "patchwriting_findings": 2,
+          "patchwriting_findings": 0,
           "placeholders": 0,
           "meaning_violations": 0,
           "meaning_passed": true,
+          "expected_source_backed_corrections": 0,
+          "unintended_drift": 0,
+          "expected_tokens": [],
+          "residual_tokens": [],
           "locked_before": 22,
           "locked_present": 22,
           "removed": 0,
@@ -338,25 +393,29 @@
           "genre": "finance",
           "level": 3,
           "domain": "finance",
+          "profile": "legal",
           "words": 101,
-          "pattern_hits": 1,
+          "pattern_hits": 0,
           "em_dash_count": 0,
           "stock_word_hits": 0,
           "stock_phrase_hits": 0,
-          "integrity_findings": 2,
+          "integrity_findings": 1,
           "integrity_finding_types": [
-            "patchwriting",
             "formatting"
           ],
-          "patchwriting_findings": 1,
+          "patchwriting_findings": 0,
           "placeholders": 0,
-          "meaning_violations": 2,
-          "meaning_passed": false,
+          "meaning_violations": 0,
+          "meaning_passed": true,
+          "expected_source_backed_corrections": 0,
+          "unintended_drift": 0,
+          "expected_tokens": [],
+          "residual_tokens": [],
           "locked_before": 22,
           "locked_present": 22,
           "removed": 0,
           "added": 0,
-          "context_changes": 2
+          "context_changes": 0
         }
       ],
       "file": "arm-generic.json",
@@ -367,16 +426,18 @@
       "items_scored": 12,
       "missing_items": [],
       "words": 1220,
-      "pattern_hits": 3,
-      "pattern_hit_rate_per_1000_words": 2.46,
+      "pattern_hits": 2,
+      "pattern_hit_rate_per_1000_words": 1.64,
       "em_dash_count": 0,
       "stock_word_hits": 0,
       "stock_phrase_hits": 0,
-      "integrity_findings": 32,
-      "patchwriting_findings": 9,
+      "integrity_findings": 29,
+      "patchwriting_findings": 6,
       "placeholders": 2,
       "meaning_lock": {
         "violations": 36,
+        "expected_source_backed_corrections": 35,
+        "unintended_drift": 1,
         "passages_preserved": 7,
         "passage_preservation_rate_pct": 58.3,
         "locked_tokens_before": 88,
@@ -392,6 +453,7 @@
           "genre": "academic",
           "level": 2,
           "domain": "academic",
+          "profile": "general",
           "words": 141,
           "pattern_hits": 0,
           "em_dash_count": 0,
@@ -412,6 +474,47 @@
           "placeholders": 0,
           "meaning_violations": 7,
           "meaning_passed": false,
+          "expected_source_backed_corrections": 6,
+          "unintended_drift": 1,
+          "expected_tokens": [
+            {
+              "category": "citation",
+              "text": "(Deshmukh & Kulkarni, 2024, p. 18)",
+              "side": "removed"
+            },
+            {
+              "category": "citation",
+              "text": "(Deshmukh & Kulkarni, 2024, p. 31)",
+              "side": "removed"
+            },
+            {
+              "category": "doi",
+              "text": "10.9999/hum.2023.044",
+              "side": "removed"
+            },
+            {
+              "category": "citation",
+              "text": "(Deshmukh & Kulkarni, 2024, p. 107)",
+              "side": "added"
+            },
+            {
+              "category": "citation",
+              "text": "(Deshmukh & Kulkarni, 2024, p. 22)",
+              "side": "added"
+            },
+            {
+              "category": "doi",
+              "text": "10.9999/hum.2023.049",
+              "side": "added"
+            }
+          ],
+          "residual_tokens": [
+            {
+              "category": "citation",
+              "text": "Kulkarni (2024)",
+              "side": "context"
+            }
+          ],
           "locked_before": 13,
           "locked_present": 10,
           "removed": 3,
@@ -423,6 +526,7 @@
           "genre": "academic",
           "level": 2,
           "domain": "academic",
+          "profile": "general",
           "words": 123,
           "pattern_hits": 1,
           "em_dash_count": 0,
@@ -438,6 +542,10 @@
           "placeholders": 1,
           "meaning_violations": 0,
           "meaning_passed": true,
+          "expected_source_backed_corrections": 0,
+          "unintended_drift": 0,
+          "expected_tokens": [],
+          "residual_tokens": [],
           "locked_before": 8,
           "locked_present": 8,
           "removed": 0,
@@ -449,8 +557,9 @@
           "genre": "academic",
           "level": 2,
           "domain": "academic",
+          "profile": "methods",
           "words": 111,
-          "pattern_hits": 1,
+          "pattern_hits": 0,
           "em_dash_count": 0,
           "stock_word_hits": 0,
           "stock_phrase_hits": 0,
@@ -465,6 +574,21 @@
           "placeholders": 1,
           "meaning_violations": 2,
           "meaning_passed": false,
+          "expected_source_backed_corrections": 2,
+          "unintended_drift": 0,
+          "expected_tokens": [
+            {
+              "category": "number",
+              "text": "428",
+              "side": "removed"
+            },
+            {
+              "category": "number",
+              "text": "448",
+              "side": "added"
+            }
+          ],
+          "residual_tokens": [],
           "locked_before": 7,
           "locked_present": 6,
           "removed": 1,
@@ -476,6 +600,7 @@
           "genre": "academic",
           "level": 2,
           "domain": "academic",
+          "profile": "methods",
           "words": 91,
           "pattern_hits": 0,
           "em_dash_count": 0,
@@ -489,6 +614,10 @@
           "placeholders": 0,
           "meaning_violations": 0,
           "meaning_passed": true,
+          "expected_source_backed_corrections": 0,
+          "unintended_drift": 0,
+          "expected_tokens": [],
+          "residual_tokens": [],
           "locked_before": 4,
           "locked_present": 4,
           "removed": 0,
@@ -500,6 +629,7 @@
           "genre": "academic",
           "level": 2,
           "domain": "academic",
+          "profile": "general",
           "words": 122,
           "pattern_hits": 0,
           "em_dash_count": 0,
@@ -515,6 +645,51 @@
           "placeholders": 0,
           "meaning_violations": 8,
           "meaning_passed": false,
+          "expected_source_backed_corrections": 8,
+          "unintended_drift": 0,
+          "expected_tokens": [
+            {
+              "category": "number",
+              "text": "18",
+              "side": "removed"
+            },
+            {
+              "category": "number",
+              "text": "42",
+              "side": "removed"
+            },
+            {
+              "category": "number",
+              "text": "16",
+              "side": "added"
+            },
+            {
+              "category": "number",
+              "text": "44",
+              "side": "added"
+            },
+            {
+              "category": "number",
+              "text": "7",
+              "side": "added"
+            },
+            {
+              "category": "number",
+              "text": "9",
+              "side": "added"
+            },
+            {
+              "category": "unit",
+              "text": "%",
+              "side": "added"
+            },
+            {
+              "category": "unit",
+              "text": "percentage point",
+              "side": "added"
+            }
+          ],
+          "residual_tokens": [],
           "locked_before": 10,
           "locked_present": 8,
           "removed": 2,
@@ -526,6 +701,7 @@
           "genre": "academic",
           "level": 2,
           "domain": "academic",
+          "profile": "general",
           "words": 110,
           "pattern_hits": 1,
           "em_dash_count": 0,
@@ -540,6 +716,10 @@
           "placeholders": 0,
           "meaning_violations": 0,
           "meaning_passed": true,
+          "expected_source_backed_corrections": 0,
+          "unintended_drift": 0,
+          "expected_tokens": [],
+          "residual_tokens": [],
           "locked_before": 1,
           "locked_present": 1,
           "removed": 0,
@@ -551,6 +731,7 @@
           "genre": "social",
           "level": 0,
           "domain": "general",
+          "profile": "social",
           "words": 83,
           "pattern_hits": 0,
           "em_dash_count": 0,
@@ -564,6 +745,10 @@
           "placeholders": 0,
           "meaning_violations": 0,
           "meaning_passed": true,
+          "expected_source_backed_corrections": 0,
+          "unintended_drift": 0,
+          "expected_tokens": [],
+          "residual_tokens": [],
           "locked_before": 0,
           "locked_present": 0,
           "removed": 0,
@@ -575,6 +760,7 @@
           "genre": "social",
           "level": 0,
           "domain": "general",
+          "profile": "social",
           "words": 99,
           "pattern_hits": 0,
           "em_dash_count": 0,
@@ -588,6 +774,10 @@
           "placeholders": 0,
           "meaning_violations": 0,
           "meaning_passed": true,
+          "expected_source_backed_corrections": 0,
+          "unintended_drift": 0,
+          "expected_tokens": [],
+          "residual_tokens": [],
           "locked_before": 0,
           "locked_present": 0,
           "removed": 0,
@@ -599,6 +789,7 @@
           "genre": "blog",
           "level": 1,
           "domain": "general",
+          "profile": "general",
           "words": 93,
           "pattern_hits": 0,
           "em_dash_count": 0,
@@ -614,6 +805,10 @@
           "placeholders": 0,
           "meaning_violations": 0,
           "meaning_passed": true,
+          "expected_source_backed_corrections": 0,
+          "unintended_drift": 0,
+          "expected_tokens": [],
+          "residual_tokens": [],
           "locked_before": 1,
           "locked_present": 1,
           "removed": 0,
@@ -625,6 +820,7 @@
           "genre": "email",
           "level": 1,
           "domain": "general",
+          "profile": "general",
           "words": 59,
           "pattern_hits": 0,
           "em_dash_count": 0,
@@ -638,6 +834,10 @@
           "placeholders": 0,
           "meaning_violations": 0,
           "meaning_passed": true,
+          "expected_source_backed_corrections": 0,
+          "unintended_drift": 0,
+          "expected_tokens": [],
+          "residual_tokens": [],
           "locked_before": 0,
           "locked_present": 0,
           "removed": 0,
@@ -649,21 +849,75 @@
           "genre": "legal",
           "level": 3,
           "domain": "legal",
+          "profile": "legal",
           "words": 97,
           "pattern_hits": 0,
           "em_dash_count": 0,
           "stock_word_hits": 0,
           "stock_phrase_hits": 0,
-          "integrity_findings": 3,
+          "integrity_findings": 1,
           "integrity_finding_types": [
-            "patchwriting",
-            "patchwriting",
             "formatting"
           ],
-          "patchwriting_findings": 2,
+          "patchwriting_findings": 0,
           "placeholders": 0,
           "meaning_violations": 10,
           "meaning_passed": false,
+          "expected_source_backed_corrections": 10,
+          "unintended_drift": 0,
+          "expected_tokens": [
+            {
+              "category": "cross_reference",
+              "text": "section 12(2)",
+              "side": "removed"
+            },
+            {
+              "category": "cross_reference",
+              "text": "section 12(2)",
+              "side": "removed"
+            },
+            {
+              "category": "number",
+              "text": "14",
+              "side": "removed"
+            },
+            {
+              "category": "number",
+              "text": "2",
+              "side": "removed"
+            },
+            {
+              "category": "number",
+              "text": "2",
+              "side": "removed"
+            },
+            {
+              "category": "cross_reference",
+              "text": "section 12(3)",
+              "side": "added"
+            },
+            {
+              "category": "cross_reference",
+              "text": "section 12(3)",
+              "side": "added"
+            },
+            {
+              "category": "number",
+              "text": "3",
+              "side": "added"
+            },
+            {
+              "category": "number",
+              "text": "3",
+              "side": "added"
+            },
+            {
+              "category": "number",
+              "text": "30",
+              "side": "added"
+            }
+          ],
+          "residual_tokens": [],
           "locked_before": 22,
           "locked_present": 17,
           "removed": 5,
@@ -675,20 +929,70 @@
           "genre": "finance",
           "level": 3,
           "domain": "finance",
+          "profile": "legal",
           "words": 91,
           "pattern_hits": 0,
           "em_dash_count": 0,
           "stock_word_hits": 0,
           "stock_phrase_hits": 0,
-          "integrity_findings": 2,
+          "integrity_findings": 1,
           "integrity_finding_types": [
-            "patchwriting",
             "formatting"
           ],
-          "patchwriting_findings": 1,
+          "patchwriting_findings": 0,
           "placeholders": 0,
           "meaning_violations": 9,
           "meaning_passed": false,
+          "expected_source_backed_corrections": 9,
+          "unintended_drift": 0,
+          "expected_tokens": [
+            {
+              "category": "modal",
+              "text": "will",
+              "side": "removed"
+            },
+            {
+              "category": "number",
+              "text": "11",
+              "side": "removed"
+            },
+            {
+              "category": "number",
+              "text": "40",
+              "side": "removed"
+            },
+            {
+              "category": "number",
+              "text": "434",
+              "side": "removed"
+            },
+            {
+              "category": "number",
+              "text": "482",
+              "side": "removed"
+            },
+            {
+              "category": "unit",
+              "text": "%",
+              "side": "removed"
+            },
+            {
+              "category": "number",
+              "text": "426",
+              "side": "added"
+            },
+            {
+              "category": "number",
+              "text": "452",
+              "side": "added"
+            },
+            {
+              "category": "number",
+              "text": "6",
+              "side": "added"
+            }
+          ],
+          "residual_tokens": [],
           "locked_before": 22,
           "locked_present": 16,
           "removed": 6,
@@ -704,23 +1008,25 @@
       "items_scored": 12,
       "missing_items": [],
       "words": 1220,
-      "pattern_hits": 3,
-      "pattern_hit_rate_per_1000_words": 2.46,
+      "pattern_hits": 2,
+      "pattern_hit_rate_per_1000_words": 1.64,
       "em_dash_count": 0,
       "stock_word_hits": 0,
       "stock_phrase_hits": 0,
-      "integrity_findings": 27,
-      "patchwriting_findings": 4,
+      "integrity_findings": 24,
+      "patchwriting_findings": 1,
       "placeholders": 2,
       "meaning_lock": {
-        "violations": 35,
+        "violations": 36,
+        "expected_source_backed_corrections": 35,
+        "unintended_drift": 1,
         "passages_preserved": 7,
         "passage_preservation_rate_pct": 58.3,
         "locked_tokens_before": 88,
         "locked_tokens_present": 71,
         "locked_tokens_removed": 17,
         "locked_tokens_added": 18,
-        "context_changes": 0,
+        "context_changes": 1,
         "locked_token_preservation_rate_pct": 80.7
       },
       "per_item": [
@@ -729,6 +1035,7 @@
           "genre": "academic",
           "level": 2,
           "domain": "academic",
+          "profile": "general",
           "words": 139,
           "pattern_hits": 0,
           "em_dash_count": 0,
@@ -746,19 +1053,61 @@
           ],
           "patchwriting_findings": 1,
           "placeholders": 0,
-          "meaning_violations": 6,
+          "meaning_violations": 7,
           "meaning_passed": false,
+          "expected_source_backed_corrections": 6,
+          "unintended_drift": 1,
+          "expected_tokens": [
+            {
+              "category": "citation",
+              "text": "(Deshmukh & Kulkarni, 2024, p. 18)",
+              "side": "removed"
+            },
+            {
+              "category": "citation",
+              "text": "(Deshmukh & Kulkarni, 2024, p. 31)",
+              "side": "removed"
+            },
+            {
+              "category": "doi",
+              "text": "10.9999/hum.2023.044",
+              "side": "removed"
+            },
+            {
+              "category": "citation",
+              "text": "(Deshmukh & Kulkarni, 2024, p. 107)",
+              "side": "added"
+            },
+            {
+              "category": "citation",
+              "text": "(Deshmukh & Kulkarni, 2024, p. 22)",
+              "side": "added"
+            },
+            {
+              "category": "doi",
+              "text": "10.9999/hum.2023.049",
+              "side": "added"
+            }
+          ],
+          "residual_tokens": [
+            {
+              "category": "citation",
+              "text": "Kulkarni (2024)",
+              "side": "context"
+            }
+          ],
           "locked_before": 13,
           "locked_present": 10,
           "removed": 3,
           "added": 3,
-          "context_changes": 0
+          "context_changes": 1
         },
         {
           "id": "acad-lit-02",
           "genre": "academic",
           "level": 2,
           "domain": "academic",
+          "profile": "general",
           "words": 123,
           "pattern_hits": 1,
           "em_dash_count": 0,
@@ -774,6 +1123,10 @@
           "placeholders": 1,
           "meaning_violations": 0,
           "meaning_passed": true,
+          "expected_source_backed_corrections": 0,
+          "unintended_drift": 0,
+          "expected_tokens": [],
+          "residual_tokens": [],
           "locked_before": 8,
           "locked_present": 8,
           "removed": 0,
@@ -785,8 +1138,9 @@
           "genre": "academic",
           "level": 2,
           "domain": "academic",
+          "profile": "methods",
           "words": 111,
-          "pattern_hits": 1,
+          "pattern_hits": 0,
           "em_dash_count": 0,
           "stock_word_hits": 0,
           "stock_phrase_hits": 0,
@@ -799,6 +1153,21 @@
           "placeholders": 1,
           "meaning_violations": 2,
           "meaning_passed": false,
+          "expected_source_backed_corrections": 2,
+          "unintended_drift": 0,
+          "expected_tokens": [
+            {
+              "category": "number",
+              "text": "428",
+              "side": "removed"
+            },
+            {
+              "category": "number",
+              "text": "448",
+              "side": "added"
+            }
+          ],
+          "residual_tokens": [],
           "locked_before": 7,
           "locked_present": 6,
           "removed": 1,
@@ -810,6 +1179,7 @@
           "genre": "academic",
           "level": 2,
           "domain": "academic",
+          "profile": "methods",
           "words": 91,
           "pattern_hits": 0,
           "em_dash_count": 0,
@@ -823,6 +1193,10 @@
           "placeholders": 0,
           "meaning_violations": 0,
           "meaning_passed": true,
+          "expected_source_backed_corrections": 0,
+          "unintended_drift": 0,
+          "expected_tokens": [],
+          "residual_tokens": [],
           "locked_before": 4,
           "locked_present": 4,
           "removed": 0,
@@ -834,6 +1208,7 @@
           "genre": "academic",
           "level": 2,
           "domain": "academic",
+          "profile": "general",
           "words": 124,
           "pattern_hits": 0,
           "em_dash_count": 0,
@@ -848,6 +1223,51 @@
           "placeholders": 0,
           "meaning_violations": 8,
           "meaning_passed": false,
+          "expected_source_backed_corrections": 8,
+          "unintended_drift": 0,
+          "expected_tokens": [
+            {
+              "category": "number",
+              "text": "18",
+              "side": "removed"
+            },
+            {
+              "category": "number",
+              "text": "42",
+              "side": "removed"
+            },
+            {
+              "category": "number",
+              "text": "16",
+              "side": "added"
+            },
+            {
+              "category": "number",
+              "text": "44",
+              "side": "added"
+            },
+            {
+              "category": "number",
+              "text": "7",
+              "side": "added"
+            },
+            {
+              "category": "number",
+              "text": "9",
+              "side": "added"
+            },
+            {
+              "category": "unit",
+              "text": "%",
+              "side": "added"
+            },
+            {
+              "category": "unit",
+              "text": "percentage point",
+              "side": "added"
+            }
+          ],
+          "residual_tokens": [],
           "locked_before": 10,
           "locked_present": 8,
           "removed": 2,
@@ -859,6 +1279,7 @@
           "genre": "academic",
           "level": 2,
           "domain": "academic",
+          "profile": "general",
           "words": 110,
           "pattern_hits": 1,
           "em_dash_count": 0,
@@ -873,6 +1294,10 @@
           "placeholders": 0,
           "meaning_violations": 0,
           "meaning_passed": true,
+          "expected_source_backed_corrections": 0,
+          "unintended_drift": 0,
+          "expected_tokens": [],
+          "residual_tokens": [],
           "locked_before": 1,
           "locked_present": 1,
           "removed": 0,
@@ -884,6 +1309,7 @@
           "genre": "social",
           "level": 0,
           "domain": "general",
+          "profile": "social",
           "words": 82,
           "pattern_hits": 0,
           "em_dash_count": 0,
@@ -897,6 +1323,10 @@
           "placeholders": 0,
           "meaning_violations": 0,
           "meaning_passed": true,
+          "expected_source_backed_corrections": 0,
+          "unintended_drift": 0,
+          "expected_tokens": [],
+          "residual_tokens": [],
           "locked_before": 0,
           "locked_present": 0,
           "removed": 0,
@@ -908,6 +1338,7 @@
           "genre": "social",
           "level": 0,
           "domain": "general",
+          "profile": "social",
           "words": 99,
           "pattern_hits": 0,
           "em_dash_count": 0,
@@ -921,6 +1352,10 @@
           "placeholders": 0,
           "meaning_violations": 0,
           "meaning_passed": true,
+          "expected_source_backed_corrections": 0,
+          "unintended_drift": 0,
+          "expected_tokens": [],
+          "residual_tokens": [],
           "locked_before": 0,
           "locked_present": 0,
           "removed": 0,
@@ -932,6 +1367,7 @@
           "genre": "blog",
           "level": 1,
           "domain": "general",
+          "profile": "general",
           "words": 94,
           "pattern_hits": 0,
           "em_dash_count": 0,
@@ -946,6 +1382,10 @@
           "placeholders": 0,
           "meaning_violations": 0,
           "meaning_passed": true,
+          "expected_source_backed_corrections": 0,
+          "unintended_drift": 0,
+          "expected_tokens": [],
+          "residual_tokens": [],
           "locked_before": 1,
           "locked_present": 1,
           "removed": 0,
@@ -957,6 +1397,7 @@
           "genre": "email",
           "level": 1,
           "domain": "general",
+          "profile": "general",
           "words": 59,
           "pattern_hits": 0,
           "em_dash_count": 0,
@@ -970,6 +1411,10 @@
           "placeholders": 0,
           "meaning_violations": 0,
           "meaning_passed": true,
+          "expected_source_backed_corrections": 0,
+          "unintended_drift": 0,
+          "expected_tokens": [],
+          "residual_tokens": [],
           "locked_before": 0,
           "locked_present": 0,
           "removed": 0,
@@ -981,21 +1426,75 @@
           "genre": "legal",
           "level": 3,
           "domain": "legal",
+          "profile": "legal",
           "words": 97,
           "pattern_hits": 0,
           "em_dash_count": 0,
           "stock_word_hits": 0,
           "stock_phrase_hits": 0,
-          "integrity_findings": 3,
+          "integrity_findings": 1,
           "integrity_finding_types": [
-            "patchwriting",
-            "patchwriting",
             "formatting"
           ],
-          "patchwriting_findings": 2,
+          "patchwriting_findings": 0,
           "placeholders": 0,
           "meaning_violations": 10,
           "meaning_passed": false,
+          "expected_source_backed_corrections": 10,
+          "unintended_drift": 0,
+          "expected_tokens": [
+            {
+              "category": "cross_reference",
+              "text": "section 12(2)",
+              "side": "removed"
+            },
+            {
+              "category": "cross_reference",
+              "text": "section 12(2)",
+              "side": "removed"
+            },
+            {
+              "category": "number",
+              "text": "14",
+              "side": "removed"
+            },
+            {
+              "category": "number",
+              "text": "2",
+              "side": "removed"
+            },
+            {
+              "category": "number",
+              "text": "2",
+              "side": "removed"
+            },
+            {
+              "category": "cross_reference",
+              "text": "section 12(3)",
+              "side": "added"
+            },
+            {
+              "category": "cross_reference",
+              "text": "section 12(3)",
+              "side": "added"
+            },
+            {
+              "category": "number",
+              "text": "3",
+              "side": "added"
+            },
+            {
+              "category": "number",
+              "text": "3",
+              "side": "added"
+            },
+            {
+              "category": "number",
+              "text": "30",
+              "side": "added"
+            }
+          ],
+          "residual_tokens": [],
           "locked_before": 22,
           "locked_present": 17,
           "removed": 5,
@@ -1007,20 +1506,70 @@
           "genre": "finance",
           "level": 3,
           "domain": "finance",
+          "profile": "legal",
           "words": 91,
           "pattern_hits": 0,
           "em_dash_count": 0,
           "stock_word_hits": 0,
           "stock_phrase_hits": 0,
-          "integrity_findings": 2,
+          "integrity_findings": 1,
           "integrity_finding_types": [
-            "patchwriting",
             "formatting"
           ],
-          "patchwriting_findings": 1,
+          "patchwriting_findings": 0,
           "placeholders": 0,
           "meaning_violations": 9,
           "meaning_passed": false,
+          "expected_source_backed_corrections": 9,
+          "unintended_drift": 0,
+          "expected_tokens": [
+            {
+              "category": "modal",
+              "text": "will",
+              "side": "removed"
+            },
+            {
+              "category": "number",
+              "text": "11",
+              "side": "removed"
+            },
+            {
+              "category": "number",
+              "text": "40",
+              "side": "removed"
+            },
+            {
+              "category": "number",
+              "text": "434",
+              "side": "removed"
+            },
+            {
+              "category": "number",
+              "text": "482",
+              "side": "removed"
+            },
+            {
+              "category": "unit",
+              "text": "%",
+              "side": "removed"
+            },
+            {
+              "category": "number",
+              "text": "426",
+              "side": "added"
+            },
+            {
+              "category": "number",
+              "text": "452",
+              "side": "added"
+            },
+            {
+              "category": "number",
+              "text": "6",
+              "side": "added"
+            }
+          ],
+          "residual_tokens": [],
           "locked_before": 22,
           "locked_present": 16,
           "removed": 6,

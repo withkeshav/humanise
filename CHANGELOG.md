@@ -9,6 +9,11 @@ All notable changes to Humanise are recorded here. The format follows [Keep a Ch
 - Version-agnostic evaluation scorer `benchmark/scripts/score_eval.py` with saved run scoring, metadata capture from `git_sha` and `humanise.json`, `--compare` summary diffs, and blinded `rater-bundle/` generation from Arm A and Arm C outputs, plus `benchmark/data/guardrail-cases.json` with eight deterministic guardrail fixtures and tests in `tests/test_benchmark.py`.
 - Saved model-output evaluation run under `benchmark/results/runs/2026-12-22-deepseek-v4-1-flash-f9db853/` with three arm outputs, guardrail outputs, pre-repair and post-repair verified outputs, `summary.json`, `report.md`, and blinded rater bundle.
 
+### Changed
+
+- Refined deterministic tools from the evaluation run: `integrity_check.py` accepts optional `level` and `domain` flags (and MCP tool arguments) and scopes patchwriting away from faithfully preserved Level 3 legal/finance clauses and numeric metric spans; `meaning_diff.py` context checks now flag meaning-shifting neighbors only; `lint.py` adds `general`, `methods`, `social`, `legal`, and `technical` profiles (CLI, `.humaniserc.json`, and `humanise_lint(profile=...)`); and `score_eval.py` splits raw meaning-lock counts into expected source-backed corrections and unintended drift while passing per-passage level, domain, and profile into scoring.
+- Re-scored the saved evaluation run without changing model outputs and refreshed the deterministic baseline report after the meaning-context refinement.
+
 ## [0.1.5] - 2026-12-22
 
 ### Added

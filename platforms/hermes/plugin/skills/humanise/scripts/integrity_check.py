@@ -29,6 +29,8 @@ import urllib.request
 from pathlib import Path
 
 FORMATS = ("text", "json", "sarif")
+LEVELS = (0, 1, 2, 3)
+DOMAINS = ("general", "academic", "legal", "finance", "technical")
 USER_AGENT = "Humanise/0.1.5 (+https://github.com/withkeshav/humanise)"
 DOI_RE = re.compile(r"\b10\.\d{4,9}/[-._;()/:A-Za-z0-9]+", re.IGNORECASE)
 YEAR_RE = re.compile(r"\b((?:19|20)\d{2}[a-z]?)\b", re.IGNORECASE)
@@ -115,6 +117,73 @@ def _tokens(text: str) -> list[dict]:
     ]
 
 
+NUMERIC_UNIT_HEADER_WORDS = {
+    "inr", "usd", "eur", "gbp", "jpy", "aud", "cad", "chf", "cny",
+    "crore", "crores", "lakh", "lakhs", "million", "billion", "trillion", "thousand",
+    "bn", "mn", "percent", "pct", "percentage", "point", "points", "basis", "bps",
+    "mg", "kg", "km", "cm", "mm", "ml", "hz", "khz", "mhz", "ghz", "kw", "mw",
+    "gb", "mb", "kb", "tb", "revenue", "revenues", "income", "margin", "margins",
+    "profit", "profits", "sales", "ebitda", "ebit", "gaap", "non", "adjusted",
+    "unaudited", "projected", "estimated", "guidance", "forecast", "q1", "q2", "q3",
+    "q4", "fy", "h1", "h2", "table", "figure", "appendix", "note", "notes", "source",
+    "total", "gross", "net", "operating", "loss", "losses", "earnings", "quarter",
+    "quarters", "year", "years", "half", "full", "fiscal", "annual", "quarterly",
+    "monthly", "daily", "average", "per", "share", "shares", "the", "of", "and", "to",
+    "in", "for", "on", "at", "by", "from", "a", "an", "m", "g", "l", "s", "h", "k",
+}
+LOCKED_CLAUSE_BOUNDARY_RE = re.compile(
+    r"(?:[,;:.!?\n]+|\b(?:and|but|while|whereas|although|though|because)\b)",
+    re.IGNORECASE,
+)
+
+
+def _is_numeric_unit_header_fragment(text: str) -> bool:
+    words = [match.group(0).lower() for match in TOKEN_RE.finditer(text)]
+    return not words or all(word in NUMERIC_UNIT_HEADER_WORDS for word in words)
+
+
+def _mask_locked_clauses(text: str, level: int | None, domain: str) -> str:
+    """Mask legal/finance clauses that contain locked operative or numeric spans."""
+    if level != 3 or domain not in ("legal", "finance"):
+        return text
+    scripts_dir = str(Path(__file__).resolve().parent)
+    if scripts_dir not in sys.path:
+        sys.path.insert(0, scripts_dir)
+    try:
+        import meaning_diff  # noqa: PLC0415
+        _plain, occurrences = meaning_diff.extract_occurrences(text, level, domain)
+    except Exception:
+        return text
+    spans = [
+        (item["start"], item["end"])
+        for item in occurrences
+        if item.get("start", -1) >= 0 and item.get("end", 0) > item.get("start", -1)
+    ]
+    if not spans:
+        return text
+    segments: list[tuple[int, int]] = []
+    pos = 0
+    for match in LOCKED_CLAUSE_BOUNDARY_RE.finditer(text):
+        if match.start() > pos:
+            segments.append((pos, match.start()))
+        pos = match.end()
+    if pos < len(text):
+        segments.append((pos, len(text)))
+    mask_spans = [
+        (start, end)
+        for start, end in segments
+        if any(start < occ_end and end > occ_start for occ_start, occ_end in spans)
+    ]
+    if not mask_spans:
+        return text
+    chars = list(text)
+    for start, end in mask_spans:
+        for idx in range(start, end):
+            if chars[idx] != "\n":
+                chars[idx] = " "
+    return "".join(chars)
+
+
 def _normalise_author(value: str) -> str:
     return re.sub(r"[^a-z0-9]+", " ", value.lower()).strip()
 
@@ -139,18 +208,28 @@ def _surnames_from_author_text(author_text: str) -> list[str]:
     return surnames
 
 
-def check_patchwriting(draft: str, sources: list[dict[str, str]] | dict[str, str]) -> list[dict]:
+def check_patchwriting(
+    draft: str,
+    sources: list[dict[str, str]] | dict[str, str],
+    *,
+    level: int | None = None,
+    domain: str = "general",
+) -> list[dict]:
     """Return copied-run and distinctive n-gram findings outside quotes and blockquotes."""
+    if level is not None and level not in LEVELS:
+        raise ValueError("level must be one of 0, 1, 2, 3")
+    if domain not in DOMAINS:
+        raise ValueError("domain must be general, academic, legal, finance, or technical")
     if isinstance(sources, dict):
         source_items = list(sources.items())
     else:
         source_items = [(item.get("name", f"source-{idx + 1}"), item.get("text", "")) for idx, item in enumerate(sources)]
-    masked_draft = _mask_for_patchwriting(draft)
+    masked_draft = _mask_for_patchwriting(_mask_locked_clauses(draft, level, domain))
     draft_tokens = _tokens(masked_draft)
     findings: list[dict] = []
 
     for source_name, source_text in source_items:
-        masked_source = _mask_for_patchwriting(source_text)
+        masked_source = _mask_for_patchwriting(_mask_locked_clauses(source_text, level, domain))
         source_tokens = _tokens(masked_source)
         if len(draft_tokens) < 3 or len(source_tokens) < 3:
             continue
@@ -184,19 +263,21 @@ def check_patchwriting(draft: str, sources: list[dict[str, str]] | dict[str, str
                 char_end = draft_tokens[index + best_len - 1]["end"]
                 copied_spans.append((char_start, char_end))
                 covered_spans.append((char_start, char_end))
-                findings.append(
-                    {
-                        "category": "G",
-                        "type": "patchwriting",
-                        "kind": "copied_run",
-                        "source": source_name,
-                        "words": best_len,
-                        "text": " ".join(token["word"] for token in draft_tokens[index : index + best_len]),
-                        "line": _line_at(draft, char_start),
-                        "snippet": _snippet_at(draft, char_start),
-                        "message": f"Copied run of {best_len} words matches {source_name}.",
-                    }
-                )
+                matched_text = " ".join(token["word"] for token in draft_tokens[index : index + best_len])
+                if not _is_numeric_unit_header_fragment(matched_text):
+                    findings.append(
+                        {
+                            "category": "G",
+                            "type": "patchwriting",
+                            "kind": "copied_run",
+                            "source": source_name,
+                            "words": best_len,
+                            "text": matched_text,
+                            "line": _line_at(draft, char_start),
+                            "snippet": _snippet_at(draft, char_start),
+                            "message": f"Copied run of {best_len} words matches {source_name}.",
+                        }
+                    )
                 index += best_len
                 continue
             index += 1
@@ -228,19 +309,21 @@ def check_patchwriting(draft: str, sources: list[dict[str, str]] | dict[str, str
                 char_end = draft_nonstop[index + best_len - 1]["end"]
                 overlaps_run = any(char_start < end and start < char_end for start, end in copied_spans)
                 if not overlaps_run and not any(char_start < end and start < char_end for start, end in covered_spans):
-                    findings.append(
-                        {
-                            "category": "G",
-                            "type": "patchwriting",
-                            "kind": "distinctive_ngram",
-                            "source": source_name,
-                            "words": best_len,
-                            "text": " ".join(token["word"] for token in draft_nonstop[index : index + best_len]),
-                            "line": _line_at(draft, char_start),
-                            "snippet": _snippet_at(draft, char_start),
-                            "message": f"Distinctive {best_len}-word n-gram matches {source_name}.",
-                        }
-                    )
+                    matched_text = " ".join(token["word"] for token in draft_nonstop[index : index + best_len])
+                    if not _is_numeric_unit_header_fragment(matched_text):
+                        findings.append(
+                            {
+                                "category": "G",
+                                "type": "patchwriting",
+                                "kind": "distinctive_ngram",
+                                "source": source_name,
+                                "words": best_len,
+                                "text": matched_text,
+                                "line": _line_at(draft, char_start),
+                                "snippet": _snippet_at(draft, char_start),
+                                "message": f"Distinctive {best_len}-word n-gram matches {source_name}.",
+                            }
+                        )
                     covered_spans.append((char_start, char_end))
                     index += best_len
                     continue
@@ -595,9 +678,15 @@ def audit_integrity(
     verify_dois: bool = False,
     opener=None,
     timeout: float = 10.0,
+    level: int | None = None,
+    domain: str = "general",
 ) -> dict:
+    if level is not None and level not in LEVELS:
+        raise ValueError("level must be one of 0, 1, 2, 3")
+    if domain not in DOMAINS:
+        raise ValueError("domain must be general, academic, legal, finance, or technical")
     source_value = sources or {}
-    patchwriting = check_patchwriting(draft, source_value)
+    patchwriting = check_patchwriting(draft, source_value, level=level, domain=domain)
     citations = audit_citations(draft)
     placeholders = find_placeholders(draft)
     formatting = audit_formatting(draft)
@@ -651,6 +740,8 @@ def audit_integrity(
     return {
         "draft": "<text>",
         "sources": source_names,
+        "level": level,
+        "domain": domain,
         "patchwriting": patchwriting,
         "citation_audit": citations,
         "placeholders": placeholders,
@@ -755,6 +846,8 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Deterministic Humanise patchwriting and citation auditor.")
     parser.add_argument("--draft", required=True, metavar="FILE", help="Draft file to audit")
     parser.add_argument("--source", action="append", default=[], metavar="FILE", help="Source file to compare; repeatable")
+    parser.add_argument("--level", type=int, choices=LEVELS, default=None, help="Optional meaning-lock level for scoped patchwriting")
+    parser.add_argument("--domain", choices=DOMAINS, default="general", help="Domain for meaning-lock scope (default: general)")
     parser.add_argument("--verify-dois", action="store_true", help="Check DOIs against Crossref; sends only DOIs")
     parser.add_argument("--format", choices=FORMATS, default="text", help="Output format")
     parser.add_argument("--json", action="store_true", help="Print JSON instead of text")
@@ -773,7 +866,13 @@ def main(argv: list[str] | None = None) -> int:
             print(f"integrity_check.py: file not found: {source_name}", file=sys.stderr)
             return 2
         sources[source_name] = _read_text(source_path)
-    result = audit_integrity(_read_text(draft_path), sources, verify_dois=args.verify_dois)
+    result = audit_integrity(
+        _read_text(draft_path),
+        sources,
+        verify_dois=args.verify_dois,
+        level=args.level,
+        domain=args.domain,
+    )
     result["draft"] = str(draft_path)
     output_format = "json" if args.json else args.format
     if output_format == "json":

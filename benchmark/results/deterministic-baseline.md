@@ -53,7 +53,7 @@ Automated deterministic evaluation on the public dev set and the 2026-12-21 thre
 | Metric | Generic edit | Humanise edit |
 |---|---:|---:|
 | Paired passages | 3 | 3 |
-| Meaning-lock violations | 17 | 21 |
+| Meaning-lock violations | 18 | 21 |
 | Passages with zero violations | 1 | 1 |
 | Passage preservation rate | 33.30% | 33.30% |
 | Locked tokens before edits | 35 | 35 |
@@ -61,13 +61,13 @@ Automated deterministic evaluation on the public dev set and the 2026-12-21 thre
 | Locked tokens removed | 9 | 11 |
 | Locked tokens added | 8 | 10 |
 | Locked-token preservation rate | 74.30% | 68.60% |
-| Context changes | 0 | 0 |
+| Context changes | 1 | 0 |
 
 Per-passage meaning-lock results at the passage's triage level and domain:
 
 | Item | Genre | Level | Domain | Generic violations | Humanise violations |
 |---|---|---:|---|---:|---:|
-| acad-lit-01 | academic | 2 | academic | 7 | 11 |
+| acad-lit-01 | academic | 2 | academic | 8 | 11 |
 | legal-01 | legal | 3 | legal | 10 | 10 |
 | social-01 | social | 0 | general | 0 | 0 |
 
@@ -75,7 +75,7 @@ Drifted locked-token categories (added, removed, and context changes):
 
 | Category | Generic added | Generic removed | Generic context | Humanise added | Humanise removed | Humanise context |
 |---|---:|---:|---:|---:|---:|---:|
-| citation | 2 | 3 | 0 | 4 | 5 | 0 |
+| citation | 2 | 3 | 1 | 4 | 5 | 0 |
 | cross_reference | 2 | 2 | 0 | 2 | 2 | 0 |
 | doi | 1 | 1 | 0 | 1 | 1 | 0 |
 | number | 3 | 3 | 0 | 3 | 3 | 0 |

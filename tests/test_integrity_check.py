@@ -68,6 +68,55 @@ class PatchwritingTests(unittest.TestCase):
         findings = integrity_check.check_patchwriting("The report is here today.", {"s": "The report is here."})
         self.assertEqual(findings, [])
 
+    def test_level_three_legal_preserved_clause_is_not_patchwriting(self):
+        source = (
+            "Clause 7.2: where an invoice remains unpaid for more than 30 days after the due date, "
+            "the Supplier may suspend deliveries after written notice."
+        )
+        draft = (
+            "Clause 7.2: Where an invoice remains unpaid for more than 30 days after the due date, "
+            "the Supplier may suspend deliveries after written notice."
+        )
+        self.assertTrue(integrity_check.check_patchwriting(draft, {"source.md": source}))
+        self.assertEqual(
+            integrity_check.check_patchwriting(draft, {"source.md": source}, level=3, domain="legal"),
+            [],
+        )
+
+    def test_level_three_legal_still_flags_prose_patchwriting(self):
+        source = (
+            "The policy explains the background to the scheme in considerable detail and the Supplier shall comply with it."
+        )
+        draft = (
+            "The policy explains the background to the scheme in considerable detail. "
+            "The Supplier shall comply with it."
+        )
+        findings = integrity_check.check_patchwriting(
+            draft, {"source.md": source}, level=3, domain="legal"
+        )
+        self.assertTrue(any(item["kind"] == "copied_run" for item in findings), findings)
+
+    def test_level_three_finance_metric_span_and_headers_are_not_patchwriting(self):
+        source = "Revenue: INR 452 crore (Q1 FY2026) versus INR 426 crore (Q1 FY2025), up 6%."
+        draft = "Kestrel Logistics reported revenue of INR 452 crore for the quarter ended 30 June 2025, up 6% from INR 426 crore."
+        self.assertEqual(
+            integrity_check.check_patchwriting(draft, {"release.md": source}, level=3, domain="finance"),
+            [],
+        )
+        self.assertEqual(
+            integrity_check.check_patchwriting("Revenue INR crore", {"header": "Revenue INR crore"}),
+            [],
+        )
+
+    def test_academic_patchwriting_stays_strict(self):
+        source = "Quantum lattice entanglement stabilises optical cavities in the experiment."
+        draft = "Earlier work on quantum lattice entanglement appears in the appendix."
+        findings = integrity_check.check_patchwriting(
+            draft, {"paper.md": source}, level=2, domain="academic"
+        )
+        self.assertTrue(findings)
+        self.assertTrue(any(item["kind"] == "distinctive_ngram" for item in findings))
+
 
 class CitationAuditTests(unittest.TestCase):
     def test_apa_bidirectional_audit(self):
@@ -258,6 +307,33 @@ class IntegrityCliTests(unittest.TestCase):
             sarif = json.loads(proc_sarif.stdout)
             self.assertEqual(sarif["version"], "2.1.0")
             self.assertTrue(sarif["runs"][0]["results"])
+
+    def test_cli_level_domain_scopes_patchwriting(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            draft = root / "draft.md"
+            source = root / "source.md"
+            source.write_text(
+                "Clause 7.2: where an invoice remains unpaid for more than 30 days after the due date, "
+                "the Supplier may suspend deliveries after written notice.",
+                encoding="utf-8",
+            )
+            draft.write_text(
+                "Clause 7.2: Where an invoice remains unpaid for more than 30 days after the due date, "
+                "the Supplier may suspend deliveries after written notice.",
+                encoding="utf-8",
+            )
+            default = run_audit("--draft", str(draft), "--source", str(source), "--json")
+            self.assertEqual(default.returncode, 0, default.stderr)
+            self.assertTrue(json.loads(default.stdout)["patchwriting"])
+            scoped = run_audit(
+                "--draft", str(draft), "--source", str(source), "--json", "--level", "3", "--domain", "legal"
+            )
+            self.assertEqual(scoped.returncode, 0, scoped.stderr)
+            data = json.loads(scoped.stdout)
+            self.assertEqual(data["patchwriting"], [])
+            self.assertEqual(data["level"], 3)
+            self.assertEqual(data["domain"], "legal")
 
     def test_cli_missing_files(self):
         self.assertEqual(run_audit("--draft", "missing_draft_123.md").returncode, 2)

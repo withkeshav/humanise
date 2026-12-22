@@ -300,6 +300,84 @@ class LintConfigAndSarif(unittest.TestCase):
             self.assertEqual(run_lint(str(draft)).returncode, 2)
             (root / ".humaniserc.json").write_text(json.dumps({"em_dash": "sometimes"}), encoding="utf-8")
             self.assertEqual(run_lint(str(draft)).returncode, 2)
+            (root / ".humaniserc.json").write_text(json.dumps({"profile": "fiction"}), encoding="utf-8")
+            self.assertEqual(run_lint(str(draft)).returncode, 2)
+
+    def test_genre_profiles_suppress_functional_rhythm_warnings(self):
+        em = "\u2014"
+        sentences = [
+            "The team reviewed the survey data carefully and found that most respondents preferred shorter reports.",
+            "The team reviewed the interview notes carefully and found that most managers preferred clearer summaries.",
+            "The team reviewed the workshop feedback carefully and found that most clients preferred simpler updates.",
+            "The team reviewed the monthly accounts carefully and found that most partners preferred earlier briefings.",
+            "The team reviewed the support tickets carefully and found that most users preferred shorter replies.",
+            "The team reviewed the project schedule carefully and found that most suppliers preferred firmer dates.",
+            "The team reviewed the pilot results carefully and found that most operators preferred calmer handovers.",
+            "The team reviewed the training record carefully and found that most new staff preferred shorter sessions.",
+            "The team reviewed the risk register carefully and found that most directors preferred clearer owners.",
+        ]
+        short_text = (
+            " ".join(sentences[:6])
+            + f" Moreover, we delve into the plan. Not only is it fast, but it is also cheap. "
+            + f"The plan is {em} ready [CITATION NEEDED: source]."
+        )
+        long_text = " ".join(sentences)
+        self.assertLess(len(short_text.split()), 120)
+        self.assertGreaterEqual(len(long_text.split()), 120)
+        rhythm_markers = (
+            "run(s) of 3+ consecutive sentences",
+            "% of sentences sit in the 10 to 20 word band",
+        )
+        general = lint.analyse(short_text)
+        self.assertTrue(any(marker in finding["message"] for finding in general["findings"] for marker in rhythm_markers))
+        for profile in ("methods", "technical", "legal"):
+            result = lint.analyse(short_text, profile=profile)
+            messages = [finding["message"] for finding in result["findings"]]
+            self.assertFalse(any(marker in message for message in messages for marker in rhythm_markers), (profile, messages))
+            self.assertTrue(any(message.startswith("Stock vocabulary:") for message in messages), profile)
+            self.assertTrue(any(message.startswith("Em dashes:") for message in messages), profile)
+            self.assertTrue(any(message.startswith("Connectors and filler") for message in messages), profile)
+            self.assertTrue(any(message.startswith("Placeholders:") for message in messages), profile)
+        social_short = lint.analyse(short_text, profile="social")
+        short_messages = [finding["message"] for finding in social_short["findings"]]
+        self.assertFalse(any(marker in message for message in short_messages for marker in rhythm_markers), short_messages)
+        self.assertTrue(any(message.startswith("Stock vocabulary:") for message in short_messages))
+        self.assertTrue(any(message.startswith("Em dashes:") for message in short_messages))
+        self.assertTrue(any(message.startswith("Negative parallelism:") for message in short_messages))
+        self.assertTrue(any(message.startswith("Connectors and filler") for message in short_messages))
+        social_long = lint.analyse(long_text, profile="social")
+        self.assertTrue(
+            any(marker in finding["message"] for finding in social_long["findings"] for marker in rhythm_markers)
+        )
+
+    def test_profile_cli_and_config(self):
+        text = " ".join([
+            "The team reviewed the survey data carefully and found that most respondents preferred shorter reports.",
+            "The team reviewed the interview notes carefully and found that most managers preferred clearer summaries.",
+            "The team reviewed the workshop feedback carefully and found that most clients preferred simpler updates.",
+            "The team reviewed the monthly accounts carefully and found that most partners preferred earlier briefings.",
+            "The team reviewed the support tickets carefully and found that most users preferred shorter replies.",
+            "The team reviewed the project schedule carefully and found that most suppliers preferred firmer dates. We delve into it.",
+        ])
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            draft = root / "draft.md"
+            draft.write_text(text, encoding="utf-8")
+            rhythm = "run(s) of 3+ consecutive sentences"
+            methods = run_lint(str(draft), "--json", "--profile", "methods")
+            self.assertEqual(methods.returncode, 0, methods.stderr)
+            data = json.loads(methods.stdout)
+            self.assertFalse(any(rhythm in finding["message"] for finding in data["findings"]))
+            self.assertTrue(any("Stock vocabulary" in finding["message"] for finding in data["findings"]))
+            text_out = run_lint(str(draft), "--profile", "methods")
+            self.assertEqual(text_out.returncode, 0, text_out.stderr)
+            self.assertNotIn("similar-length sentences in a row", text_out.stdout)
+            self.assertNotIn("In the 10 to 20 word band", text_out.stdout)
+            (root / ".humaniserc.json").write_text(json.dumps({"profile": "legal"}), encoding="utf-8")
+            config = run_lint(str(draft), "--json")
+            self.assertEqual(config.returncode, 0, config.stderr)
+            config_data = json.loads(config.stdout)
+            self.assertFalse(any(rhythm in finding["message"] for finding in config_data["findings"]))
 
 
 class LockedContextAndMeaningCarriers(unittest.TestCase):

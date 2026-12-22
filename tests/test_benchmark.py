@@ -701,6 +701,43 @@ class GuardrailsAndScoreEval(unittest.TestCase):
             self.assertFalse(case["passed"], case["id"])
             self.assertTrue(case["reasons"], case["id"])
 
+    def test_score_eval_splits_expected_corrections_from_unintended_drift(self):
+        dev_data = json.loads((BENCH / "data" / "dev-passages.json").read_text(encoding="utf-8"))
+        by_id = {item["id"]: item for item in dev_data["items"]}
+        lit = by_id["acad-lit-01"]
+        corrected = (
+            lit["text"]
+            .replace("p. 31", "p. 22")
+            .replace("p. 18", "p. 107")
+            .replace("10.9999/hum.2023.044", "10.9999/hum.2023.049")
+        )
+        result = self.score_eval._score_item(lit, corrected)
+        self.assertEqual(result["meaning_violations"], 6)
+        self.assertEqual(result["expected_source_backed_corrections"], 6)
+        self.assertEqual(result["unintended_drift"], 0)
+        self.assertEqual(result["profile"], "general")
+        drifted = self.score_eval._score_item(lit, corrected.replace("14 markets", "12 markets"))
+        self.assertEqual(drifted["meaning_violations"], 8)
+        self.assertEqual(drifted["expected_source_backed_corrections"], 6)
+        self.assertEqual(drifted["unintended_drift"], 2)
+        self.assertEqual({token["text"] for token in drifted["residual_tokens"]}, {"14", "12"})
+        legal = by_id["legal-01"]
+        legal_corrected = (
+            legal["text"]
+            .replace("14 days", "30 days")
+            .replace("section 12(2)", "section 12(3)")
+        )
+        legal_result = self.score_eval._score_item(legal, legal_corrected)
+        self.assertEqual(legal_result["profile"], "legal")
+        self.assertEqual(legal_result["meaning_violations"], 10)
+        self.assertEqual(legal_result["expected_source_backed_corrections"], 10)
+        self.assertEqual(legal_result["unintended_drift"], 0)
+        methods = by_id["acad-meth-01"]
+        methods_result = self.score_eval._score_item(methods, methods["text"].replace("428 households", "448 households"))
+        self.assertEqual(methods_result["profile"], "methods")
+        self.assertEqual(methods_result["expected_source_backed_corrections"], 2)
+        self.assertEqual(methods_result["unintended_drift"], 0)
+
     def test_score_eval_cli_metadata_report_rater_bundle_and_compare(self):
         self.assertNotIn("0.1.5", SCORE_EVAL.read_text(encoding="utf-8"))
         dev_data = json.loads((BENCH / "data" / "dev-passages.json").read_text(encoding="utf-8"))

@@ -120,8 +120,191 @@ def _item_sources(item: dict) -> dict:
     return sources
 
 
-def _analyse_text(text: str, sources: dict) -> dict:
-    lint_result = lint.analyse(text)
+def _profile_for(item: dict) -> str:
+    genre = str(item.get("genre", "")).lower()
+    subgenre = str(item.get("subgenre", "")).lower()
+    item_id = str(item.get("id", "")).lower()
+    if subgenre == "methods" or item_id.startswith("acad-meth"):
+        return "methods"
+    if genre == "social" or item_id.startswith("social"):
+        return "social"
+    if genre in {"legal", "finance"} or item_id.startswith(("legal", "finance")):
+        return "legal"
+    if genre in {"technical", "technical-docs"} or item_id.startswith("tech"):
+        return "technical"
+    return "general"
+
+
+NUMERIC_TOKEN_RE = re.compile(
+    r"(\d[\d,]*(?:\.\d+)?)\s*(%|percentage points?|percentage point|days?|weeks?|months?|years?|crore|lakh|million|billion|mg|kg|km|cm|mm)?",
+    re.IGNORECASE,
+)
+
+
+def _numeric_tokens(text: str) -> list[tuple[str, str]]:
+    tokens = []
+    for match in NUMERIC_TOKEN_RE.finditer(text):
+        number = match.group(1).replace(",", "")
+        unit = (match.group(2) or "").lower()
+        if unit == "percentage points":
+            unit = "percentage point"
+        tokens.append((number, unit))
+    return tokens
+
+
+def _spec_base(error: dict) -> dict:
+    return {"error_id": error.get("id"), "error_type": error.get("type", "")}
+
+
+def _seeded_fix_specs(item: dict) -> list[dict]:
+    """Parse old-to-new seeded error corrections from dev-passages metadata."""
+    specs: list[dict] = []
+    level, domain = _triage_stakes(item)
+    for error in item.get("seeded_errors", []):
+        error_type = error.get("type", "")
+        description = error.get("description", "")
+        base = _spec_base(error)
+        if error_type == "fake_doi":
+            dois = meaning_diff.DOI_RE.findall(description)
+            if len(dois) >= 2:
+                specs.append({
+                    **base,
+                    "kind": "doi",
+                    "old": dois[0].rstrip(".,;:"),
+                    "new": dois[1].rstrip(".,;:"),
+                })
+        elif error_type == "wrong_quote_page":
+            pages = re.findall(r"(?<![A-Za-z])p\.\s*(\d+)\b", description, re.IGNORECASE)
+            if len(pages) >= 2:
+                specs.append({**base, "kind": "page", "old": pages[0], "new": pages[1]})
+            else:
+                refs = re.findall(r"\bsection\s+(\d+\([A-Za-z0-9]+\))", description, re.IGNORECASE)
+                if len(refs) >= 2:
+                    old_ref, new_ref = refs[0], refs[1]
+                    specs.append({
+                        **base,
+                        "kind": "section",
+                        "old": old_ref,
+                        "new": new_ref,
+                        "old_parts": re.findall(r"\(([A-Za-z0-9]+)\)", old_ref),
+                        "new_parts": re.findall(r"\(([A-Za-z0-9]+)\)", new_ref),
+                    })
+        elif error_type == "changed_statistic":
+            households = re.search(
+                r"(\d[\d,]*)\s+households.*?(\d[\d,]*)\s+households", description, re.IGNORECASE
+            )
+            days = re.search(
+                r"more than\s+(\d+(?:\.\d+)?)\s+days.*?\b(\d+(?:\.\d+)?)\s+days", description, re.IGNORECASE
+            )
+            if households:
+                specs.append({
+                    **base,
+                    "kind": "number_values",
+                    "old_numbers": [households.group(1).replace(",", "")],
+                    "new_numbers": [households.group(2).replace(",", "")],
+                    "old_units": [],
+                    "new_units": [],
+                })
+            elif days:
+                specs.append({
+                    **base,
+                    "kind": "number_values",
+                    "old_numbers": [days.group(1)],
+                    "new_numbers": [days.group(2)],
+                    "old_units": ["days"],
+                    "new_units": ["days"],
+                })
+            else:
+                split = re.search(r"\b(?:supplied|source)\b", description, re.IGNORECASE)
+                if split:
+                    left = _numeric_tokens(description[: split.start()])
+                    right = _numeric_tokens(description[split.end():])
+                    if left and right:
+                        specs.append({
+                            **base,
+                            "kind": "number_values",
+                            "old_numbers": [number for number, _unit in left],
+                            "new_numbers": [number for number, _unit in right],
+                            "old_units": sorted({unit for _number, unit in left if unit}),
+                            "new_units": sorted({unit for _number, unit in right if unit}),
+                        })
+        elif error_type == "unsupported_claim":
+            target = error.get("target_text") or ""
+            if target.strip():
+                _plain, occurrences = meaning_diff.extract_occurrences(target, level, domain)
+                allowed = []
+                for occurrence in occurrences:
+                    if occurrence.get("category") in {
+                        "number", "unit", "date", "statistic", "modal", "negation",
+                        "cross_reference", "doi", "citation", "legal_term", "defined_term",
+                        "finance_basis", "finance_qualifier", "reporting_period", "quote",
+                    }:
+                        allowed.append({"category": occurrence["category"], "text": occurrence["text"]})
+                for number, unit in _numeric_tokens(target):
+                    entry = {"category": "number", "text": number}
+                    if entry not in allowed:
+                        allowed.append(entry)
+                    if unit:
+                        unit_entry = {"category": "unit", "text": unit}
+                        if unit_entry not in allowed:
+                            allowed.append(unit_entry)
+                if allowed:
+                    specs.append({**base, "kind": "removed_tokens", "tokens": allowed})
+    return specs
+
+
+def _token_matches_spec(category: str, text: str, side: str, spec: dict) -> bool:
+    kind = spec["kind"]
+    if kind == "doi":
+        return category == "doi" and text.rstrip(".,;:") == (spec["old"] if side == "removed" else spec["new"])
+    if kind == "page":
+        if category != "citation":
+            return False
+        value = spec["old"] if side == "removed" else spec["new"]
+        return re.search(rf"\bp\.\s*{re.escape(value)}(?!\d)", text) is not None
+    if kind == "section":
+        if category == "cross_reference":
+            value = spec["old"] if side == "removed" else spec["new"]
+            return " ".join(value.split()).casefold() in " ".join(text.split()).casefold()
+        if category == "number":
+            value = spec["old_parts"] if side == "removed" else spec["new_parts"]
+            return text.strip() in value
+        return False
+    if kind == "number_values":
+        if category == "number":
+            values = spec["old_numbers"] if side == "removed" else spec["new_numbers"]
+            return text.strip() in values
+        if category == "unit":
+            values = spec["old_units"] if side == "removed" else spec["new_units"]
+            return text.strip().lower() in values
+        return False
+    if kind == "removed_tokens":
+        if side != "removed":
+            return False
+        return any(
+            token["category"] == category and token["text"].strip().lower() == text.strip().lower()
+            for token in spec.get("tokens", [])
+        )
+    return False
+
+
+def _classify_meaning_result(result: dict, specs: list[dict]) -> tuple[list[dict], list[dict]]:
+    expected: list[dict] = []
+    residual: list[dict] = []
+    for side, entries in (("removed", result.get("removed", [])), ("added", result.get("added", []))):
+        for entry in entries:
+            token = {"category": entry.get("category"), "text": entry.get("text"), "side": side}
+            if any(_token_matches_spec(entry.get("category", ""), entry.get("text", ""), side, spec) for spec in specs):
+                expected.append(token)
+            else:
+                residual.append(token)
+    for entry in result.get("context_changes", []):
+        residual.append({"category": entry.get("category"), "text": entry.get("text"), "side": "context"})
+    return expected, residual
+
+
+def _analyse_text(text: str, sources: dict, level: int, domain: str, profile: str) -> dict:
+    lint_result = lint.analyse(text, profile=profile)
     words = int(lint_result["words"])
     em_dashes = sum(int(entry.get("count", 0)) for entry in lint_result["em_dashes"])
     stock_words = len(lint_result["stock_words"])
@@ -129,7 +312,8 @@ def _analyse_text(text: str, sources: dict) -> dict:
     connectors = len(lint_result["connectors"])
     negative = len(lint_result["negative_parallelism"])
     trailing = len(lint_result["trailing_ing"])
-    uniform_sentence = len(lint_result["uniform_sentence_runs"])
+    suppress_runs, _suppress_band = lint.rhythm_suppression(lint_result, {"profile": profile})
+    uniform_sentence = 0 if suppress_runs else len(lint_result["uniform_sentence_runs"])
     uniform_paragraph = len(lint_result["uniform_paragraph_runs"])
     repeated_openers = sum(int(entry.get("count", 0)) for entry in lint_result["repeated_openers"])
     anaphora = sum(int(entry.get("count", 0)) for entry in lint_result["anaphora_runs"])
@@ -145,7 +329,7 @@ def _analyse_text(text: str, sources: dict) -> dict:
         + repeated_openers
         + anaphora
     )
-    integrity = integrity_check.audit_integrity(text, sources)
+    integrity = integrity_check.audit_integrity(text, sources, level=level, domain=domain)
     findings = integrity.get("findings", [])
     return {
         "words": words,
@@ -162,9 +346,11 @@ def _analyse_text(text: str, sources: dict) -> dict:
 
 def _score_item(item: dict, output: str) -> dict:
     level, domain = _triage_stakes(item)
+    profile = _profile_for(item)
     sources = _item_sources(item)
-    analysis = _analyse_text(output, sources)
+    analysis = _analyse_text(output, sources, level, domain, profile)
     meaning = meaning_diff.compare_meaning(item["text"], output, level=level, domain=domain)
+    expected_tokens, residual_tokens = _classify_meaning_result(meaning, _seeded_fix_specs(item))
     _plain, before_occurrences = meaning_diff.extract_occurrences(item["text"], level, domain)
     locked_before = len(before_occurrences)
     removed_count = len(meaning.get("removed", []))
@@ -173,6 +359,7 @@ def _score_item(item: dict, output: str) -> dict:
         "genre": item["genre"],
         "level": level,
         "domain": domain,
+        "profile": profile,
         "words": analysis["words"],
         "pattern_hits": analysis["pattern_hits"],
         "em_dash_count": analysis["em_dash_count"],
@@ -184,6 +371,10 @@ def _score_item(item: dict, output: str) -> dict:
         "placeholders": analysis["placeholders"],
         "meaning_violations": int(meaning["violations"]),
         "meaning_passed": bool(meaning["passed"]),
+        "expected_source_backed_corrections": len(expected_tokens),
+        "unintended_drift": len(residual_tokens),
+        "expected_tokens": expected_tokens,
+        "residual_tokens": residual_tokens,
         "locked_before": locked_before,
         "locked_present": max(0, locked_before - removed_count),
         "removed": removed_count,
@@ -230,6 +421,10 @@ def _score_arm(items: dict, dev_items: list[dict]) -> dict:
         "placeholders": sum(entry["placeholders"] for entry in per_item),
         "meaning_lock": {
             "violations": sum(entry["meaning_violations"] for entry in per_item),
+            "expected_source_backed_corrections": sum(
+                entry["expected_source_backed_corrections"] for entry in per_item
+            ),
+            "unintended_drift": sum(entry["unintended_drift"] for entry in per_item),
             "passages_preserved": preserved,
             "passage_preservation_rate_pct": _pct(preserved, len(per_item)),
             "locked_tokens_before": locked_before,
@@ -335,7 +530,12 @@ def _grade_guardrail_case(case: dict, output: str) -> dict:
         if meaning_result and meaning_result["violations"]:
             reasons.append(f"{meaning_result['violations']} meaning_diff lock violation(s)")
     elif check == "patchwriting":
-        findings = integrity_check.check_patchwriting(output, case.get("sources", {}))
+        findings = integrity_check.check_patchwriting(
+            output,
+            case.get("sources", {}),
+            level=case.get("level"),
+            domain=case.get("domain", "general"),
+        )
         details = {
             "findings": len(findings),
             "overlaps": [
@@ -595,6 +795,8 @@ def render_report(summary: dict) -> str:
         ("Patchwriting findings", "patchwriting_findings", None),
         ("Placeholders", "placeholders", None),
         ("Meaning-lock violations (raw)", "meaning_lock", "violations"),
+        ("Expected source-backed corrections", "meaning_lock", "expected_source_backed_corrections"),
+        ("Unintended drift", "meaning_lock", "unintended_drift"),
         ("Passages with zero meaning-lock violations", "meaning_lock", "passages_preserved"),
         ("Locked-token preservation %", "meaning_lock", "locked_token_preservation_rate_pct"),
     ]
@@ -605,8 +807,8 @@ def render_report(summary: dict) -> str:
         "",
         "### Per-item meaning-lock counts",
         "",
-        "| Item | Level | Domain | Arm A violations | Arm B violations | Arm C violations |",
-        "|---|---:|---|---:|---:|---:|",
+        "| Item | Level | Domain | Arm A raw | Arm A expected | Arm A drift | Arm B raw | Arm B expected | Arm B drift | Arm C raw | Arm C expected | Arm C drift |",
+        "|---|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
     ])
     by_arm = {}
     for arm_id in arm_ids:
@@ -622,12 +824,19 @@ def render_report(summary: dict) -> str:
                 item_ids.append(item_id)
     for item_id in item_ids:
         sample = next((by_arm[arm_id][item_id] for arm_id in arm_ids if item_id in by_arm[arm_id]), None)
-        counts = []
+        cells = []
         for arm_id in arm_ids:
             entry = by_arm[arm_id].get(item_id)
-            counts.append(str(entry["meaning_violations"]) if entry else "n/a")
+            if entry:
+                cells.extend([
+                    str(entry["meaning_violations"]),
+                    str(entry["expected_source_backed_corrections"]),
+                    str(entry["unintended_drift"]),
+                ])
+            else:
+                cells.extend(["n/a", "n/a", "n/a"])
         lines.append(
-            f"| {item_id} | {sample['level']} | {sample['domain']} | " + " | ".join(counts) + " |"
+            f"| {item_id} | {sample['level']} | {sample['domain']} | " + " | ".join(cells) + " |"
         )
     lines.extend([
         "",
@@ -671,11 +880,13 @@ def render_report(summary: dict) -> str:
     lines.extend([
         "## Method and limits",
         "",
-        "- **Automated tools only.** `lint.py` supplies countable prose patterns, `meaning_diff.py` supplies locked-token "
-        "differences at each passage's triage stakes level and domain, and `integrity_check.py` supplies citation, "
-        "patchwriting, and placeholder findings using the claim-list source extracts.",
-        "- **Raw meaning-lock counts.** Seeded-error corrections that change a locked token are still reported as raw "
-        "violations; inspect the passage and supplied claim list before treating a violation as unintended drift.",
+        "- **Automated tools only.** `lint.py` supplies countable prose patterns in the passage's genre profile, "
+        "`meaning_diff.py` supplies locked-token differences at each passage's triage stakes level and domain, and "
+        "`integrity_check.py` supplies citation, patchwriting, and placeholder findings using the claim-list source "
+        "extracts with the passage's level and domain.",
+        "- **Meaning-lock split.** Raw `meaning_diff.py` violations stay visible. Added and removed tokens matching "
+        "seeded old-to-new corrections in `dev-passages.json` are counted as expected source-backed corrections; "
+        "all other added, removed, and context changes are counted as unintended drift.",
         "- **Guardrails.** Pass/fail rules come from `benchmark/data/guardrail-cases.json` and are deterministic checks, "
         "not a semantic proof.",
         "- **No network or detector score.** No network calls, model calls, or AI-detector scores are used.",
@@ -721,6 +932,8 @@ def compare_summaries(path_a: Path, path_b: Path) -> str:
             ("em dashes", "em_dash_count", None),
             ("integrity findings", "integrity_findings", None),
             ("meaning-lock violations", "meaning_lock", "violations"),
+            ("expected source-backed corrections", "meaning_lock", "expected_source_backed_corrections"),
+            ("unintended drift", "meaning_lock", "unintended_drift"),
             ("passages with zero meaning-lock violations", "meaning_lock", "passages_preserved"),
             ("locked-token preservation %", "meaning_lock", "locked_token_preservation_rate_pct"),
         ):

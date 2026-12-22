@@ -221,6 +221,73 @@ class McpServerTests(unittest.TestCase):
             code, _stdout, _stderr = client.close()
         self.assertEqual(code, 0)
 
+    def test_profile_and_scoped_patchwriting_tools(self):
+        rhythm_text = " ".join([
+            "The team reviewed the survey data carefully and found that most respondents preferred shorter reports.",
+            "The team reviewed the interview notes carefully and found that most managers preferred clearer summaries.",
+            "The team reviewed the workshop feedback carefully and found that most clients preferred simpler updates.",
+            "The team reviewed the monthly accounts carefully and found that most partners preferred earlier briefings.",
+            "The team reviewed the support tickets carefully and found that most users preferred shorter replies.",
+            "The team reviewed the project schedule carefully and found that most suppliers preferred firmer dates. We delve into it.",
+        ])
+        client = McpProcess()
+        try:
+            def lint_call(arguments):
+                response = client.request("tools/call", {"name": "humanise_lint", "arguments": arguments})
+                self.assertFalse(response["result"]["isError"], response)
+                return response["result"]["structuredContent"]
+
+            general = lint_call({"text": rhythm_text})
+            self.assertTrue(any("run(s) of 3+ consecutive sentences" in finding["message"] for finding in general["findings"]))
+            for profile in ("methods", "social", "legal", "technical"):
+                data = lint_call({"text": rhythm_text, "profile": profile})
+                messages = [finding["message"] for finding in data["findings"]]
+                self.assertFalse(
+                    any(
+                        "run(s) of 3+ consecutive sentences" in message
+                        or "% of sentences sit in the 10 to 20 word band" in message
+                        for message in messages
+                    ),
+                    (profile, messages),
+                )
+                self.assertTrue(any(message.startswith("Stock vocabulary:") for message in messages), profile)
+            config_profile = lint_call({"text": rhythm_text, "config": {"profile": "methods"}})
+            self.assertFalse(
+                any("run(s) of 3+ consecutive sentences" in finding["message"] for finding in config_profile["findings"])
+            )
+            legal_draft = (
+                "Clause 7.2: Where an invoice remains unpaid for more than 30 days after the due date, "
+                "the Supplier may suspend deliveries after written notice."
+            )
+            legal_source = (
+                "Clause 7.2: where an invoice remains unpaid for more than 30 days after the due date, "
+                "the Supplier may suspend deliveries after written notice."
+            )
+            strict = client.request(
+                "tools/call",
+                {
+                    "name": "humanise_patchwrite_check",
+                    "arguments": {"draft": legal_draft, "sources": [legal_source]},
+                },
+            )["result"]["structuredContent"]
+            self.assertFalse(strict["passed"])
+            scoped = client.request(
+                "tools/call",
+                {
+                    "name": "humanise_patchwrite_check",
+                    "arguments": {
+                        "draft": legal_draft,
+                        "sources": [legal_source],
+                        "level": 3,
+                        "domain": "legal",
+                    },
+                },
+            )["result"]["structuredContent"]
+            self.assertTrue(scoped["passed"], scoped)
+        finally:
+            code, _stdout, _stderr = client.close()
+        self.assertEqual(code, 0)
+
     def test_error_paths_and_server_survival(self):
         client = McpProcess()
         try:
