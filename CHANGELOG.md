@@ -9,12 +9,16 @@ All notable changes to Humanise are recorded here. The format follows [Keep a Ch
 - Deterministic meaning-lock verifier `skills/humanise/scripts/meaning_diff.py` with Level 0 to Level 3 locks, legal and finance terms, statistics and reporting-period locks, and text, JSON, and SARIF output, sharing the locked-token engine with `lint.py`.
 - Deterministic patchwriting and citation auditor `skills/humanise/scripts/integrity_check.py` with Category G checks, offline APA and IEEE citation auditing, placeholder checks, formatting mechanics checks, and opt-in DOI verification.
 - Linter support for SARIF 2.1.0 output, `.humaniserc.json` and optional `VOICE.md` rules, and configurable `em_dash` handling (`ban`, `cap`, `allow`).
-- Zero-dependency stdio MCP server `mcp/humanise_mcp.py` exposing `humanise_lint`, `humanise_meaning_diff`, `humanise_citation_audit`, and `humanise_patchwrite_check` with strict JSON-RPC 2.0 framing and stable tool result shapes.
+- Zero-dependency stdio MCP server `mcp/humanise_mcp.py` exposing `humanise_lint`, `humanise_meaning_diff`, `humanise_citation_audit`, `humanise_patchwrite_check`, and `humanise_format_disclosure` with strict JSON-RPC 2.0 framing and stable tool result shapes.
 - Universal `skills/humanise/scripts/hook_runner.py` for Agent Plugins 1.1.0 and Claude Code `PostToolUse` hooks, with prose-only linting, no-opinion empty output, and explicit protocol selection.
 - Portable root `mcp.json` and `hooks.json` for Agent Plugins 1.1.0, root `.mcp.json` and `hooks/hooks.json` for Claude Code, and a thin `.cursor-plugin/` adapter for Cursor and Grok Build `${CURSOR_PLUGIN_ROOT}` handling.
 - OpenCode V2 plugin adapter in `platforms/opencode/plugin/` with `Plugin.define`, `ctx.tool.hook("execute.after")`, Python discovery, soft failure handling, and an `opencode.jsonc` example.
 - Generated Hermes Agent Plugins 1.0.0 compatibility package under `platforms/hermes/plugin/`, validated with the local `hermes plugins validate` CLI.
 - Cross-platform contract tests in `tests/test_platform_contracts.py` and MCP server tests in `tests/test_mcp.py`.
+- Audit-ready AI-use disclosure generator `skills/humanise/scripts/disclosure.py` with seven templates, local-only SHA-256 file hashing, optional git commit capture, JSONL and Markdown appending, and `[writer to confirm]` defaults whenever human review or editorial responsibility is not explicitly confirmed.
+- MCP tool `humanise_format_disclosure`, wrapping `disclosure.py` directly and included in `tools/list`, `tools/call`, and server error handling.
+- Pure standard-library Word `.docx` track-changes and margin-comments exporter `skills/humanise/scripts/docx_redline.py` with word-level `w:ins` and `w:del` revisions, preserved paragraph and run formatting, unique WordprocessingML IDs, comment merging, placeholder comments, safe complex-paragraph fallback, and JSON or text summaries.
+- Disclosure generator tests in `tests/test_disclosure.py` and DOCX redline tests in `tests/test_docx_redline.py`, covering all templates, confirmation flags, hashing, appending, revised `.md`, `.txt`, and `.docx` inputs, OOXML namespaces, comments, IDs, complex paragraphs, and tables.
 
 ### Changed
 

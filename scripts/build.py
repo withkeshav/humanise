@@ -9,7 +9,9 @@ Use:
 it with the working tree and release-manifest.json without changing the tree.
 --write-manifest records hashes for a clean, up-to-date tree. Run
 `python scripts/install.py --gemini --zip` first after editing source files,
-including the generated Hermes Agent Plugins 1.0.0 compatibility package.
+including the generated Hermes Agent Plugins 1.0.0 compatibility package. The
+source hash covers the complete skill tree, so new scripts such as
+disclosure.py and docx_redline.py are tracked and packaged automatically.
 """
 
 from __future__ import annotations

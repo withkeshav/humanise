@@ -411,9 +411,10 @@ def build_plugin_zip(zip_path: Path) -> Path:
 
     The archive holds only plugin files: .claude-plugin/plugin.json, .claude-plugin/icon.png,
     .cursor-plugin manifests, Claude .mcp.json and hooks/hooks.json, portable plugin.json,
-    mcp.json, hooks.json, mcp/humanise_mcp.py, skills/humanise/, the eleven root agents/*.md,
-    README.md, and LICENSE. It excludes marketplace.json, tests, dist, repository docs, and
-    local-only files.
+    mcp.json, hooks.json, mcp/humanise_mcp.py, disclosure.py, docx_redline.py,
+    skills/humanise/ (all scripts and references), the eleven root agents/*.md, README.md,
+    and LICENSE. It excludes marketplace.json, tests, dist, repository docs, and local-only
+    files.
     """
     entries: list[tuple[str, bytes]] = [
         (".claude-plugin/plugin.json", _normalized_bytes(ROOT / ".claude-plugin" / "plugin.json")),
@@ -910,7 +911,9 @@ def build_hermes_plugin(base_dir: Path = ROOT) -> Path:
 
     Hermes v1 portable validation targets Agent Plugins 1.0.0 and its portable
     subset covers skills and stdio MCP servers. The repository root stays on
-    1.1.0; this generated package is the compatibility adapter.
+    1.1.0; this generated package is the compatibility adapter. It copies the
+    complete skill tree, including disclosure.py and docx_redline.py, and the
+    local stdio MCP server.
     """
     base = base_dir.resolve()
     dest_root = base / "platforms" / "hermes" / "plugin"

@@ -2,12 +2,13 @@
 """Zero-dependency local stdio MCP server for Humanise.
 
 Speaks newline-delimited JSON-RPC 2.0 on stdin and stdout. Diagnostics go only
-to stderr. The server exposes the deterministic Phase 1 tools:
+to stderr. The server exposes the deterministic local tools:
 
 - humanise_lint
 - humanise_meaning_diff
 - humanise_citation_audit
 - humanise_patchwrite_check
+- humanise_format_disclosure
 
 Only the Python standard library is required.
 """
@@ -25,6 +26,7 @@ if str(SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPTS_DIR))
 sys.dont_write_bytecode = True
 
+import disclosure  # noqa: E402
 import integrity_check  # noqa: E402
 import lint  # noqa: E402
 import meaning_diff  # noqa: E402
@@ -125,6 +127,40 @@ TOOLS = [
                 },
             },
             "required": ["draft", "sources"],
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "humanise_format_disclosure",
+        "description": "Generate an honest AI-use disclosure record with unconfirmed human checks marked [writer to confirm].",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "origin": {
+                    "type": "string",
+                    "enum": ["notes", "writer-draft", "ai-draft", "mixed"],
+                    "description": "Draft origin.",
+                },
+                "changes": {"type": "string", "description": "Summary of edits performed and sections touched."},
+                "template": {
+                    "type": "string",
+                    "enum": list(disclosure.TEMPLATES),
+                    "default": "generic",
+                },
+                "tool": {"type": "string", "default": disclosure.DEFAULT_TOOL},
+                "model": {"type": "string"},
+                "date": {"type": "string", "description": "Date in YYYY-MM-DD format; defaults to today in UTC."},
+                "sources": {
+                    "description": "Sources checked or left unverified, as an array or comma-separated string.",
+                    "oneOf": [
+                        {"type": "array", "items": {"type": "string"}},
+                        {"type": "string"},
+                    ],
+                },
+                "human_reviewed": {"type": "boolean", "default": False},
+                "responsibility_confirmed": {"type": "boolean", "default": False},
+            },
+            "required": ["origin", "changes"],
             "additionalProperties": False,
         },
     },
@@ -229,6 +265,47 @@ def _call_tool(name: str, arguments: dict) -> dict:
         sources = _normalise_sources(arguments.get("sources"))
         findings = integrity_check.check_patchwriting(draft, sources)
         return {"findings": findings, "count": len(findings), "passed": not findings}
+    if name == "humanise_format_disclosure":
+        origin = arguments.get("origin")
+        changes = arguments.get("changes")
+        if not isinstance(origin, str) or origin not in disclosure.ORIGINS:
+            raise ToolInputError("origin must be notes, writer-draft, ai-draft, or mixed")
+        if not isinstance(changes, str):
+            raise ToolInputError("changes is required and must be a string")
+        template = arguments.get("template", "generic")
+        if template not in disclosure.TEMPLATES:
+            raise ToolInputError("template is not supported")
+        tool = arguments.get("tool", disclosure.DEFAULT_TOOL)
+        if not isinstance(tool, str):
+            raise ToolInputError("tool must be a string")
+        model = arguments.get("model")
+        if model is not None and not isinstance(model, str):
+            raise ToolInputError("model must be a string")
+        date_value = arguments.get("date")
+        if date_value is not None and not isinstance(date_value, str):
+            raise ToolInputError("date must be a string")
+        sources = arguments.get("sources")
+        if sources is not None and not isinstance(sources, (list, str)):
+            raise ToolInputError("sources must be an array or string")
+        human_reviewed = arguments.get("human_reviewed", False)
+        responsibility_confirmed = arguments.get("responsibility_confirmed", False)
+        if not isinstance(human_reviewed, bool) or not isinstance(responsibility_confirmed, bool):
+            raise ToolInputError("human_reviewed and responsibility_confirmed must be booleans")
+        try:
+            structured = disclosure.format_disclosure(
+                origin,
+                changes,
+                template=template,
+                tool=tool,
+                model=model,
+                date=date_value,
+                sources=sources,
+                human_reviewed=human_reviewed,
+                responsibility_confirmed=responsibility_confirmed,
+            )
+        except ValueError as exc:
+            raise ToolInputError(str(exc)) from exc
+        return structured
     raise UnknownToolError(name)
 
 

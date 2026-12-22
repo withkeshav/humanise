@@ -93,9 +93,9 @@ class McpServerTests(unittest.TestCase):
                     "humanise_meaning_diff",
                     "humanise_citation_audit",
                     "humanise_patchwrite_check",
+                    "humanise_format_disclosure",
                 ],
             )
-            self.assertNotIn("humanise_format_disclosure", names)
             for tool in tools:
                 schema = tool["inputSchema"]
                 self.assertEqual(schema["type"], "object")
@@ -173,6 +173,48 @@ class McpServerTests(unittest.TestCase):
             patch_result = patch_response["result"]["structuredContent"]
             self.assertFalse(patch_result["passed"])
             self.assertGreaterEqual(patch_result["count"], 1)
+
+            disclosure_default = client.request(
+                "tools/call",
+                {
+                    "name": "humanise_format_disclosure",
+                    "arguments": {
+                        "origin": "ai-draft",
+                        "changes": "edited the methods section and checked citations",
+                        "template": "icmje",
+                        "date": "2026-12-22",
+                    },
+                },
+            )
+            default_record = disclosure_default["result"]["structuredContent"]
+            self.assertFalse(default_record["human_reviewed"])
+            self.assertFalse(default_record["responsibility_confirmed"])
+            self.assertIn("[writer to confirm]", default_record["disclosure"])
+            self.assertIn("[writer to confirm]", default_record["human_editorial_review"])
+            self.assertIn("[writer to confirm]", default_record["editorial_responsibility"])
+            self.assertEqual(default_record["tool"], "AI writing assistant")
+
+            disclosure_confirmed = client.request(
+                "tools/call",
+                {
+                    "name": "humanise_format_disclosure",
+                    "arguments": {
+                        "origin": "writer-draft",
+                        "changes": "edited section 2 for clarity",
+                        "template": "eu-ai-act-art50",
+                        "date": "2026-12-22",
+                        "sources": "supplied report, appendix A",
+                        "human_reviewed": True,
+                        "responsibility_confirmed": True,
+                    },
+                },
+            )
+            confirmed_record = disclosure_confirmed["result"]["structuredContent"]
+            self.assertTrue(confirmed_record["human_reviewed"])
+            self.assertTrue(confirmed_record["responsibility_confirmed"])
+            self.assertNotIn("[writer to confirm]", confirmed_record["disclosure"])
+            self.assertEqual(confirmed_record["attestation"]["provision"], "EU AI Act Article 50(4)")
+            self.assertIn("not legal advice", confirmed_record["disclosure"])
         finally:
             code, _stdout, _stderr = client.close()
         self.assertEqual(code, 0)

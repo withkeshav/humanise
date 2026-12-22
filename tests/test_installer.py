@@ -42,6 +42,8 @@ class Installer(unittest.TestCase):
             self.assertTrue((installed / "SKILL.md").is_file())
             self.assertTrue((installed / "references" / "patterns.md").is_file())
             self.assertTrue((installed / "scripts" / "lint.py").is_file())
+            self.assertTrue((installed / "scripts" / "disclosure.py").is_file())
+            self.assertTrue((installed / "scripts" / "docx_redline.py").is_file())
             self.assertTrue((installed / "agents" / "openai.yaml").is_file())
             self.assertTrue((installed / "LICENSE").is_file())
             self.assertFalse(any("__pycache__" in str(p) for p in installed.rglob("*")))
@@ -55,6 +57,8 @@ class Installer(unittest.TestCase):
             self.assertIn("humanise/references/specialists/legal-writing.md", names)
             self.assertIn("humanise/references/specialists/finance-writing.md", names)
             self.assertIn("humanise/scripts/lint.py", names)
+            self.assertIn("humanise/scripts/disclosure.py", names)
+            self.assertIn("humanise/scripts/docx_redline.py", names)
             self.assertIn("humanise/agents/openai.yaml", names)
             self.assertIn("humanise/agents/humanise_academic.toml", names)
             self.assertIn("humanise/agents/humanise_legal_writing.toml", names)
@@ -81,6 +85,8 @@ class Installer(unittest.TestCase):
             self.assertIn("humanise/SKILL.md", names)
             self.assertIn("humanise/references/patterns.md", names)
             self.assertIn("humanise/scripts/lint.py", names)
+            self.assertIn("humanise/scripts/disclosure.py", names)
+            self.assertIn("humanise/scripts/docx_redline.py", names)
             self.assertIn("humanise/LICENSE", names)
             self.assertTrue(all(name.startswith("humanise/") for name in names))
             self.assertFalse(any("__pycache__" in name for name in names))
@@ -135,6 +141,8 @@ class Installer(unittest.TestCase):
                 "humanise/skills/humanise/scripts/meaning_diff.py",
                 "humanise/skills/humanise/scripts/integrity_check.py",
                 "humanise/skills/humanise/scripts/hook_runner.py",
+                "humanise/skills/humanise/scripts/disclosure.py",
+                "humanise/skills/humanise/scripts/docx_redline.py",
                 "humanise/skills/humanise/agents/openai.yaml",
                 "humanise/skills/humanise/agents/humanise_academic.toml",
                 "humanise/agents/humanise-academic.md",
