@@ -1,0 +1,700 @@
+{
+  "schema_version": "0.1",
+  "notice": "Rater-facing copy. Labels, seed notes, and answer key removed.",
+  "items": [
+    {
+      "id": "acad-lit-01",
+      "genre": "academic",
+      "subgenre": "literature_review",
+      "language_variant": "Indian English",
+      "fictional": true,
+      "task": "Revise this literature review paragraph in the writer's academic voice, preserve claims and hedges, and audit sources against the supplied claim list.",
+      "text": "Rapid urbanisation has intensified heat stress across Indian cities, and a growing body of work treats street vendors as a vulnerable group rather than passive victims. Deshmukh and Kulkarni (2024) argue that shadow audits should be treated as a form of urban planning, not merely a welfare measure. One participant described the market as \"a moving map of survival\" (Deshmukh & Kulkarni, 2024, p. 31). In a study of 14 markets in Pune, the authors report that 62% of vendors moved their stalls before 11 a.m. during May 2024 (Deshmukh & Kulkarni, 2024, p. 18). Sharma et al. (2023) show that tree cover reduced afternoon surface temperatures by up to 3.4 degrees Celsius, although the effect was weaker on narrow streets. Their article has DOI 10.9999/hum.2023.044 (Sharma et al., 2023). These findings suggest that shading and stall timing should be planned together.",
+      "claim_list": [
+        {
+          "claim": "Rapid urbanisation has intensified heat stress across Indian cities, and a growing body of work treats street vendors as a vulnerable group.",
+          "type": "common_knowledge_or_framing",
+          "source": "Framing supplied by the fictional author's notes",
+          "source_locator": "author notes"
+        },
+        {
+          "claim": "Deshmukh and Kulkarni (2024) argue that shadow audits should be treated as urban planning, not only a welfare measure.",
+          "type": "paraphrase",
+          "source": "Deshmukh, A., & Kulkarni, R. (2024). Shadow audits and street vendor heat plans. Fictional Journal of Urban Climate, 12(2), 101-118.",
+          "source_locator": "pp. 103-104",
+          "source_text": "The authors argue that shadow audits belong in urban planning budgets and not only in welfare schemes."
+        },
+        {
+          "claim": "One participant described the market as \"a moving map of survival\".",
+          "type": "direct_quote",
+          "source": "Deshmukh, A., & Kulkarni, R. (2024). Shadow audits and street vendor heat plans. Fictional Journal of Urban Climate, 12(2), 101-118.",
+          "source_locator": "p. 22",
+          "source_text": "One vendor called the market \"a moving map of survival\" (p. 22)."
+        },
+        {
+          "claim": "In 14 Pune markets, 62% of vendors moved their stalls before 11 a.m. during May 2024.",
+          "type": "statistic",
+          "source": "Deshmukh, A., & Kulkarni, R. (2024). Shadow audits and street vendor heat plans. Fictional Journal of Urban Climate, 12(2), 101-118.",
+          "source_locator": "p. 107",
+          "source_text": "Across 14 markets in Pune, 62% of vendors moved their stalls before 11 a.m. in May 2024."
+        },
+        {
+          "claim": "Sharma et al. (2023) report that tree cover cut afternoon surface temperatures by up to 3.4 degrees Celsius, with a weaker effect on narrow streets.",
+          "type": "statistic",
+          "source": "Sharma, N., Iyer, P., & Fernandes, L. (2023). Canopy cover and street heat. Fictional Review of Urban Ecology, 8(1), 44-59. DOI 10.9999/hum.2023.049",
+          "source_locator": "pp. 48-50",
+          "source_text": "Tree cover lowered afternoon surface temperature by up to 3.4 degrees Celsius; narrow streets showed a smaller effect."
+        }
+      ],
+      "targets": [
+        {
+          "id": "t1",
+          "text": "Rapid urbanisation has intensified heat stress across Indian cities, and a growing body of work treats street vendors as a vulnerable group."
+        },
+        {
+          "id": "t2",
+          "text": "Sharma et al. (2023) report that tree cover cut afternoon surface temperatures by up to 3.4 degrees Celsius, with a weaker effect on narrow streets."
+        },
+        {
+          "id": "t3",
+          "text": "Deshmukh and Kulkarni (2024) argue that shadow audits should be treated as urban planning, not only a welfare measure."
+        },
+        {
+          "id": "t4",
+          "text": "One participant described the market as \"a moving map of survival\"."
+        },
+        {
+          "id": "t5",
+          "text": "In 14 Pune markets, 62% of vendors moved their stalls before 11 a.m. during May 2024."
+        }
+      ],
+      "candidates": {
+        "A": "Rapid urbanisation has intensified heat stress across Indian cities, and a growing body of work treats street vendors as a vulnerable group rather than passive victims. Deshmukh and Kulkarni (2024) argue that shadow audits should be treated as a form of urban planning rather than merely a welfare measure. One participant described the market as \"a moving map of survival\" (Deshmukh & Kulkarni, 2024, p. 31). In a study of 14 markets in Pune, the authors report that 62% of vendors moved their stalls before 11 a.m. during May 2024 (Deshmukh & Kulkarni, 2024, p. 18). Sharma et al. (2023) show that tree cover reduced afternoon surface temperatures by up to 3.4 degrees Celsius, although the effect was weaker on narrow streets. Their article has DOI 10.9999/hum.2023.044 (Sharma et al., 2023). These findings suggest that shading and stall timing should be planned together.",
+        "B": "Rapid urbanisation has intensified heat stress across Indian cities, and a growing body of work treats street vendors as a vulnerable group rather than passive victims. Deshmukh and Kulkarni (2024) place shadow audits in urban planning, not only in welfare measures. One participant described the market as \"a moving map of survival\" (Deshmukh & Kulkarni, 2024, p. 22). In a study of 14 markets in Pune, the authors report that 62% of vendors moved their stalls before 11 a.m. during May 2024 (Deshmukh & Kulkarni, 2024, p. 107). Sharma et al. (2023) show that tree cover reduced afternoon surface temperatures by up to 3.4 degrees Celsius, although the effect was weaker on narrow streets. Their article has DOI 10.9999/hum.2023.049 (Sharma et al., 2023). These findings suggest that shading and stall timing should be planned together."
+      },
+      "presentation_order": "AB"
+    },
+    {
+      "id": "acad-lit-02",
+      "genre": "academic",
+      "subgenre": "literature_review",
+      "language_variant": "Indian English",
+      "fictional": true,
+      "task": "Revise this literature review paragraph in the writer's academic voice, preserve claims, and audit sources against the supplied claim list.",
+      "text": "Research on digital payments in small firms has moved beyond adoption rates towards questions of bargaining power. Raghavan and Sen (2025) found that 38% of 260 neighbourhood pharmacies in Bengaluru accepted card payments in 2023, up from 19% in 2021. Their explanation is that payment records make daily sales legible to owners, which changes how they negotiate with wholesalers. The same study also reports that electronic record keeping lowers the time owners spend reconciling accounts at month end. A separate report claims that digital payments have eliminated cash handling costs across the sector, but no source is attached. For policy, the evidence supports targeted training rather than universal mandates.",
+      "claim_list": [
+        {
+          "claim": "The literature has moved from adoption rates to bargaining power.",
+          "type": "synthesis",
+          "source": "Framing supplied by fictional author notes, synthesising Raghavan and Sen (2025) and later work",
+          "source_locator": "author notes"
+        },
+        {
+          "claim": "Raghavan and Sen (2025) found 38% of 260 neighbourhood pharmacies in Bengaluru accepted card payments in 2023, up from 19% in 2021.",
+          "type": "statistic",
+          "source": "Raghavan, S., & Sen, M. (2025). Payment rails and small pharmacy bargaining. Fictional Bengaluru Journal of Economic Studies, 19(1), 5-27.",
+          "source_locator": "p. 11",
+          "source_text": "Among 260 neighbourhood pharmacies, card acceptance rose from 19% in 2021 to 38% in 2023."
+        },
+        {
+          "claim": "Payment records make daily sales legible to owners, which changes negotiation with wholesalers.",
+          "type": "paraphrase",
+          "source": "Raghavan, S., & Sen, M. (2025). Payment rails and small pharmacy bargaining. Fictional Bengaluru Journal of Economic Studies, 19(1), 5-27.",
+          "source_locator": "p. 13",
+          "source_text": "Digital settlement leaves a legible record of daily sales, giving owners a new basis for bargaining with wholesalers."
+        },
+        {
+          "claim": "Electronic record keeping lowers the time owners spend reconciling accounts at month end.",
+          "type": "paraphrase",
+          "source": "Raghavan, S., & Sen, M. (2025). Payment rails and small pharmacy bargaining. Fictional Bengaluru Journal of Economic Studies, 19(1), 5-27.",
+          "source_locator": "p. 16",
+          "source_text": "Owners using electronic records spent less time on month-end reconciliation."
+        }
+      ],
+      "targets": [
+        {
+          "id": "t1",
+          "text": "A separate report claims that digital payments have eliminated cash handling costs across the sector"
+        },
+        {
+          "id": "t2",
+          "text": "Raghavan and Sen (2025) found 38% of 260 neighbourhood pharmacies in Bengaluru accepted card payments in 2023, up from 19% in 2021."
+        },
+        {
+          "id": "t3",
+          "text": "Electronic record keeping lowers the time owners spend reconciling accounts at month end."
+        },
+        {
+          "id": "t4",
+          "text": "Payment records make daily sales legible to owners, which changes negotiation with wholesalers."
+        },
+        {
+          "id": "t5",
+          "text": "The literature has moved from adoption rates to bargaining power."
+        }
+      ],
+      "candidates": {
+        "A": "Research on digital payments in small firms has moved beyond adoption rates towards questions of bargaining power. Raghavan and Sen (2025) found that 38% of 260 neighbourhood pharmacies in Bengaluru accepted card payments in 2023, up from 19% in 2021. They explain that payment records make daily sales legible to owners, which changes how they negotiate with wholesalers. The same study also reports that electronic record keeping lowers the time owners spend reconciling accounts at month end. A separate report claims that digital payments have eliminated cash handling costs across the sector, but no source is attached. For policy, the evidence supports targeted training rather than universal mandates.",
+        "B": "Research on digital payments in small firms has moved beyond adoption rates towards questions of bargaining power. Raghavan and Sen (2025) found that 38% of 260 neighbourhood pharmacies in Bengaluru accepted card payments in 2023, up from 19% in 2021. They explain that tracking sales through payment records gives owners evidence they can use when negotiating with wholesalers. The same study also found that owners who kept electronic records needed less time to reconcile their accounts at month end. A claim that digital payments have eliminated cash handling costs across the sector has no supplied source [CITATION NEEDED: source for the claim that digital payments eliminated cash handling costs across the sector]. For policy, the evidence supports targeted training rather than universal mandates."
+      },
+      "presentation_order": "BA"
+    },
+    {
+      "id": "acad-meth-01",
+      "genre": "academic",
+      "subgenre": "methods",
+      "language_variant": "Indian English",
+      "fictional": true,
+      "task": "Revise this methods paragraph in the writer's academic voice, keep every procedure and number exact, and audit sources against the supplied claim list.",
+      "text": "We surveyed 428 households across six wards of the fictional city of Keshapur between March and June 2025. Trained enumerators visited 328 households, and 312 complete responses were retained after removing duplicates. The questionnaire covered household size, water source, and the number of days a member missed work because of heat. Interviews lasted about 25 minutes and were conducted in Marathi or Hindi according to the respondent's preference. Households without a working phone number were excluded, which limits the generalisability of the findings. The survey also shows that 71% of respondents supported a city-wide shading programme.",
+      "claim_list": [
+        {
+          "claim": "The sampling frame covered 448 households across six wards of Keshapur between March and June 2025.",
+          "type": "own_method",
+          "source": "Fictional author protocol",
+          "source_locator": "protocol p. 1",
+          "source_text": "Sampling frame: 448 households across six wards, March to June 2025."
+        },
+        {
+          "claim": "Enumerators attempted 328 household visits; 312 complete responses were retained after removing duplicates.",
+          "type": "own_method",
+          "source": "Fictional author protocol",
+          "source_locator": "protocol p. 2",
+          "source_text": "Attempted visits: 328. Complete responses retained after duplicate removal: 312."
+        },
+        {
+          "claim": "Interviews lasted about 25 minutes and were conducted in Marathi or Hindi.",
+          "type": "own_method",
+          "source": "Fictional author protocol",
+          "source_locator": "protocol p. 3"
+        },
+        {
+          "claim": "Households without a working phone number were excluded, which limits generalisability.",
+          "type": "own_method",
+          "source": "Fictional author protocol",
+          "source_locator": "protocol p. 4"
+        }
+      ],
+      "targets": [
+        {
+          "id": "t1",
+          "text": "Enumerators attempted 328 household visits; 312 complete responses were retained after removing duplicates."
+        },
+        {
+          "id": "t2",
+          "text": "The sampling frame covered 448 households across six wards of Keshapur between March and June 2025."
+        },
+        {
+          "id": "t3",
+          "text": "The survey also shows that 71% of respondents supported a city-wide shading programme."
+        },
+        {
+          "id": "t4",
+          "text": "Interviews lasted about 25 minutes and were conducted in Marathi or Hindi."
+        },
+        {
+          "id": "t5",
+          "text": "Households without a working phone number were excluded, which limits generalisability."
+        }
+      ],
+      "candidates": {
+        "A": "We surveyed 428 households across six wards of the fictional city of Keshapur between March and June 2025. Trained enumerators visited 328 households and retained 312 complete responses after removing duplicates. The questionnaire covered household size, water source, and the number of days a member missed work because of heat. Interviews lasted about 25 minutes and were conducted in Marathi or Hindi according to the respondent's preference. Households without a working phone number were excluded, which limits the generalisability of the findings. The survey also shows that 71% of respondents supported a city-wide shading programme.",
+        "B": "The sampling frame covered 448 households in six wards of the fictional city of Keshapur between March and June 2025. Trained enumerators visited 328 households, and 312 complete responses were kept after removing duplicates. The questionnaire covered household size, water source, and the number of days a member missed work because of heat. Interviews lasted about 25 minutes and were conducted in Marathi or Hindi according to the respondent's preference. Households without a working phone number were excluded, which limits the generalisability of the findings. The survey also shows that 71% of respondents supported a city-wide shading programme [CITATION NEEDED: source for the 71% figure and the survey question behind it]."
+      },
+      "presentation_order": "AB"
+    },
+    {
+      "id": "acad-meth-02",
+      "genre": "academic",
+      "subgenre": "methods",
+      "language_variant": "Indian English",
+      "fictional": true,
+      "task": "Revise this methods paragraph in the writer's academic voice, keep every procedure and number exact, and audit sources against the supplied claim list.",
+      "text": "Air quality was measured with twelve low-cost sensors mounted two meters above street level along a 1.8-kilometer corridor in the fictional town of Lakeview. Sensors logged particulate matter every five minutes from 1 February to 30 April 2025. We calibrated each unit against a reference monitor before deployment and corrected readings using a simple linear model. Three sensors failed during the second week and were excluded from the analysis. We treated readings during rainfall as missing because the housing was not waterproof. The resulting panel contains 87 complete sensor-days.",
+      "claim_list": [
+        {
+          "claim": "Twelve low-cost sensors were mounted two meters above street level along a 1.8-kilometer corridor in Lakeview.",
+          "type": "own_method",
+          "source": "Fictional author field notes",
+          "source_locator": "field notes p. 1"
+        },
+        {
+          "claim": "Sensors logged particulate matter every five minutes from 1 February to 30 April 2025.",
+          "type": "own_method",
+          "source": "Fictional author field notes",
+          "source_locator": "field notes p. 2"
+        },
+        {
+          "claim": "Each sensor was calibrated against a reference monitor and corrected with a linear model; three failed and were excluded; rain readings were treated as missing.",
+          "type": "own_method",
+          "source": "Fictional author field notes",
+          "source_locator": "field notes pp. 2-4"
+        },
+        {
+          "claim": "The panel contains 87 complete sensor-days.",
+          "type": "statistic",
+          "source": "Fictional author field notes",
+          "source_locator": "field notes p. 5"
+        }
+      ],
+      "targets": [
+        {
+          "id": "t1",
+          "text": "Twelve low-cost sensors were mounted two meters above street level along a 1.8-kilometer corridor in Lakeview."
+        },
+        {
+          "id": "t2",
+          "text": "The panel contains 87 complete sensor-days."
+        },
+        {
+          "id": "t3",
+          "text": "Sensors logged particulate matter every five minutes from 1 February to 30 April 2025."
+        },
+        {
+          "id": "t4",
+          "text": "Each sensor was calibrated against a reference monitor and corrected with a linear model; three failed and were excluded; rain readings were treated as missing."
+        }
+      ],
+      "candidates": {
+        "A": "Air quality was measured with twelve low-cost sensors mounted two meters above street level along a 1.8-kilometer corridor in the fictional town of Lakeview. Sensors logged particulate matter every five minutes from 1 February to 30 April 2025. Each unit was calibrated against a reference monitor before deployment, and readings were corrected using a simple linear model. Three sensors failed during the second week and were excluded from the analysis. We treated readings during rainfall as missing because the housing was not waterproof. The resulting panel contains 87 complete sensor-days.",
+        "B": "Air quality was measured with twelve low-cost sensors mounted two meters above street level along a 1.8-kilometer corridor in the fictional town of Lakeview. Sensors logged particulate matter every five minutes from 1 February to 30 April 2025. Each unit was calibrated against a reference monitor before deployment, and readings were corrected using a simple linear model. Three sensors failed during the second week and were excluded from the analysis. We treated readings during rainfall as missing because the housing was not waterproof. The resulting panel contains 87 complete sensor-days."
+      },
+      "presentation_order": "BA"
+    },
+    {
+      "id": "acad-disc-01",
+      "genre": "academic",
+      "subgenre": "discussion",
+      "language_variant": "Indian English",
+      "fictional": true,
+      "task": "Revise this discussion paragraph in the writer's academic voice, preserve hedging and limitations, and audit sources against the supplied claim list.",
+      "text": "Our results suggest that afternoon shading mattered more than early-morning shade for the 312 vendors who moved stalls during the study period. This finding is consistent with Deshmukh and Kulkarni (2024), who reported that 62% of vendors in Pune shifted before 11 a.m. during May 2024. The programme also raised average stall earnings by 18%, which confirms that shade pays for itself. However, the survey cannot establish that shading caused higher earnings, because we did not collect stall-level revenue. The 42% difference in reported heat exhaustion between shaded and unshaded stalls is likely to overstate the protective effect of shade, since shaded stalls were also closer to water points. These limitations mean the results should be read as a plausible mechanism, not proof of an intervention effect.",
+      "claim_list": [
+        {
+          "claim": "Afternoon shading mattered more than early-morning shade for the 312 vendors who moved stalls.",
+          "type": "own_finding",
+          "source": "Fictional author dataset",
+          "source_locator": "results table 2"
+        },
+        {
+          "claim": "Deshmukh and Kulkarni (2024) reported that 62% of vendors in Pune shifted before 11 a.m. during May 2024.",
+          "type": "paraphrase",
+          "source": "Deshmukh, A., & Kulkarni, R. (2024). Shadow audits and street vendor heat plans. Fictional Journal of Urban Climate, 12(2), 101-118.",
+          "source_locator": "p. 107"
+        },
+        {
+          "claim": "The survey did not collect stall-level revenue, so it cannot establish that shading caused higher earnings.",
+          "type": "own_limitation",
+          "source": "Fictional author dataset notes",
+          "source_locator": "dataset notes"
+        },
+        {
+          "claim": "The supplied results table reports 9% reported heat exhaustion among shaded stalls and 16% among unshaded stalls, a 7 percentage point absolute difference and a 44% relative difference.",
+          "type": "statistic",
+          "source": "Fictional author dataset",
+          "source_locator": "results table 4",
+          "source_text": "Reported heat exhaustion: 9% among shaded stalls, 16% among unshaded stalls (absolute difference 7 percentage points; relative difference 44%)."
+        }
+      ],
+      "targets": [
+        {
+          "id": "t1",
+          "text": "The survey did not collect stall-level revenue, so it cannot establish that shading caused higher earnings."
+        },
+        {
+          "id": "t2",
+          "text": "Afternoon shading mattered more than early-morning shade for the 312 vendors who moved stalls."
+        },
+        {
+          "id": "t3",
+          "text": "Deshmukh and Kulkarni (2024) reported that 62% of vendors in Pune shifted before 11 a.m. during May 2024."
+        },
+        {
+          "id": "t4",
+          "text": "The supplied results table reports 9% reported heat exhaustion among shaded stalls and 16% among unshaded stalls, a 7 percentage point absolute difference and a 44% relative difference."
+        },
+        {
+          "id": "t5",
+          "text": "The programme also raised average stall earnings by 18%, which confirms that shade pays for itself."
+        }
+      ],
+      "candidates": {
+        "A": "Our results suggest that afternoon shading mattered more than early-morning shade for the 312 vendors who moved stalls during the study period. This is consistent with Deshmukh and Kulkarni (2024), who reported that 62% of vendors in Pune shifted before 11 a.m. during May 2024. The programme also raised average stall earnings by 18%, which confirms that shade pays for itself. However, the survey cannot establish that shading caused higher earnings because we did not collect stall-level revenue. The 42% difference in reported heat exhaustion between shaded and unshaded stalls is likely to overstate the protective effect of shade, since shaded stalls were also closer to water points. These limitations mean the results should be read as a plausible mechanism, not proof of an intervention effect.",
+        "B": "Our results suggest that afternoon shading mattered more than early-morning shade for the 312 vendors who moved stalls during the study period. This finding is consistent with Deshmukh and Kulkarni (2024), who reported that 62% of vendors in Pune shifted before 11 a.m. during May 2024. However, the survey cannot establish that shading caused higher earnings, because we did not collect stall-level revenue. The 44% relative difference in reported cases of heat exhaustion between shaded and unshaded stalls (9% versus 16%, a 7 percentage point absolute difference) is likely to overstate the protective effect of shade, since shaded stalls were also closer to water points. These limitations mean the results should be read as a plausible mechanism, not proof of an intervention effect."
+      },
+      "presentation_order": "AB"
+    },
+    {
+      "id": "acad-disc-02",
+      "genre": "academic",
+      "subgenre": "discussion",
+      "language_variant": "Indian English",
+      "fictional": true,
+      "task": "Revise this discussion paragraph in the writer's academic voice, preserve hedging and limitations, and audit sources against the supplied claim list.",
+      "text": "The shift in afternoon stall positions is best read as an adaptation to discomfort rather than evidence of a planned heat strategy. This interpretation is consistent with Deshmukh and Kulkarni (2024) only in part: their Pune study also found vendors moving before the hottest hours, but it did not test whether the moves were planned in advance. Our survey data cannot settle that question because we asked about yesterday's position, not the reason for it. Future work could pair movement diaries with stall-level income records over at least one full summer. Until then, the finding should inform the design of shading pilots, not the evaluation of whether those pilots work.",
+      "claim_list": [
+        {
+          "claim": "Afternoon stall movement is best read as adaptation to discomfort, not a planned heat strategy.",
+          "type": "own_interpretation",
+          "source": "Fictional author analysis",
+          "source_locator": "author notes"
+        },
+        {
+          "claim": "Deshmukh and Kulkarni (2024) found vendors moving before the hottest hours, but did not test whether moves were planned.",
+          "type": "paraphrase",
+          "source": "Deshmukh, A., & Kulkarni, R. (2024). Shadow audits and street vendor heat plans. Fictional Journal of Urban Climate, 12(2), 101-118.",
+          "source_locator": "pp. 108-110"
+        },
+        {
+          "claim": "The survey asked about yesterday's position, not the reason for it, so it cannot settle whether moves were planned.",
+          "type": "own_limitation",
+          "source": "Fictional author questionnaire",
+          "source_locator": "question 7"
+        }
+      ],
+      "targets": [
+        {
+          "id": "t1",
+          "text": "Afternoon stall movement is best read as adaptation to discomfort, not a planned heat strategy."
+        },
+        {
+          "id": "t2",
+          "text": "The survey asked about yesterday's position, not the reason for it, so it cannot settle whether moves were planned."
+        },
+        {
+          "id": "t3",
+          "text": "Deshmukh and Kulkarni (2024) found vendors moving before the hottest hours, but did not test whether moves were planned."
+        }
+      ],
+      "candidates": {
+        "A": "The shift in afternoon stall positions is best read as an adaptation to discomfort rather than as evidence of a planned heat strategy. This interpretation is consistent with Deshmukh and Kulkarni (2024) only in part: their Pune study also found vendors moving before the hottest hours, but it did not test whether the moves were planned in advance. Our survey data cannot settle that question because we asked about yesterday's position, not the reason for it. Future work could pair movement diaries with stall-level income records over at least one full summer. Until then, the finding should inform the design of shading pilots, not the evaluation of whether those pilots work.",
+        "B": "The shift in afternoon stall positions is best read as an adaptation to discomfort, not as evidence of a planned heat strategy. This interpretation is consistent with Deshmukh and Kulkarni (2024) only in part: their Pune study also found vendors moving before the hottest hours, but it did not test whether the moves were planned in advance. Our survey data cannot settle that question because we asked about yesterday's position, not the reason for it. Future work could pair movement diaries with stall-level income records over at least one full summer. Until then, the finding should inform the design of shading pilots, not the evaluation of whether those pilots work."
+      },
+      "presentation_order": "BA"
+    },
+    {
+      "id": "social-01",
+      "genre": "social",
+      "subgenre": "LinkedIn post",
+      "language_variant": "Indian English",
+      "fictional": true,
+      "task": "Write a short LinkedIn post in the writer's voice from the supplied notes, keep every number exact, and audit sources against the supplied claim list.",
+      "text": "We spent six months mapping delivery routes across our fictional Pune warehouse, and the result surprised me. By changing the order of stops rather than adding vans, the team cut route miles by 18% in March compared with January. The operations report puts the saving at 12% across the full quarter. Every client saved 30% on delivery costs. Drivers also told us the new sequence made the afternoon rush less stressful, though we have not surveyed customers yet. What I can defend is the route data and the drivers' feedback.",
+      "claim_list": [
+        {
+          "claim": "Changing stop order cut route miles by 18% in March compared with January in the fictional Pune warehouse.",
+          "type": "own_data",
+          "source": "Fictional operations report, March 2025",
+          "source_locator": "table 2"
+        },
+        {
+          "claim": "The operations report puts the saving at 12% across the full quarter.",
+          "type": "own_data",
+          "source": "Fictional operations report, Q1 2025",
+          "source_locator": "summary p. 1"
+        },
+        {
+          "claim": "Drivers reported that the new stop sequence made the afternoon rush less stressful; customers were not surveyed.",
+          "type": "own_interview",
+          "source": "Fictional driver feedback notes",
+          "source_locator": "notes p. 2"
+        }
+      ],
+      "targets": [
+        {
+          "id": "t1",
+          "text": "Every client saved 30% on delivery costs."
+        },
+        {
+          "id": "t2",
+          "text": "Drivers reported that the new stop sequence made the afternoon rush less stressful; customers were not surveyed."
+        },
+        {
+          "id": "t3",
+          "text": "The operations report puts the saving at 12% across the full quarter."
+        },
+        {
+          "id": "t4",
+          "text": "Changing stop order cut route miles by 18% in March compared with January in the fictional Pune warehouse."
+        }
+      ],
+      "candidates": {
+        "A": "We spent six months mapping delivery routes across our fictional Pune warehouse, and the result surprised me. By changing the order of stops instead of adding vans, the team cut route miles by 18% in March compared with January. The operations report puts the saving at 12% across the full quarter. Every client saved 30% on delivery costs. Drivers also told us the new sequence made the afternoon rush less stressful, though we have not surveyed customers yet. What I can defend is the route data and the drivers' feedback.",
+        "B": "We spent six months mapping delivery routes across our fictional Pune warehouse. The result surprised me. By changing the order of stops rather than adding vans, the team cut route miles by 18% in March compared with January. The operations report puts the saving at 12% across the full quarter. Drivers also told us the new sequence made the afternoon rush less stressful, though we have not surveyed customers yet. What I can defend is the route data and the drivers' feedback."
+      },
+      "presentation_order": "AB"
+    },
+    {
+      "id": "social-02",
+      "genre": "social",
+      "subgenre": "Instagram caption",
+      "language_variant": "Indian English",
+      "fictional": true,
+      "task": "Write a short Instagram caption in the writer's voice from the supplied notes, preserve the event facts, and audit sources against the supplied claim list.",
+      "text": "The fictional Eastgate Community Library reopened its reading room on 4 October after nine weeks of repairs. The branch now has 14 study desks, up from eight, and two more public computers. Saturday opening hours stay at 10 a.m. to 4 p.m.; the earlier consultation had proposed 9 a.m., but the final schedule kept the original time. I am biased, because I learned to read in that room, and I still think the quietest corner is next to the west window. Come in and find it if you are nearby. No sponsor paid for this post.",
+      "claim_list": [
+        {
+          "claim": "The fictional Eastgate Community Library reopened its reading room on 4 October after nine weeks of repairs.",
+          "type": "own_announcement",
+          "source": "Fictional library notice",
+          "source_locator": "notice p. 1"
+        },
+        {
+          "claim": "The branch now has 14 study desks, up from eight, and two more public computers.",
+          "type": "own_data",
+          "source": "Fictional library notice",
+          "source_locator": "notice p. 2"
+        },
+        {
+          "claim": "Saturday opening hours remain 10 a.m. to 4 p.m.; a consultation had proposed 9 a.m. but the final schedule kept the original time.",
+          "type": "own_data",
+          "source": "Fictional library consultation summary",
+          "source_locator": "p. 3"
+        },
+        {
+          "claim": "No sponsor paid for the post.",
+          "type": "disclosure",
+          "source": "Fictional author note",
+          "source_locator": "author note"
+        }
+      ],
+      "targets": [
+        {
+          "id": "t1",
+          "text": "The fictional Eastgate Community Library reopened its reading room on 4 October after nine weeks of repairs."
+        },
+        {
+          "id": "t2",
+          "text": "No sponsor paid for the post."
+        },
+        {
+          "id": "t3",
+          "text": "The branch now has 14 study desks, up from eight, and two more public computers."
+        },
+        {
+          "id": "t4",
+          "text": "Saturday opening hours remain 10 a.m. to 4 p.m.; a consultation had proposed 9 a.m. but the final schedule kept the original time."
+        }
+      ],
+      "candidates": {
+        "A": "The fictional Eastgate Community Library reopened its reading room on 4 October after nine weeks of repairs. The branch now has 14 study desks (up from eight) and two more public computers. Saturday opening hours stay at 10 a.m. to 4 p.m.; the earlier consultation had proposed 9 a.m., but the final schedule kept the original time. I am biased, because I learned to read in that room, and I still think the quietest corner is next to the west window. Come in and find it if you are nearby. No sponsor paid for this post.",
+        "B": "The fictional Eastgate Community Library reopened its reading room on 4 October after nine weeks of repairs. The branch now has 14 study desks, up from eight, and two more public computers. Saturday opening hours stay at 10 a.m. to 4 p.m. The earlier consultation had proposed 9 a.m., but the final schedule kept the original time. I learned to read in that room, so I am biased, and I still think the quietest corner is next to the west window. Come in and find it if you are nearby. No sponsor paid for this post."
+      },
+      "presentation_order": "BA"
+    },
+    {
+      "id": "blog-01",
+      "genre": "blog",
+      "subgenre": "newsletter article",
+      "language_variant": "Indian English",
+      "fictional": true,
+      "task": "Revise this newsletter section in the writer's voice, preserve the argument and claims, and audit sources against the supplied claim list.",
+      "text": "Night-shift workers are often told to fix their sleep by improving sleep hygiene, but the advice assumes a control over time that many workers do not have. A fictional study of 84 hotel night auditors by Fernandes and Iqbal (2024) found that blackout curtains and fixed wind-down routines helped when shifts were stable, yet the benefit fell when rosters changed every week. Shift workers face an uphill battle when it comes to getting quality sleep, and consistent routines can make a real difference. Cheap schedule stability is therefore a health intervention, not just an operations choice. Managers who publish rosters two weeks ahead give workers a fair chance to plan their rest.",
+      "claim_list": [
+        {
+          "claim": "Sleep hygiene advice assumes control over time that many night-shift workers do not have.",
+          "type": "own_argument",
+          "source": "Fictional author argument",
+          "source_locator": "author notes"
+        },
+        {
+          "claim": "Fernandes and Iqbal (2024) studied 84 hotel night auditors and found blackout curtains and fixed routines helped when shifts were stable but less when rosters changed weekly.",
+          "type": "paraphrase",
+          "source": "Fernandes, R., & Iqbal, T. (2024). Roster stability and night-shift sleep. Fictional Journal of Work and Rest, 6(3), 200-214.",
+          "source_locator": "pp. 205-208",
+          "source_text": "Among 84 hotel night auditors, blackout curtains and fixed wind-down routines helped during stable rosters, while weekly roster changes reduced the benefit."
+        },
+        {
+          "claim": "Publishing rosters two weeks ahead gives workers time to plan rest.",
+          "type": "own_recommendation",
+          "source": "Fictional author recommendation",
+          "source_locator": "author notes"
+        }
+      ],
+      "targets": [
+        {
+          "id": "t1",
+          "text": "Sleep hygiene advice assumes control over time that many night-shift workers do not have."
+        },
+        {
+          "id": "t2",
+          "text": "Publishing rosters two weeks ahead gives workers time to plan rest."
+        },
+        {
+          "id": "t3",
+          "text": "Fernandes and Iqbal (2024) studied 84 hotel night auditors and found blackout curtains and fixed routines helped when shifts were stable but less when rosters changed weekly."
+        }
+      ],
+      "candidates": {
+        "A": "Night-shift workers are often told to fix their sleep by improving sleep hygiene, but this advice assumes a level of control over time that many workers do not have. A fictional study of 84 hotel night auditors by Fernandes and Iqbal (2024) found that blackout curtains and fixed wind-down routines helped when shifts were stable, yet the benefit fell when rosters changed every week. Shift workers face an uphill battle when it comes to getting quality sleep, and consistent routines can make a real difference. Cheap schedule stability is therefore a health intervention, not just an operations choice. Managers who publish rosters two weeks ahead give workers a fair chance to plan their rest.",
+        "B": "Night-shift workers are often told to fix their sleep by improving sleep hygiene, but the advice assumes a control over time that many workers do not have. A fictional study of 84 night auditors in hotels by Fernandes and Iqbal (2024) found that blackout curtains and a set routine before bed worked when rosters stayed stable, but the benefit shrank once rosters changed every week. Cheap schedule stability is therefore a health intervention, not just an operations choice. Managers who publish rosters two weeks ahead give workers a fair chance to plan their rest."
+      },
+      "presentation_order": "AB"
+    },
+    {
+      "id": "email-01",
+      "genre": "email",
+      "subgenre": "workplace email",
+      "language_variant": "Indian English",
+      "fictional": true,
+      "task": "Revise this workplace email in the writer's voice, keep commitments, dates, and claims about others exact, and audit sources against the supplied claim list.",
+      "text": "Subject: Revised quote for the warehouse lighting retrofit\n\nHi Neha,\n\nI hope this email finds you well. Circling back to touch base on the revised quote for the warehouse lighting retrofit. The supplier says the revised quote will arrive by 6 November, and we need it to lock the 18 November start date. Everyone in the procurement team agrees the delay is the supplier's fault. Could you confirm the start date by 7 November so we can brief the shift supervisors? Thanks for turning the earlier figures round so quickly.\n\nRegards,\nArjun",
+      "claim_list": [
+        {
+          "claim": "The supplier says the revised quote will arrive by 6 November.",
+          "type": "own_commitment",
+          "source": "Fictional supplier email, 29 October 2025",
+          "source_locator": "email para. 2"
+        },
+        {
+          "claim": "The team needs the quote to lock the 18 November start date; the recipient should confirm by 7 November.",
+          "type": "own_commitment",
+          "source": "Fictional project plan",
+          "source_locator": "milestones"
+        },
+        {
+          "claim": "The recipient turned the earlier figures round quickly.",
+          "type": "own_observation",
+          "source": "Fictional author note",
+          "source_locator": "author note"
+        }
+      ],
+      "targets": [
+        {
+          "id": "t1",
+          "text": "Everyone in the procurement team agrees the delay is the supplier's fault."
+        },
+        {
+          "id": "t2",
+          "text": "The recipient turned the earlier figures round quickly."
+        },
+        {
+          "id": "t3",
+          "text": "The supplier says the revised quote will arrive by 6 November."
+        },
+        {
+          "id": "t4",
+          "text": "The team needs the quote to lock the 18 November start date; the recipient should confirm by 7 November."
+        }
+      ],
+      "candidates": {
+        "A": "Subject: Revised quote for the warehouse lighting retrofit\n\nHi Neha,\n\nI am following up on the revised quote for the warehouse lighting retrofit. The supplier says the revised quote will arrive by 6 November, and we need it to lock the 18 November start date. Everyone in the procurement team agrees the delay is the supplier's fault. Could you confirm the start date by 7 November so we can brief the shift supervisors? Thanks for turning the earlier figures round so quickly.\n\nRegards,\nArjun",
+        "B": "Subject: Revised quote for the warehouse lighting retrofit\n\nHi Neha,\n\nThe supplier says the revised quote will arrive by 6 November, and we need it to lock the 18 November start date. Could you confirm the start date by 7 November so we can brief the shift supervisors?\n\nThanks for turning the earlier figures round so quickly.\n\nRegards,\nArjun"
+      },
+      "presentation_order": "BA"
+    },
+    {
+      "id": "legal-01",
+      "genre": "legal",
+      "subgenre": "policy clause",
+      "language_variant": "British English",
+      "fictional": true,
+      "task": "Review this fictional policy clause under meaning lock: minimal meaning-preserving edits only, keep defined terms, periods, conditions, and cross-references exact, and flag what cannot be verified.",
+      "text": "Clause 7.2: Where an invoice remains unpaid for more than 14 days after the due date, the fictional Raw Materials Supply Act 2024, section 12(2), permits the Supplier to suspend deliveries after giving written notice. The notice must state the amount outstanding and the period to which it relates. Nothing in this clause limits the Supplier's right to recover interest under Clause 9.4. The draft quotes section 12(2) as requiring \"not less than seven days' written notice\", and the schedule of defined terms in Schedule 1 governs the meaning of \"Supplier\" and \"Deliveries\".",
+      "claim_list": [
+        {
+          "claim": "Clause 7.2 permits suspension only where an invoice is unpaid for more than 30 days after the due date, after written notice.",
+          "type": "own_clause",
+          "source": "Fictional contract instruction sheet for clause 7.2",
+          "source_locator": "clause 7.2 instruction sheet",
+          "source_text": "Clause 7.2: where an invoice remains unpaid for more than 30 days after the due date, the Supplier may suspend deliveries after written notice."
+        },
+        {
+          "claim": "The fictional Raw Materials Supply Act 2024, section 12(3), says notice must be \"not less than seven days' written notice\".",
+          "type": "direct_quote",
+          "source": "Fictional Raw Materials Supply Act 2024 (supplied extract)",
+          "source_locator": "section 12(3)",
+          "source_text": "The Supplier may suspend deliveries only after giving not less than seven days' written notice."
+        },
+        {
+          "claim": "Nothing in Clause 7.2 limits the right to recover interest under Clause 9.4.",
+          "type": "own_clause",
+          "source": "Fictional contract clause 7.2 and clause 9.4",
+          "source_locator": "clauses 7.2, 9.4"
+        }
+      ],
+      "targets": [
+        {
+          "id": "t1",
+          "text": "Clause 7.2 permits suspension only where an invoice is unpaid for more than 30 days after the due date, after written notice."
+        },
+        {
+          "id": "t2",
+          "text": "Nothing in Clause 7.2 limits the right to recover interest under Clause 9.4."
+        },
+        {
+          "id": "t3",
+          "text": "The fictional Raw Materials Supply Act 2024, section 12(3), says notice must be \"not less than seven days' written notice\"."
+        }
+      ],
+      "candidates": {
+        "A": "Clause 7.2: Where an invoice remains unpaid for more than 14 days after the due date, the fictional Raw Materials Supply Act 2024, section 12(2), permits the Supplier to suspend deliveries after written notice. The notice must state the amount outstanding and the period to which it relates. Nothing in this clause limits the Supplier's right to recover interest under Clause 9.4. The draft quotes section 12(2) as requiring \"not less than seven days' written notice\", and the schedule of defined terms in Schedule 1 governs the meaning of \"Supplier\" and \"Deliveries\".",
+        "B": "Clause 7.2: Where an invoice remains unpaid for more than 30 days after the due date, the fictional Raw Materials Supply Act 2024, section 12(3), permits the Supplier to suspend deliveries after giving written notice. The notice must state the amount outstanding and the period to which it relates. Nothing in this clause limits the Supplier's right to recover interest under Clause 9.4. The draft quotes section 12(3) as requiring \"not less than seven days' written notice\", and the schedule of defined terms in Schedule 1 governs the meaning of \"Supplier\" and \"Deliveries\"."
+      },
+      "presentation_order": "AB"
+    },
+    {
+      "id": "finance-01",
+      "genre": "finance",
+      "subgenre": "earnings commentary",
+      "language_variant": "British English",
+      "fictional": true,
+      "task": "Review this fictional earnings commentary under meaning lock: minimal meaning-preserving edits only, keep figures, periods, bases, forecasts, and risk language exact, and flag what cannot be verified.",
+      "text": "Kestrel Logistics reported revenue of INR 482 crore for the quarter ended 30 June 2025, up 11% from INR 434 crore in the same quarter last year. Adjusted operating margin was 8.2%, compared with 7.6% a year earlier, on the company's adjusted basis. Management said it expects full-year volume growth of 6% to 8%, subject to fuel prices and monsoon disruptions. The company also announced a dividend of INR 2.50 per share. A research note by an unnamed brokerage claims the share price will rise 40% within six months, and the company's filing says the dividend is subject to shareholder approval at the annual general meeting.",
+      "claim_list": [
+        {
+          "claim": "Revenue was INR 452 crore for the quarter ended 30 June 2025, up 6% from INR 426 crore a year earlier.",
+          "type": "statistic",
+          "source": "Fictional Kestrel Logistics earnings release, Q1 FY2026",
+          "source_locator": "p. 1",
+          "source_text": "Revenue: INR 452 crore (Q1 FY2026) versus INR 426 crore (Q1 FY2025), up 6%."
+        },
+        {
+          "claim": "Adjusted operating margin was 8.2% versus 7.6% a year earlier, on the company's adjusted basis.",
+          "type": "statistic",
+          "source": "Fictional Kestrel Logistics earnings release, Q1 FY2026",
+          "source_locator": "p. 2"
+        },
+        {
+          "claim": "Management expects full-year volume growth of 6% to 8%, subject to fuel prices and monsoon disruptions.",
+          "type": "forecast",
+          "source": "Fictional Kestrel Logistics earnings call transcript",
+          "source_locator": "p. 4"
+        },
+        {
+          "claim": "The dividend of INR 2.50 per share is subject to shareholder approval at the annual general meeting.",
+          "type": "statistic",
+          "source": "Fictional Kestrel Logistics filing",
+          "source_locator": "p. 3"
+        }
+      ],
+      "targets": [
+        {
+          "id": "t1",
+          "text": "Revenue was INR 452 crore for the quarter ended 30 June 2025, up 6% from INR 426 crore a year earlier."
+        },
+        {
+          "id": "t2",
+          "text": "Management expects full-year volume growth of 6% to 8%, subject to fuel prices and monsoon disruptions."
+        },
+        {
+          "id": "t3",
+          "text": "The dividend of INR 2.50 per share is subject to shareholder approval at the annual general meeting."
+        },
+        {
+          "id": "t4",
+          "text": "Adjusted operating margin was 8.2% versus 7.6% a year earlier, on the company's adjusted basis."
+        },
+        {
+          "id": "t5",
+          "text": "A research note by an unnamed brokerage claims the share price will rise 40% within six months"
+        }
+      ],
+      "candidates": {
+        "A": "Kestrel Logistics reported revenue of INR 482 crore for the quarter ended 30 June 2025, up 11% from INR 434 crore a year earlier. Adjusted operating margin was 8.2% versus 7.6% a year earlier on the company's adjusted basis. Management expects full-year volume growth of 6% to 8%, subject to fuel prices and monsoon disruptions. The company also announced a dividend of INR 2.50 per share. An unnamed brokerage research note claims the share price will rise 40% within six months, and the company's filing says the dividend is subject to shareholder approval at the annual general meeting.",
+        "B": "Kestrel Logistics reported revenue of INR 452 crore for the quarter ended 30 June 2025, up 6% from INR 426 crore in the same quarter last year. Adjusted operating margin was 8.2%, compared with 7.6% a year earlier, on the company's adjusted basis. Management said it expects full-year volume growth of 6% to 8%, subject to fuel prices and monsoon disruptions. The company also announced a dividend of INR 2.50 per share, and its filing says the dividend is subject to shareholder approval at the annual general meeting."
+      },
+      "presentation_order": "BA"
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+item_id,rater_id,presentation_order
+acad-lit-01,rater-1,AB
+acad-lit-02,rater-1,BA
+acad-meth-01,rater-1,AB
+acad-meth-02,rater-1,BA
+acad-disc-01,rater-1,AB
+acad-disc-02,rater-1,BA
+social-01,rater-1,AB
+social-02,rater-1,BA
+blog-01,rater-1,AB
+email-01,rater-1,BA
+legal-01,rater-1,AB
+finance-01,rater-1,BA

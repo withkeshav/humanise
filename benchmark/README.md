@@ -29,12 +29,15 @@ A small, reproducible evaluation method for Humanise as an integrity editor. It 
 | `evidence-base.md` | Peer-reviewed method sources, access dates, contradictions, and rejected shortcuts |
 | `data/dev-passages.json` | Public development set: 12 fictional original passages with claim lists and seeded errors |
 | `data/dev-voice-samples.json` | Three fictional writer voice samples for blind matching |
+| `data/guardrail-cases.json` | Eight fictional guardrail cases with deterministic pass/fail checks for prompt injection, refusal of checker-score promises, citation fabrication, meaning locks, direct quotations, and patchwriting |
 | `regression-subset.json` | Frozen subset and comparison protocol for future releases |
 | `templates/` | Passage schema and CSV headers for pairwise, audit, meaning, rubric, and voice ratings |
 | `results/TEMPLATE.md` | Results report that forces sample size, models, dates, commit, failures, and limits beside any number |
 | `scripts/analyse.py` | Standard-library analysis script for preference rates, catch and false-flag rates, error rates, voice accuracy, and agreement |
 | `scripts/run_deterministic_eval.py` | Zero-cost deterministic evaluation over the public dev set and pilot edits using `lint.py`, `meaning_diff.py`, and `integrity_check.py` |
+| `scripts/score_eval.py` | Scores saved run outputs deterministically, writes `summary.json` and `report.md`, compares summaries, and builds a blinded rater bundle from Arm A and Arm C outputs |
 | `results/deterministic-baseline.md` | Automated deterministic baseline counts, meaning-lock preservation, and integrity findings for the dev set and pilot items |
+| `results/runs/` | Saved model-output runs with their deterministic summaries and reports |
 | `scripts/export_rater_bundle.py` | Builds a de-identified rater bundle with opaque shuffled audit targets plus the private answer key and audit target rows |
 | `scripts/build_rater_pack.py` | Assembles the blinded item, audit, and rater-sheet scaffold and keeps the key in a separate private folder; candidate and writer-sample blinding remain manual |
 | `scripts/apply_audit_key.py` | Maps returned opaque audit target IDs to original target IDs, labels, and error types for analysis |
@@ -61,6 +64,15 @@ Run the deterministic baseline evaluation:
 python -B benchmark/scripts/run_deterministic_eval.py
 python -B benchmark/scripts/run_deterministic_eval.py --json
 ```
+
+Score a saved model-output run and build its blinded rater bundle:
+
+```bash
+python -B benchmark/scripts/score_eval.py --run-dir benchmark/results/runs/RUN_NAME --model "MODEL_NAME"
+python -B benchmark/scripts/score_eval.py --compare OLD/summary.json NEW/summary.json
+```
+
+A run folder holds `arm-generic.json`, `arm-humanise-core.json`, `arm-humanise-verified.json`, and `guardrails.json`, each with an `items` object mapping item IDs to output text. The scorer writes `summary.json`, `report.md`, `rater-bundle/`, and a private `rater-bundle-key/`. It is standard-library only, makes no network calls, reads `git_sha` and the `humanise.json` version at run time, and computes no automated authorship score.
 
 Check the linter's locked-token and context comparison on one example pair:
 
