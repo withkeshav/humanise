@@ -14,11 +14,11 @@
     "agents/humanise-voice-rhythm.md": "4c5ec683f665400fe5d5ee5099916b7a30d6c8ad614641015b469c79ba57ac2e",
     "dist/gemini/humanise.zip": "acc3154e5e851d20f28b549450b571c756752fef2deb89914c575db744274ae4",
     "dist/gemini/humanise/SKILL.md": "c473cc79a6c7b6b63d9d051180d21b8776c2e497c50b1b66f6a9861747bd499b",
-    "dist/humanise-plugin.zip": "a173df52004b59344db2d04af2b5138bfdf17eda79e7b89a96fc35585dedefb0",
+    "dist/humanise-plugin.zip": "d4c56f89ff0a0c1d3e8af85377dc4a9f3319991aa96faca2d37017e2e9ee93dc",
     "dist/humanise-prompt.md": "8610d744bb6be9ad40351da1cc73bf67397136fc148bd126865e2493534d4e17",
-    "dist/humanise.tar.gz": "2a2766f4e5f9c66eb42514078602e61cdb203f18bd1968b62a43cb30b6e6594b",
-    "dist/humanise.zip": "6b122ec71ae5cc5aae4d8ca6be03908d90bfd8c65610e6d4d23edea43c884989",
-    "platforms/claude-desktop/humanise-plugin.zip": "a173df52004b59344db2d04af2b5138bfdf17eda79e7b89a96fc35585dedefb0",
+    "dist/humanise.tar.gz": "766904b9c9e11b1defad331c3cb757d96f8e54561879116eee4bca39465b7392",
+    "dist/humanise.zip": "686fe827d344d1bad0dc89a5007dad60cffb1df0c2f220549c6a36184b3ce392",
+    "platforms/claude-desktop/humanise-plugin.zip": "d4c56f89ff0a0c1d3e8af85377dc4a9f3319991aa96faca2d37017e2e9ee93dc",
     "platforms/gemini-web-app/SKILL.md": "c473cc79a6c7b6b63d9d051180d21b8776c2e497c50b1b66f6a9861747bd499b",
     "platforms/grok-web-app/SKILL.md": "c473cc79a6c7b6b63d9d051180d21b8776c2e497c50b1b66f6a9861747bd499b",
     "skills/humanise/agents/humanise_academic.toml": "7b06ae37f414cd909c3e7e0138d18981b6bf4dfaf889b90a7ae197dd83d955f3",
@@ -33,9 +33,9 @@
     "skills/humanise/agents/humanise_technical_docs.toml": "2394ccff4f383668c5ca3a9ade201bbf3de8ffbf2fdc8ef323851a5530d65c3e",
     "skills/humanise/agents/humanise_voice_rhythm.toml": "020a847860977873f603a6daad0c01023c71e892fa319ae024a560bba5fc5332"
   },
-  "generated_sha256": "d0439a6ca455799ccc961af249fb0b1139b9db94996632010a162504bf78dab5",
+  "generated_sha256": "dc10402ab474e86a4bba9236920d18b512c8ea500da8ea20377480b9f4e1c06c",
   "name": "humanise",
   "schema_version": 1,
-  "source_sha256": "5952bf5ffabb124df0b52e80771e46e93729d94f559ff22db89992f960a6eb18",
+  "source_sha256": "4ce9e5986bffdb0e1e6d4d3b1a7756d24581de1f6c8c8b06b28754f69af277ef",
   "version": "0.1.4"
 }

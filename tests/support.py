@@ -7,6 +7,8 @@ sys.dont_write_bytecode = True
 ROOT = Path(__file__).resolve().parent.parent
 SKILL_DIR = ROOT / "skills" / "humanise"
 LINT_PATH = SKILL_DIR / "scripts" / "lint.py"
+MEANING_DIFF_PATH = SKILL_DIR / "scripts" / "meaning_diff.py"
+INTEGRITY_CHECK_PATH = SKILL_DIR / "scripts" / "integrity_check.py"
 INSTALL_PATH = ROOT / "scripts" / "install.py"
 SIZE_SCRIPT = ROOT / "scripts" / "check_sizes.py"
 FIXTURES = ROOT / "tests" / "fixtures"
@@ -20,5 +22,7 @@ def load_module(name: str, path: Path):
 
 
 lint = load_module("humanise_lint", LINT_PATH)
+meaning_diff = load_module("humanise_meaning_diff", MEANING_DIFF_PATH)
+integrity_check = load_module("humanise_integrity_check", INTEGRITY_CHECK_PATH)
 installer = load_module("humanise_install", INSTALL_PATH)
 sizes = load_module("humanise_check_sizes", SIZE_SCRIPT)

@@ -4,6 +4,12 @@ All notable changes to Humanise are recorded here. The format follows [Keep a Ch
 
 ## [Unreleased]
 
+### Added
+
+- Deterministic meaning-lock verifier `skills/humanise/scripts/meaning_diff.py` with Level 0 to Level 3 locks, legal and finance terms, statistics and reporting-period locks, and text, JSON, and SARIF output, sharing the locked-token engine with `lint.py`.
+- Deterministic patchwriting and citation auditor `skills/humanise/scripts/integrity_check.py` with Category G checks, offline APA and IEEE citation auditing, placeholder checks, formatting mechanics checks, and opt-in DOI verification.
+- Linter support for SARIF 2.1.0 output, `.humaniserc.json` and optional `VOICE.md` rules, and configurable `em_dash` handling (`ban`, `cap`, `allow`).
+
 ### Changed
 
 - Removed outside inspiration credits and internal tool or model names from public docs, examples, and benchmark pilot reports. Public examples now use the generic "AI writing assistant" label.

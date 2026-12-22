@@ -210,6 +210,98 @@ class LockedTokenDiffAndAllowlist(unittest.TestCase):
 
 
 
+class LintConfigAndSarif(unittest.TestCase):
+    def test_sarif_output_is_valid_shape(self):
+        proc = run_lint(str(FIXTURES / "ai_dense.md"), "--format", "sarif")
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        data = json.loads(proc.stdout)
+        self.assertEqual(data["version"], "2.1.0")
+        self.assertIn("sarif", data["$schema"])
+        run = data["runs"][0]
+        self.assertEqual(run["tool"]["driver"]["name"], "Humanise Linter")
+        self.assertTrue(run["results"])
+        for result in run["results"]:
+            self.assertIn("ruleId", result)
+            self.assertIn(result["level"], ("warning", "note"))
+            self.assertIn("message", result)
+            self.assertTrue(result["locations"])
+            self.assertIn("artifactLocation", result["locations"][0]["physicalLocation"])
+
+    def test_format_json_matches_existing_json_flag(self):
+        legacy = run_lint(str(FIXTURES / "ai_dense.md"), "--json")
+        explicit = run_lint(str(FIXTURES / "ai_dense.md"), "--format", "json")
+        self.assertEqual(legacy.returncode, 0, legacy.stderr)
+        self.assertEqual(explicit.returncode, 0, explicit.stderr)
+        self.assertEqual(json.loads(legacy.stdout), json.loads(explicit.stdout))
+        conflict = run_lint(str(FIXTURES / "ai_dense.md"), "--json", "--format", "sarif")
+        self.assertEqual(conflict.returncode, 2)
+
+    def test_humaniserc_em_dash_modes(self):
+        em = "\u2014"
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            draft = root / "draft.md"
+            draft.write_text(f"One {em} two {em} three.\n", encoding="utf-8")
+            default = run_lint(str(draft), "--json")
+            self.assertEqual(default.returncode, 0, default.stderr)
+            default_data = json.loads(default.stdout)
+            self.assertTrue(default_data["em_dashes"])
+            self.assertTrue(any("Em dashes" in item["message"] for item in default_data["findings"]))
+
+            rc = root / ".humaniserc.json"
+            rc.write_text(json.dumps({"em_dash": "allow"}), encoding="utf-8")
+            allowed = run_lint(str(draft), "--json")
+            self.assertEqual(allowed.returncode, 0, allowed.stderr)
+            allowed_data = json.loads(allowed.stdout)
+            self.assertEqual(sum(item["count"] for item in allowed_data["em_dashes"]), 2)
+            self.assertFalse(any("Em dashes" in item["message"] for item in allowed_data["findings"]))
+
+            rc.write_text(json.dumps({"em_dash": "cap", "em_dash_cap": 1}), encoding="utf-8")
+            capped = run_lint(str(draft), "--json")
+            self.assertEqual(capped.returncode, 0, capped.stderr)
+            capped_data = json.loads(capped.stdout)
+            self.assertTrue(any("over the configured cap" in item["message"] for item in capped_data["findings"]))
+            one = root / "one.md"
+            one.write_text(f"One {em} only.\n", encoding="utf-8")
+            within = run_lint(str(one), "--json")
+            self.assertEqual(within.returncode, 0, within.stderr)
+            within_data = json.loads(within.stdout)
+            self.assertFalse(any("Em dashes" in item["message"] for item in within_data["findings"]))
+
+            ignored = run_lint(str(draft), "--json", "--no-config")
+            self.assertEqual(ignored.returncode, 0, ignored.stderr)
+            ignored_data = json.loads(ignored.stdout)
+            self.assertTrue(any("Em dashes" in item["message"] for item in ignored_data["findings"]))
+
+    def test_voice_rule_and_rc_override_and_explicit_config(self):
+        em = "\u2014"
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            draft = root / "draft.md"
+            draft.write_text(f"One {em} only.\n", encoding="utf-8")
+            (root / "VOICE.md").write_text("# Voice\n\nem_dash: allow\n", encoding="utf-8")
+            data = json.loads(run_lint(str(draft), "--json").stdout)
+            self.assertFalse(any("Em dashes" in item["message"] for item in data["findings"]))
+            (root / ".humaniserc.json").write_text(json.dumps({"em_dash": "ban"}), encoding="utf-8")
+            data = json.loads(run_lint(str(draft), "--json").stdout)
+            self.assertTrue(any("Em dashes" in item["message"] for item in data["findings"]))
+            other = root / "other.json"
+            other.write_text(json.dumps({"em_dash": "allow"}), encoding="utf-8")
+            data = json.loads(run_lint(str(draft), "--json", "--config", str(other)).stdout)
+            self.assertFalse(any("Em dashes" in item["message"] for item in data["findings"]))
+            self.assertEqual(run_lint(str(draft), "--config", str(root / "missing.json")).returncode, 2)
+
+    def test_invalid_config_returns_error(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            draft = root / "draft.md"
+            draft.write_text("Plain text.", encoding="utf-8")
+            (root / ".humaniserc.json").write_text("{bad json", encoding="utf-8")
+            self.assertEqual(run_lint(str(draft)).returncode, 2)
+            (root / ".humaniserc.json").write_text(json.dumps({"em_dash": "sometimes"}), encoding="utf-8")
+            self.assertEqual(run_lint(str(draft)).returncode, 2)
+
+
 class LockedContextAndMeaningCarriers(unittest.TestCase):
     def test_swapped_numbers_same_multiset_are_flagged(self):
         before = "20% of men and 40% of women took part in the survey."

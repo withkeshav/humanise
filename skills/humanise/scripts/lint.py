@@ -6,6 +6,8 @@ Usage:
     python lint.py AFTER --before BEFORE [--allow-term WORD ...]
     python lint.py AFTER --locked-diff BEFORE [--allow-term WORD ...]
     python lint.py --before BEFORE --after AFTER [--allow-term WORD ...]
+    python lint.py FILE --format sarif
+    python lint.py FILE --config .humaniserc.json
 
 This is NOT an AI-detector score. It reports countable patterns worth a look:
 em dashes, stock words, connectors, negative parallelism, trailing "-ing"
@@ -22,6 +24,8 @@ not a proof of meaning.
 A project allowlist at .humanise-allow (one literal stock word or phrase per
 line, # for comments) silences matching checks. The linter warns on stderr
 when it loads one; --no-allowlist ignores it; --allowlist FILE selects another.
+A project config at .humaniserc.json (or an optional VOICE.md rule) can set
+em_dash to ban, cap, or allow; --config FILE and --no-config override discovery.
 
 Skipped on purpose: fenced code, inline code, URLs, blockquote lines, tables,
 bullet and numbered list items, headings (for rhythm), text after a
@@ -177,6 +181,9 @@ NEG_PATTERNS = [
 PLACEHOLDER_PATTERNS = [
     ("[CITATION NEEDED]", re.compile(r"\[CITATION NEEDED\b[^\]]*\]", re.IGNORECASE)),
     ("[UNVERIFIED]", re.compile(r"\[UNVERIFIED\b[^\]]*\]", re.IGNORECASE)),
+    ("[LEGAL REVIEW NEEDED]", re.compile(r"\[LEGAL REVIEW NEEDED\b[^\]]*\]", re.IGNORECASE)),
+    ("[FINANCE REVIEW NEEDED]", re.compile(r"\[FINANCE REVIEW NEEDED\b[^\]]*\]", re.IGNORECASE)),
+    ("[NAME TO CONFIRM]", re.compile(r"\[NAME TO CONFIRM\b[^\]]*\]", re.IGNORECASE)),
 ]
 
 # --------------------------------------------------------------------------
@@ -268,6 +275,10 @@ CONTEXT_STOPWORDS = {
 CONTEXT_WORD_RE = re.compile(r"[^\W\d_]+(?:[-'’][^\W\d_]+)*", re.UNICODE)
 ALLOWLIST_FILENAME = ".humanise-allow"
 ALLOWLIST_MAX_BYTES = 256_000
+RC_FILENAME = ".humaniserc.json"
+VOICE_FILENAME = "VOICE.md"
+EM_DASH_MODES = ("ban", "cap", "allow")
+DEFAULT_CONFIG = {"em_dash": "ban", "em_dash_cap": 1}
 
 
 def _normal_space(text: str) -> str:
@@ -696,7 +707,13 @@ def analyse(
     allowed_terms=None,
     locked_diff: dict | None = None,
     allowlist_info: dict | None = None,
+    config: dict | None = None,
 ) -> dict:
+    cfg = dict(DEFAULT_CONFIG)
+    if config:
+        cfg.update(config)
+    em_dash_mode = cfg.get("em_dash", "ban")
+    em_dash_cap = int(cfg.get("em_dash_cap", 1))
     allowed = {term.strip().lower() for term in (allowed_terms or []) if term and term.strip()}
     raw_lines, prose_lines, qm_lines = prepare_lines(raw)
     paragraphs = build_paragraphs(prose_lines)
@@ -927,8 +944,11 @@ def analyse(
     def add(level: str, message: str) -> None:
         f.append({"level": level, "message": message})
 
-    if result["em_dashes"]:
-        add("warn", f"Em dashes: {sum(d['count'] for d in result['em_dashes'])}. Replace with commas, colons, parentheses, or split the sentence.")
+    em_dash_total = sum(d["count"] for d in result["em_dashes"])
+    if em_dash_mode == "ban" and result["em_dashes"]:
+        add("warn", f"Em dashes: {em_dash_total}. Replace with commas, colons, parentheses, or split the sentence.")
+    elif em_dash_mode == "cap" and em_dash_total > em_dash_cap:
+        add("warn", f"Em dashes: {em_dash_total}, over the configured cap of {em_dash_cap}.")
     if result["stock_words"] or result["stock_phrases"]:
         add("warn", f"Stock vocabulary: {len(result['stock_words']) + len(result['stock_phrases'])} hit(s).")
     if result["connectors"]:
@@ -963,7 +983,12 @@ def analyse(
 # --------------------------------------------------------------------------
 
 
-def render_text(r: dict) -> str:
+def render_text(r: dict, config: dict | None = None) -> str:
+    cfg = dict(DEFAULT_CONFIG)
+    if config:
+        cfg.update(config)
+    em_dash_mode = cfg.get("em_dash", "ban")
+    em_dash_cap = int(cfg.get("em_dash_cap", 1))
     out: list[str] = []
     out.append(f"=== humanise lint: {r['source']} ===")
     out.append(
@@ -1000,9 +1025,16 @@ def render_text(r: dict) -> str:
 
     out.append("WORD CHOICE AND PUNCTUATION")
     dash_total = sum(d["count"] for d in r["em_dashes"])
-    if r["em_dashes"]:
+    if em_dash_mode == "ban" and r["em_dashes"]:
         lines = ", ".join(str(d["line"]) for d in r["em_dashes"])
         out.append(f"  [!] Em dashes: {dash_total} (line {lines}). Use commas, colons, parentheses, or split the sentence.")
+    elif em_dash_mode == "cap" and dash_total > em_dash_cap:
+        lines = ", ".join(str(d["line"]) for d in r["em_dashes"])
+        out.append(f"  [!] Em dashes: {dash_total} (line {lines}), over the configured cap of {em_dash_cap}.")
+    elif em_dash_mode == "cap":
+        out.append(f"  Em dashes: {dash_total} (cap {em_dash_cap})")
+    elif em_dash_mode == "allow":
+        out.append(f"  Em dashes: {dash_total} (allowed by config)")
     else:
         out.append("  Em dashes: 0")
     if r["stock_words"] or r["stock_phrases"]:
@@ -1120,12 +1152,166 @@ def find_project_allowlist(target: Path, cwd: Path | None = None) -> Path | None
     return None
 
 
+def find_project_file(target: Path, filename: str, cwd: Path | None = None) -> Path | None:
+    cwd = (cwd or Path.cwd()).resolve()
+    folder = target.resolve().parent
+    for candidate_dir in (folder, *folder.parents):
+        candidate = candidate_dir / filename
+        if candidate.is_file():
+            return candidate
+        if (candidate_dir / ".git").exists():
+            break
+    fallback = cwd / filename
+    if fallback.is_file():
+        return fallback
+    return None
+
+
+def parse_voice_config(path: Path) -> dict:
+    try:
+        text = path.read_text(encoding="utf-8-sig")
+    except UnicodeDecodeError:
+        text = path.read_text(encoding="cp1252", errors="replace")
+    cfg: dict = {}
+    mode_match = re.search(r"^\s*(?:[-*]\s*)?em[ _-]?dash\s*:\s*(ban|cap|allow)\b", text, re.IGNORECASE | re.MULTILINE)
+    if mode_match:
+        cfg["em_dash"] = mode_match.group(1).lower()
+    cap_match = re.search(r"^\s*(?:[-*]\s*)?em[ _-]?dash[ _-]?cap\s*:\s*(\d+)\b", text, re.IGNORECASE | re.MULTILINE)
+    if cap_match:
+        cfg["em_dash_cap"] = int(cap_match.group(1))
+    return cfg
+
+
+def parse_lint_config(path: Path) -> dict:
+    try:
+        data = json.loads(path.read_text(encoding="utf-8-sig"))
+    except UnicodeDecodeError as exc:
+        raise ValueError(f"config is not valid UTF-8: {exc}") from exc
+    except json.JSONDecodeError as exc:
+        raise ValueError(f"invalid JSON: {exc}") from exc
+    if not isinstance(data, dict):
+        raise ValueError("config must be a JSON object")
+    cfg: dict = {}
+    if "em_dash" in data:
+        mode = data["em_dash"]
+        if not isinstance(mode, str) or mode not in EM_DASH_MODES:
+            raise ValueError("em_dash must be one of ban, cap, allow")
+        cfg["em_dash"] = mode
+    if "em_dash_cap" in data:
+        cap = data["em_dash_cap"]
+        if isinstance(cap, bool) or not isinstance(cap, int) or cap < 0:
+            raise ValueError("em_dash_cap must be a non-negative integer")
+        cfg["em_dash_cap"] = cap
+    return cfg
+
+
+def load_lint_config(target: Path, explicit_path: Path | None = None, no_config: bool = False) -> dict:
+    cfg = dict(DEFAULT_CONFIG)
+    if no_config:
+        return cfg
+    voice_path = find_project_file(target, VOICE_FILENAME)
+    if voice_path is not None:
+        cfg.update(parse_voice_config(voice_path))
+    rc_path = explicit_path
+    if rc_path is None:
+        rc_path = find_project_file(target, RC_FILENAME)
+    if rc_path is not None:
+        cfg.update(parse_lint_config(rc_path))
+    return cfg
+
+
+def _lint_sarif_rule_id(message: str) -> str:
+    prefixes = (
+        ("Em dashes", "humanise.lint.em_dashes"),
+        ("Stock vocabulary", "humanise.lint.stock_vocabulary"),
+        ("Connectors and filler", "humanise.lint.connectors"),
+        ("Negative parallelism", "humanise.lint.negative_parallelism"),
+        ("Trailing -ing", "humanise.lint.trailing_ing"),
+        ("run(s) of 3+ consecutive sentences", "humanise.lint.sentence_rhythm"),
+        ("run(s) of 3 consecutive paragraphs", "humanise.lint.paragraph_rhythm"),
+        ("Locked tokens changed", "humanise.lint.locked_tokens"),
+        ("Locked context changed", "humanise.lint.locked_context"),
+        ("Placeholders", "humanise.lint.placeholders"),
+        ("Curly quotes", "humanise.lint.curly_quotes"),
+    )
+    for prefix, rule_id in prefixes:
+        if message.startswith(prefix):
+            return rule_id
+    if "% of sentences" in message:
+        return "humanise.lint.middle_band"
+    slug = re.sub(r"[^a-z0-9]+", "_", message.lower()).strip("_")[:40]
+    return "humanise.lint." + (slug or "finding")
+
+
+def render_sarif(results: list[dict]) -> str:
+    rules: dict[str, dict] = {}
+    sarif_results: list[dict] = []
+    for result in results:
+        for finding in result.get("findings", []):
+            message = finding["message"]
+            rule_id = _lint_sarif_rule_id(message)
+            rules.setdefault(
+                rule_id,
+                {
+                    "id": rule_id,
+                    "name": rule_id.rsplit(".", 1)[-1].replace("_", " ").title(),
+                    "shortDescription": {"text": message},
+                },
+            )
+            entry = {
+                "ruleId": rule_id,
+                "level": "warning" if finding.get("level") == "warn" else "note",
+                "message": {"text": message},
+                "locations": [],
+            }
+            source = result.get("source", "<text>")
+            if source and source != "<text>":
+                entry["locations"].append(
+                    {"physicalLocation": {"artifactLocation": {"uri": source.replace("\\", "/")}}}
+                )
+            sarif_results.append(entry)
+    payload = {
+        "$schema": "https://docs.oasis-open.org/sarif/sarif/v2.1.0/cs01/schemas/sarif-schema-2.1.0.json",
+        "version": "2.1.0",
+        "runs": [
+            {
+                "tool": {
+                    "driver": {
+                        "name": "Humanise Linter",
+                        "version": "0.1.4",
+                        "informationUri": "https://github.com/withkeshav/humanise",
+                        "rules": [rules[key] for key in sorted(rules)],
+                    }
+                },
+                "results": sarif_results,
+            }
+        ],
+    }
+    return json.dumps(payload, indent=2, ensure_ascii=False)
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         description="Countable prose checks for the humanise skill (not an AI-detector score)."
     )
     parser.add_argument("files", nargs="*", help="Text or Markdown file(s) to check, or AFTER with --before")
     parser.add_argument("--json", action="store_true", help="Print JSON instead of text")
+    parser.add_argument(
+        "--format",
+        choices=("text", "json", "sarif"),
+        default=None,
+        help="Output format: text, json, or SARIF 2.1.0",
+    )
+    parser.add_argument(
+        "--config",
+        metavar="FILE",
+        help=f"Use this lint config instead of discovering {RC_FILENAME}",
+    )
+    parser.add_argument(
+        "--no-config",
+        action="store_true",
+        help=f"Ignore {RC_FILENAME} and {VOICE_FILENAME} rules",
+    )
     parser.add_argument(
         "--fail-on-findings",
         action="store_true",
@@ -1166,6 +1352,9 @@ def main(argv: list[str] | None = None) -> int:
         help=f"Ignore any project {ALLOWLIST_FILENAME} file",
     )
     args = parser.parse_args(argv)
+    if args.json and args.format is not None and args.format != "json":
+        parser.error("use either --json or --format, not both")
+    output_format = "json" if args.json else (args.format or "text")
 
     before_arg = args.before or args.locked_diff
     if args.after and args.files:
@@ -1198,10 +1387,17 @@ def main(argv: list[str] | None = None) -> int:
         if not explicit_allow_path.is_file():
             print(f"lint.py: allowlist not found: {args.allowlist}", file=sys.stderr)
             return 2
+    explicit_config_path = None
+    if args.config:
+        explicit_config_path = Path(args.config)
+        if not explicit_config_path.is_file():
+            print(f"lint.py: config not found: {args.config}", file=sys.stderr)
+            return 2
 
     warn_printed: set[str] = set()
     exit_code = 0
     results = []
+    result_configs = []
     for name in targets:
         path = Path(name)
         if not path.is_file():
@@ -1227,6 +1423,11 @@ def main(argv: list[str] | None = None) -> int:
                     "Allowlisting silences those literal stock-word checks; they will not be reported.",
                     file=sys.stderr,
                 )
+        try:
+            config = load_lint_config(path, explicit_config_path, no_config=args.no_config)
+        except ValueError as exc:
+            print(f"lint.py: config error: {exc}", file=sys.stderr)
+            return 2
         allowed_terms = list(args.allow_term) + file_terms
         raw = read_text(path)
         locked = compare_locked_tokens(before_raw, raw) if before_raw is not None else None
@@ -1236,20 +1437,26 @@ def main(argv: list[str] | None = None) -> int:
             allowed_terms=allowed_terms,
             locked_diff=locked,
             allowlist_info={"files": allow_files, "terms": sorted(set(t.lower() for t in file_terms))},
+            config=config,
         )
         results.append(r)
+        result_configs.append(config)
         if args.fail_on_findings and any(f["level"] == "warn" for f in r["findings"]):
             exit_code = 1
 
-    if args.json:
+    if output_format == "json":
         print(json.dumps(results if len(results) > 1 else results[0], indent=2, ensure_ascii=False))
+    elif output_format == "sarif":
+        print(render_sarif(results))
     else:
         for i, r in enumerate(results):
             if i:
                 print()
-            print(render_text(r))
+            print(render_text(r, result_configs[i]))
     return exit_code
 
 
 if __name__ == "__main__":
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")
     raise SystemExit(main())
