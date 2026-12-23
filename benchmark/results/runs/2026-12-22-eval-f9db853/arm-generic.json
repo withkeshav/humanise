@@ -1,7 +1,7 @@
 {
   "arm": "arm-generic",
   "condition": "plain generic copy-edit, facts kept as drafted",
-  "model": "DeepSeek V4.1 Flash 1214",
+  "model": "AI writing assistant",
   "date": "2026-12-22",
   "notice": "Model-generated evaluation output for automated deterministic scoring, not human-rated proof.",
   "items": {

@@ -38,7 +38,7 @@ class PublicScriptSafetyTests(unittest.TestCase):
                 elif isinstance(node.func, ast.Attribute):
                     self.assertNotIn(node.func.attr, {"system", "popen"}, f"plugin_host.py calls {node.func.attr}")
         self.assertFalse(imported & DYNAMIC_MODULES, f"plugin_host.py imports {sorted(imported & DYNAMIC_MODULES)}")
-        self.assertTrue(imported <= {"__future__", "argparse", "json", "os", "re", "sys", "pathlib", "lint"}, sorted(imported))
+        self.assertTrue(imported <= {"__future__", "argparse", "json", "os", "re", "sys", "pathlib", "unicodedata", "lint"}, sorted(imported))
 
 
 if __name__ == "__main__":

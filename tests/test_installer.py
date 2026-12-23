@@ -1162,7 +1162,8 @@ class InstallerTrust(unittest.TestCase):
             "HUMANISE_SHA256",
             "after download and before extraction",
             "SHA256SUMS.txt",
-            "releases before 0.1.4",
+            "--allow-source-fallback",
+            "HUMANISE_ALLOW_SOURCE_FALLBACK",
         ):
             self.assertIn(needle, install)
         sh = (ROOT / "install.sh").read_text(encoding="utf-8")
@@ -1173,9 +1174,11 @@ class InstallerTrust(unittest.TestCase):
         self.assertIn("SHA-256 mismatch", sh)
         self.assertIn("releases/latest/download", sh)
         self.assertIn("SHA256SUMS.txt", sh)
+        self.assertIn("--allow-source-fallback", sh)
         self.assertIn('REF="${HUMANISE_REF:-latest}"', sh)
         self.assertIn("-Sha256", ps)
         self.assertIn("-Ref", ps)
+        self.assertIn("-AllowSourceFallback", ps)
         self.assertIn(".zip", ps)
         self.assertIn("SHA-256 mismatch", ps)
         self.assertIn("releases/latest/download", ps)
@@ -1221,6 +1224,9 @@ class InstallerTrust(unittest.TestCase):
                 "  shift\n"
                 "done\n"
                 "printf '%s\\n' \"$url\" >> \"$URL_LOG\"\n"
+                "if [ \"${FAIL_RELEASE:-0}\" = \"1\" ]; then\n"
+                "  case \"$url\" in *\"/releases/\"*) exit 22 ;; esac\n"
+                "fi\n"
                 "case \"$url\" in\n"
                 "  */SHA256SUMS.txt) printf '%s  humanise.tar.gz\\n' \"$FAKE_DIGEST\" > \"$out\" ;;\n"
                 "  *) cp \"$FAKE_ARCHIVE\" \"$out\" ;;\n"
@@ -1329,6 +1335,34 @@ class InstallerTrust(unittest.TestCase):
             self.assertIn("/releases/latest/download/humanise.tar.gz", urls)
             self.assertIn("/releases/latest/download/SHA256SUMS.txt", urls)
             self.assertTrue((project / ".agents" / "skills" / "humanise" / "SKILL.md").is_file())
+
+            url_log.write_text("", encoding="utf-8")
+            dry = subprocess.run(
+                [sh_bin, str(wrapper), "--project", "--dry-run", "--ref", "v9.9.9"],
+                cwd=project, env=env, capture_output=True, text=True, encoding="utf-8", check=False,
+            )
+            self.assertEqual(dry.returncode, 0, dry.stdout + dry.stderr)
+            self.assertIn("would install", dry.stdout)
+            self.assertEqual(url_log.read_text(encoding="utf-8"), "", "dry run must not download")
+
+            fail_env = dict(env, FAIL_RELEASE="1")
+            url_log.write_text("", encoding="utf-8")
+            failed = subprocess.run(
+                [sh_bin, str(wrapper), "--project", "--ref", "v9.9.9"],
+                cwd=project, env=fail_env, capture_output=True, text=True, encoding="utf-8", check=False,
+            )
+            self.assertNotEqual(failed.returncode, 0)
+            self.assertIn("refusing an unverified source-archive fallback", failed.stderr)
+            self.assertNotIn("/archive/", url_log.read_text(encoding="utf-8"))
+
+            url_log.write_text("", encoding="utf-8")
+            opted_in = subprocess.run(
+                [sh_bin, str(wrapper), "--project", "--ref", "v9.9.9", "--allow-source-fallback"],
+                cwd=project, env=fail_env, capture_output=True, text=True, encoding="utf-8", check=False,
+            )
+            self.assertEqual(opted_in.returncode, 0, opted_in.stdout + opted_in.stderr)
+            self.assertIn("warning", opted_in.stderr.lower())
+            self.assertIn("/archive/v9.9.9.tar.gz", url_log.read_text(encoding="utf-8"))
 
     @unittest.skipUnless(sys.platform == "win32", "Windows PowerShell installer test")
     def test_powershell_installer_local_source_dry_run_and_project_install(self):

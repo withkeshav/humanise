@@ -662,10 +662,12 @@ def main(argv: list[str] | None = None) -> int:
             if args.in_place:
                 target = path
                 tmp = target.with_name(target.name + ".tmp")
-                tmp.write_text(out_text, encoding="utf-8", newline="")
+                with tmp.open("w", encoding="utf-8", newline="") as handle:
+                    handle.write(out_text)
                 tmp.replace(target)
             elif args.output:
-                Path(args.output).write_text(out_text, encoding="utf-8", newline="")
+                with Path(args.output).open("w", encoding="utf-8", newline="") as handle:
+                    handle.write(out_text)
             else:
                 sys.stdout.write(out_text)
                 if out_text and not out_text.endswith("\n"):

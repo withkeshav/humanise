@@ -72,7 +72,7 @@ HUMANISE_PLUGIN_DIR=examples/plugins python -B skills/humanise/scripts/humanise.
 python -B skills/humanise/scripts/humanise.py plugin profile copywriting-website-audit:landing-hero
 ```
 
-Packs contain data only. The host rejects executable extensions, paths that escape the pack, duplicate JSON keys, unknown fields, wrong API versions, oversized files, and wording that fails the public scanner-safe wording policy.
+Packs contain data only. The host scans every file in the pack, rejects executable extensions, forbidden file names, symlinks, paths that escape the pack, duplicate JSON keys, unknown fields, wrong API versions, oversized files, blocked invisible or control characters, unsafe regex constructs such as nested repeated groups, and wording that fails the public scanner-safe wording policy.
 
 ### CLI
 
@@ -82,6 +82,7 @@ python -B skills/humanise/scripts/humanise.py plugin verify [PATH] [--json]
 python -B skills/humanise/scripts/humanise.py plugin init my-house-style --template glossary --dir ~/.config/humanise/plugins/my-house-style
 python -B skills/humanise/scripts/humanise.py plugin doctor [--json]
 python -B skills/humanise/scripts/humanise.py plugin specialist editorial-house
+python -B skills/humanise/scripts/humanise.py plugin profile PACK_ID:MODE
 python -B skills/humanise/scripts/humanise.py --no-plugins lint draft.md
 ```
 
@@ -155,7 +156,7 @@ Keep private tools and private data outside the public skill folder. Use a separ
 
 ## Security model
 
-- Declarative packs are data, not sandboxed programs. Validation prevents path escape, executable content, malformed data, and scanner-unsafe wording; it does not make an untrusted pack trustworthy.
+- Declarative packs are data, not sandboxed programs. Validation prevents path escape, executable content, symlinks, hidden-control characters, malformed data, unsafe regex repetition, and scanner-unsafe wording; it does not make an untrusted pack trustworthy.
 - Tier 2 code runs with your user permissions, in your process or your own server. Review it before running it.
 - Public scripts do not download, install, or update plugins.
 - The public CLI loads packs from explicit discovery roots only. It never scans a project folder for plugin code.

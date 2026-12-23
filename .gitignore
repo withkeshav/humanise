@@ -27,3 +27,4 @@ VOICE.md
 # Private local benchmark material (never publish)
 benchmark/held-out/
 benchmark/results/private/
+benchmark/results/runs/*/rater-bundle-key/

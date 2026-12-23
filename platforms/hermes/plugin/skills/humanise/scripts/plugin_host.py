@@ -16,6 +16,7 @@ import json
 import os
 import re
 import sys
+import unicodedata
 from pathlib import Path
 
 sys.dont_write_bytecode = True
@@ -79,9 +80,12 @@ _FORBIDDEN_NAMES = (
     _join(".prog", "ress"),
 )
 EXECUTABLE_SUFFIXES = {
-    ".py", ".pyc", ".pyo", ".so", ".dll", ".exe", ".js", ".ts", ".sh",
-    ".bat", ".cmd", ".ps1", ".rb", ".pl", ".php",
+    ".py", ".pyc", ".pyo", ".so", ".dll", ".dylib", ".exe", ".bin",
+    ".class", ".jar", ".js", ".ts", ".sh", ".bat", ".cmd", ".ps1",
+    ".rb", ".pl", ".php", ".com", ".msi",
 }
+BLOCKED_CHARACTERS = {0xFEFF, 0x200B, 0x200C, 0x200D, 0x2060}
+BLOCKED_RANGES = ((0x202A, 0x202E), (0x2066, 0x2069))
 
 
 def err_entry(field: str, code: str, message: str, suggested_fix: str) -> dict:
@@ -236,15 +240,156 @@ def _load_json_object(path: Path) -> dict:
 
 
 def unsafe_wording(text: str) -> list[str]:
-    lowered = text.lower()
-    return [phrase for phrase in _FORBIDDEN if phrase in lowered]
+    normalized = unicodedata.normalize("NFKC", text).casefold()
+    return [phrase for phrase in _FORBIDDEN if phrase in normalized]
+
+
+def _blocked_character(text: str) -> str | None:
+    for ch in text:
+        if ch in "\t\n\r":
+            continue
+        cp = ord(ch)
+        if cp in BLOCKED_CHARACTERS or any(start <= cp <= end for start, end in BLOCKED_RANGES):
+            return f"U+{cp:04X}"
+        if unicodedata.category(ch) in {"Cc", "Cs"}:
+            return f"U+{cp:04X}"
+    return None
+
+
+def _regex_risk(pattern: str) -> str | None:
+    if re.search(r"\\[1-9]|\\g<|\(\?P=", pattern):
+        return "backreference"
+    stack = []
+    in_class = False
+    index = 0
+
+    def quantifier_at(position: int):
+        if position >= len(pattern):
+            return 0, False
+        ch = pattern[position]
+        if ch in "*+":
+            return 1, True
+        if ch == "?":
+            return 1, False
+        if ch == "{":
+            match = re.match(r"\{\d*(?:,\d*)?\}", pattern[position:])
+            if match:
+                token = match.group(0)
+                inner = token[1:-1]
+                if "," in inner:
+                    low_text, high_text = inner.split(",", 1)
+                    repeating = high_text == "" or (high_text.isdigit() and int(high_text) > 1)
+                else:
+                    repeating = inner.isdigit() and int(inner) > 1
+                return len(token), repeating
+        return 0, False
+
+    while index < len(pattern):
+        ch = pattern[index]
+        if ch == "\\":
+            index += 2
+            continue
+        if in_class:
+            if ch == "]":
+                in_class = False
+            index += 1
+            continue
+        if ch == "[":
+            in_class = True
+            index += 1
+            continue
+        if ch == "(":
+            stack.append({"quant": False, "alt": False, "wild": False})
+            index += 1
+            continue
+        if ch == ")":
+            if stack:
+                info = stack.pop()
+                qlen, repeating = quantifier_at(index + 1)
+                if qlen and repeating and (info["quant"] or info["alt"] or info["wild"]):
+                    return "nested repetition"
+                if stack:
+                    if info["quant"] or (qlen and repeating):
+                        stack[-1]["quant"] = True
+                    if info["alt"]:
+                        stack[-1]["alt"] = True
+                    if info["wild"]:
+                        stack[-1]["wild"] = True
+            index += 1
+            continue
+        if ch == "|":
+            if stack:
+                stack[-1]["alt"] = True
+            index += 1
+            continue
+        if ch in "*+?{":
+            qlen, repeating = quantifier_at(index)
+            if qlen:
+                if stack and repeating:
+                    stack[-1]["quant"] = True
+                index += qlen
+                continue
+        if ch == "." and index + 1 < len(pattern) and pattern[index + 1] in "*+":
+            if stack:
+                stack[-1]["wild"] = True
+        index += 1
+    return None
+
+
+def _validate_regex(pattern: str, field: str) -> None:
+    try:
+        re.compile(pattern)
+    except re.error as exc:
+        raise PluginError(
+            f"invalid regular expression: {exc}", field=field, code="invalid_regex",
+            suggested_fix="Fix the regular expression or use a literal phrase instead.",
+        ) from exc
+    risk = _regex_risk(pattern)
+    if risk:
+        raise PluginError(
+            f"unsafe regular expression ({risk})", field=field, code="unsafe_regex",
+            suggested_fix="Simplify the regular expression; nested or ambiguous repeated groups and backreferences are not allowed.",
+        )
+
+
+def _iter_pack_files(root: Path) -> list[Path]:
+    root = Path(root).resolve()
+    files: list[Path] = []
+    for dirpath, dirnames, filenames in os.walk(root, topdown=True, followlinks=False):
+        dirnames[:] = sorted(name for name in dirnames if name != ".git")
+        current = Path(dirpath)
+        for name in list(dirnames):
+            candidate = current / name
+            if candidate.is_symlink():
+                rel = candidate.relative_to(root).as_posix()
+                target = candidate.resolve()
+                code = "path_escape" if root not in target.parents and target != root else "symlink_not_allowed"
+                raise PluginError(
+                    f"symlinks are not allowed in a declarative pack: {rel}",
+                    field=rel, code=code,
+                    suggested_fix="Replace the symlink with regular files inside the pack.",
+                )
+        for name in sorted(filenames):
+            candidate = current / name
+            rel = candidate.relative_to(root).as_posix()
+            if candidate.is_symlink():
+                target = candidate.resolve()
+                code = "path_escape" if root not in target.parents and target != root else "symlink_not_allowed"
+                raise PluginError(
+                    f"symlinks are not allowed in a declarative pack: {rel}",
+                    field=rel, code=code,
+                    suggested_fix="Replace the symlink with a regular file inside the pack.",
+                )
+            files.append(candidate)
+    return files
 
 
 def _check_pack_files(root: Path, files: list[Path], *, allow_code: bool = False) -> list[str]:
     warnings: list[str] = []
+    forbidden_names = {name.casefold() for name in _FORBIDDEN_NAMES}
     for path in files:
         rel = path.relative_to(root).as_posix()
-        if path.name in _FORBIDDEN_NAMES:
+        if path.name.casefold() in forbidden_names:
             raise PluginError(
                 f"forbidden file name in plugin pack: {path.name}",
                 field=rel, code="forbidden_file_name",
@@ -264,6 +409,13 @@ def _check_pack_files(root: Path, files: list[Path], *, allow_code: bool = False
                 field=rel, code="invalid_encoding",
                 suggested_fix=f"Re-save {path.name} as UTF-8 text.",
             ) from exc
+        blocked = _blocked_character(text)
+        if blocked:
+            raise PluginError(
+                f"{path.name} contains a blocked invisible or control character ({blocked})",
+                field=rel, code="blocked_character",
+                suggested_fix=f"Remove invisible or control characters from {rel} and run plugin verify --json.",
+            )
         hits = unsafe_wording(text)
         if hits:
             raise PluginError(
@@ -319,14 +471,7 @@ def _parse_rule(raw, default_id: str, field_prefix: str = "contributes.lint_rule
                 field=f"{field}.pattern", code="invalid_pattern",
                 suggested_fix="Provide a regular expression string of 1 to 500 characters.",
             )
-        try:
-            re.compile(pattern)
-        except re.error as exc:
-            raise PluginError(
-                f"lint rule {rule_id} has an invalid regex: {exc}",
-                field=f"{field}.pattern", code="invalid_regex",
-                suggested_fix="Escape special characters or simplify the regular expression so it compiles.",
-            ) from exc
+        _validate_regex(pattern, f"{field}.pattern")
         mode = "regex"
         value = pattern
     else:
@@ -462,13 +607,12 @@ def _parse_profile(item, idx: int, field_prefix: str, root: Path, text_files: li
             raise PluginError(f"{key} must be a list of non-empty strings", field=f"{field}.{key}", code="invalid_type", suggested_fix="Use a list of literal phrases or re: regexes.")
         for cue in raw_cues:
             if cue.startswith("re:"):
-                try:
-                    re.compile(cue[3:], re.IGNORECASE)
-                except re.error as exc:
+                if len(cue) > 504:
                     raise PluginError(
-                        f"invalid cue regex: {exc}", field=f"{field}.{key}", code="invalid_regex",
-                        suggested_fix="Fix the regular expression or use a literal phrase without the re: prefix.",
-                    ) from exc
+                        "cue regex must be at most 500 characters", field=f"{field}.{key}", code="invalid_regex",
+                        suggested_fix="Shorten the cue regex or use a literal phrase without the re: prefix.",
+                    )
+                _validate_regex(cue[3:], f"{field}.{key}")
         cue_lists[key] = [x.strip() for x in raw_cues]
     guidance = item.get("guidance", "")
     guidance_path = None
@@ -851,7 +995,7 @@ def validate_pack(root: Path) -> LoadedPlugin:
             seen_profiles.add(profile["id"])
             profiles.append(profile)
 
-    _check_pack_files(root, text_files)
+    _check_pack_files(root, _iter_pack_files(root))
     manifest = dict(manifest)
     manifest["_defined_terms"] = defined_terms
     manifest["tier"] = "declarative"
@@ -1434,7 +1578,13 @@ def _write_template(name: str, directory: Path, template: str) -> Path:
             "        except json.JSONDecodeError:\n"
             "            emit({\"jsonrpc\": \"2.0\", \"id\": None, \"error\": {\"code\": -32700, \"message\": \"Parse error\"}})\n"
             "            continue\n"
+            "        if not isinstance(msg, dict):\n"
+            "            emit({\"jsonrpc\": \"2.0\", \"id\": None, \"error\": {\"code\": -32600, \"message\": \"Invalid Request\"}})\n"
+            "            continue\n"
             "        rid = msg.get(\"id\")\n"
+            "        if isinstance(rid, bool) or not isinstance(rid, (str, int, float, type(None))):\n"
+            "            emit({\"jsonrpc\": \"2.0\", \"id\": None, \"error\": {\"code\": -32600, \"message\": \"Invalid Request\"}})\n"
+            "            continue\n"
             "        method = msg.get(\"method\")\n"
             "        if method == \"initialize\":\n"
             "            result = {\"protocolVersion\": \"2025-11-25\", \"capabilities\": {\"tools\": {\"listChanged\": False}}, \"serverInfo\": {\"name\": \"humanise-ext-starter\", \"version\": \"1.0.0\"}}\n"
@@ -1446,8 +1596,14 @@ def _write_template(name: str, directory: Path, template: str) -> Path:
             "            result = {\"tools\": tools}\n"
             "        elif method == \"tools/call\":\n"
             "            params = msg.get(\"params\") or {}\n"
+            "            if not isinstance(params, dict):\n"
+            "                emit({\"jsonrpc\": \"2.0\", \"id\": rid, \"error\": {\"code\": -32602, \"message\": \"Invalid params\"}})\n"
+            "                continue\n"
             "            name = params.get(\"name\")\n"
             "            args = params.get(\"arguments\") or {}\n"
+            "            if not isinstance(args, dict):\n"
+            "                emit({\"jsonrpc\": \"2.0\", \"id\": rid, \"error\": {\"code\": -32602, \"message\": \"Invalid params\"}})\n"
+            "                continue\n"
             "            try:\n"
             "                if name == \"humanise_ext_status\":\n"
             "                    structured = {\"ok\": True, \"extension\": \"starter\", \"api_version\": \"1\"}\n"

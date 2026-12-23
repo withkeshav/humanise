@@ -57,19 +57,39 @@ def check_versions() -> str:
     return next(iter(values))
 
 
+def _bad_archive_name(name: str) -> bool:
+    normalized = name.replace("\\", "/")
+    parts = [part for part in normalized.split("/") if part]
+    return (
+        normalized.startswith("/")
+        or ".." in parts
+        or bool(FORBIDDEN_ZIP.search(normalized))
+    )
+
+
 def check_packages() -> int:
     zips = sorted(list((ROOT / "dist").rglob("*.zip")) + list((ROOT / "platforms").rglob("*.zip")))
-    if not zips:
-        raise ValueError("no packages found under dist/ or platforms/")
+    tars = sorted((ROOT / "dist").rglob("*.tar.gz"))
+    if not zips or not tars:
+        raise ValueError("no ZIP or tar.gz packages found under dist/ or platforms/")
     for archive in zips:
         import zipfile
         with zipfile.ZipFile(archive) as handle:
-            bad = [name for name in handle.namelist() if FORBIDDEN_ZIP.search(name)]
+            bad = [name for name in handle.namelist() if _bad_archive_name(name)]
         if bad:
             raise ValueError(f"{archive.relative_to(ROOT)} contains forbidden paths: {bad[:3]}")
+    for archive in tars:
+        import tarfile
+        with tarfile.open(archive, "r:gz") as handle:
+            bad = [
+                member.name for member in handle.getmembers()
+                if _bad_archive_name(member.name) or member.issym() or member.islnk()
+            ]
+        if bad:
+            raise ValueError(f"{archive.relative_to(ROOT)} contains forbidden paths or links: {bad[:3]}")
     if not WEB_SKILL.is_file():
         raise ValueError("missing compact web edition")
-    return len(zips)
+    return len(zips) + len(tars)
 
 
 def file_hashes(folder: Path) -> dict[str, str]:
@@ -180,7 +200,7 @@ def main(argv: list[str] | None = None) -> int:
             summary=r"no countable findings",
         )
         count = check_packages()
-        print(f"[release_check] package privacy: {count} ZIPs clean")
+        print(f"[release_check] package privacy: {count} archives clean")
         if args.check_installed:
             targets = default_installed_dirs()
             if not targets:

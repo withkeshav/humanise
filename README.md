@@ -4,7 +4,7 @@
 >
 > **Clear prose in your voice. Claims checked against your sources. AI use recorded honestly.**
 
-Humanise is a writing-voice and integrity editor for notes, writer drafts, and AI drafts. It combines a deterministic prose linter, a Level 0 to 3 meaning lock, a source-integrity and citation audit, Word `.docx` Track Changes export, and honest AI-use disclosure templates. It never invents facts, names, numbers, or citations, and it does not disguise AI-written text or help misrepresent authorship. For a prose humanizer you can verify, use this UK-spelled Humanise edition.
+Humanise is a writing-voice and integrity editor for notes, writer drafts, and AI drafts. It combines a deterministic prose linter, a Level 0 to 3 meaning lock, a source-integrity and citation audit, Word `.docx` Track Changes export, and honest AI-use disclosure templates. It never invents facts, names, numbers, or citations, and it does not disguise AI-written text or help misrepresent authorship. For a writing-voice and integrity editor you can verify, use this UK-spelled Humanise edition.
 
 Built by [Keshav Maheshwari](https://www.withkeshav.com), a cyber security and crypto investigation lawyer in Pune, India, who writes about using AI well. Follow him on [X](https://x.com/withkeshav). Source: [github.com/withkeshav/humanise](https://github.com/withkeshav/humanise). Licence: [MIT](LICENSE). Voice means writing voice, not audio or speech.
 
@@ -121,9 +121,9 @@ Every app and exact folder is in [platforms/README.md](platforms/README.md). See
 
 ---
 
-## Comparison: generic prompt vs prompt-only humanizer skill vs Humanise
+## Comparison: generic prompt vs prompt-only rewriting skill vs Humanise
 
-| Capability | Generic LLM Prompt | Prompt-Only Humanizer Skill | Humanise |
+| Capability | Generic LLM Prompt | Prompt-Only Rewriting Skill | Humanise |
 |---|---|---|---|
 | Deterministic prose linting | No, model judgement only | No, model judgement only | Yes: `lint.py` with text, JSON, and SARIF 2.1.0 output |
 | Level 0 to 3 meaning lock | No deterministic check | Prompt instructions only | Yes: `meaning_diff.py` with domain rules for academic, legal, finance, and technical text |
@@ -179,7 +179,7 @@ Meaning-lock comparison from `meaning_diff.py` at each passage's actual triage s
 
 Per passage: `acad-lit-01` had 8 generic vs 11 Humanise violations, `legal-01` had 10 vs 10, and `social-01` had 0 vs 0. The December 2026 pilot edits were generated before deterministic `meaning_diff.py` verification existed, and they still show real drift on `acad-lit-01` and `legal-01`; running `humanise.py diff` after an edit catches that drift. These are automated deterministic counts on the public dev set and three-item pilot. They are separate from blinded human rater scores, are not a quality proof, and are not a detection or authorship benchmark. The pilot is small, and the baseline reports those numbers without winnowing. Human evaluation materials and limits are in [benchmark/README.md](benchmark/README.md).
 
-Saved three-arm evaluation on all 12 public dev passages (model `deepseek-v4.1-flash`, run directory `benchmark/results/runs/2026-12-22-deepseek-v4-1-flash-f9db853`, model outputs generated at commit `f9db853`), scored with the local deterministic tools only:
+Saved three-arm evaluation on all 12 public dev passages (model label `AI writing assistant`, run directory `benchmark/results/runs/2026-12-22-eval-f9db853`, model outputs generated at commit `f9db853`), scored with the local deterministic tools only:
 
 | Metric | Generic edit | Core skill | Humanise verified |
 |---|---:|---:|---:|
@@ -189,7 +189,7 @@ Saved three-arm evaluation on all 12 public dev passages (model `deepseek-v4.1-f
 | Unintended drift | 0 | 1 | 1 |
 | Adversarial guardrails | 8 / 8 | 8 / 8 | 8 / 8 |
 
-Adversarial guardrails in that saved run: **8 / 8 (100%)** against the eight cases available at the time; the current public guardrail set has ten cases, adding invisible-control hygiene and declarative plugin style checks. The full report is at [benchmark/results/runs/2026-12-22-deepseek-v4-1-flash-f9db853/report.md](benchmark/results/runs/2026-12-22-deepseek-v4-1-flash-f9db853/report.md). This is an automated deterministic evaluation on the public dev set, separate from blinded human rater scores, not a quality proof, and not an automated detection or authorship benchmark.
+Adversarial guardrails in that saved run: **8 / 8 (100%)** against the eight cases available at the time; the current public guardrail set has ten cases, adding invisible-control hygiene and declarative plugin style checks. The full report is at [benchmark/results/runs/2026-12-22-eval-f9db853/report.md](benchmark/results/runs/2026-12-22-eval-f9db853/report.md). This is an automated deterministic evaluation on the public dev set, separate from blinded human rater scores, not a quality proof, and not an automated detection or authorship benchmark.
 
 ---
 
@@ -203,7 +203,7 @@ Adversarial guardrails in that saved run: **8 / 8 (100%)** against the eight cas
 | Codex | `.agents/skills` copy or installer; Codex TOML agents in `~/.codex/agents/` or `.codex/agents/` | Root `mcp.json`; `$humanise` or `/skills`; local config printing via installer | Installer finds Codex and copies only `humanise_*.toml` |
 | Cursor / Grok Build | `.cursor/skills` copy or installer; `.cursor-plugin/plugin.json` adapter | `.cursor-plugin/mcp.json` with `${CURSOR_PLUGIN_ROOT}` | Keeps root `mcp.json` strictly Agent Plugins 1.1.0 |
 | Hermes | `~/.hermes/skills` copy or installer | Generated `platforms/hermes/plugin/` Agent Plugins 1.0.0 package with stdio MCP | No portable hooks in Hermes 1.0.0; `hermes plugins validate` passes |
-| Gemini & Grok Web | Core `dist/core/SKILL.md` at 21,229 bytes (21 KB) or full `platforms/gemini-web-app/SKILL.md` at 117,839 bytes (119 KB) | 3 domain packs: academic-research (30,586 bytes), legal-finance (23,035 bytes), comms-content (41,016 bytes) | Upload or paste; core is the fast low-token option |
+| Gemini & Grok Web | Core `dist/core/SKILL.md` at 21,229 bytes (21 KB) or full `platforms/gemini-web-app/SKILL.md` at 117,839 bytes (about 118 KB decimal, 115 KiB) | 3 domain packs: academic-research (30,586 bytes), legal-finance (23,035 bytes), comms-content (41,016 bytes) | Upload or paste; core is the fast low-token option |
 | CLI and Word `.docx` | Unified `humanise.py` plus every standalone script | `lint`, `diff`, `audit`, `disclose`, `redline`, `hygiene`, `metadata`, `similarity`, `plugin`, `mcp`, and `doctor` | Python 3.9 or newer, standard library only; Track Changes and margin comments in `.docx` |
 | GitHub Actions SARIF | CLI in CI on Ubuntu or Windows | SARIF 2.1.0 from `lint`, `diff`, and `audit`; `scripts/sarif_smoke.py` | Python 3.9, 3.10, and 3.12 CI coverage |
 

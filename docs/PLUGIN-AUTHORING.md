@@ -10,7 +10,7 @@ You can build a declarative Humanise plugin by describing your house style or do
    python -B skills/humanise/scripts/humanise.py plugin init my-house-style --template glossary --dir ~/.config/humanise/plugins/my-house-style
    ```
 
-   Templates: `glossary`, `lint-rules`, `specialist-overlay`, and `extension` (standalone inverted-control Python CLI plus MCP skeleton, kept outside the public repository).
+   Templates: `glossary`, `lint-rules`, `specialist-overlay`, and `extension` (standalone inverted-control Python CLI plus working stdio MCP starter, kept outside the public repository).
 
 2. **Customize** `plugin.json` and any Markdown overlay files. Keep `humanise_api` at `"1"`. Fill marketplace metadata such as `author`, `license`, `tags`, `tier`, and `compliance_scope`. Packs can add named `profiles` or `page_modes` (`landing-hero`, `about-page`, `founder-post`, `product-page`) with preferred words, banned phrases, optional outcome and CTA cues, and Markdown guidance. Run them with `humanise.py lint draft.md --plugin-profile pack-id:mode`.
 
@@ -56,8 +56,8 @@ Replace the bracketed text with your domain details.
 
 - Missing or unknown manifest fields, wrong `schema_version`, wrong `humanise_api`, invalid IDs, and bad semantic versions.
 - Malformed JSON, duplicate keys, non-UTF-8 files, oversized manifests or overlays.
-- Bad regular expressions, rule IDs without a message, both `pattern` and `phrase`, and unsupported lint config keys.
-- Missing overlay files, path escapes, executable files in a declarative pack, and scanner-unsafe wording.
+- Bad or backtracking-prone regular expressions, rule IDs without a message, both `pattern` and `phrase`, and unsupported lint config keys.
+- Missing overlay files, path escapes, symlinks, executable files or forbidden file names anywhere in a declarative pack, blocked invisible or control characters, unsafe regex repetition, and scanner-unsafe wording.
 - Extension-tier metadata problems such as missing `cli` or `mcp` starter files.
 
 ## Keep the public package clean

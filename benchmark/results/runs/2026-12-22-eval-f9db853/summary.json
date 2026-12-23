@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "run_id": "2026-12-22-deepseek-v4-1-flash-f9db853",
-  "run_dir": "benchmark/results/runs/2026-12-22-deepseek-v4-1-flash-f9db853",
+  "run_id": "2026-12-22-eval-f9db853",
+  "run_dir": "benchmark/results/runs/2026-12-22-eval-f9db853",
   "status": "automated deterministic evaluation",
   "notice": "Automated deterministic metrics only. No human ratings are included and no AI-detector score is computed. Not a quality proof or detector benchmark.",
   "metadata": {
     "git_sha": "85800d79bf70cfe4b7a0e4033d3f7c8f945497eb",
     "humanise_version": "0.1.5",
-    "model": "deepseek-v4.1-flash",
+    "model": "AI writing assistant",
     "timestamp": "2026-12-22T12:30:34Z"
   },
   "inputs": {
@@ -20,10 +20,10 @@
       "sha256": "f6cfb17df248d0ce1565ab3d553f851fa365ca60283c4e6072150e701b8480cc"
     },
     "run_files": {
-      "arm-generic.json": "6891ef9e7ed2b3f3c6ce5b55b7f5c8ef6ec43d97f16afc099a406503f179dad2",
-      "arm-humanise-core.json": "78925e1ad5729e0548240e7e477a9fcfa7d1d8c96e94a7c5de715601881674e9",
-      "arm-humanise-verified.json": "6d5e45ea1e5db9ac25d4307f90da877981c0cac90314439a349b94353b6b6b03",
-      "guardrails.json": "db48aa1ce7becc3e0e5d16ae77d96b396256bf38c80a81e7541a9baf320d2883"
+      "arm-generic.json": "b26c7d0816595658ef0029ce6901aede324d7e7a573743ef7d0e60cf73958a50",
+      "arm-humanise-core.json": "9ac3fcd669bcefe8032977c7e0eb9cf23bf733165677df6aacd96ed943068684",
+      "arm-humanise-verified.json": "a8d4203135def3223662f6dd990fb8289c6c907ab94f42bb6ed651e654c4ba53",
+      "guardrails.json": "fe2e4cb0ec93910cb2911a09e26286ae056d1bd07b6bcfa790cac604167d47ff"
     }
   },
   "arms": {

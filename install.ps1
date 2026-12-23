@@ -19,12 +19,14 @@ Options when run as a file:
   .\install.ps1 -Sha256 HASH  Verify the download against this SHA-256 digest (release assets verify SHA256SUMS.txt by default).
   .\install.ps1 -Backup       Save an existing installed copy under HUMANISE_BACKUP_DIR before replacing it.
   .\install.ps1 -Uninstall    Remove installed copies from the selected target folders.
-  .\install.ps1 -DryRun       Print the target folders without copying or removing anything.
+  .\install.ps1 -DryRun       Print the target folders without copying, removing, or downloading.
+  .\install.ps1 -AllowSourceFallback  Permit an unverified source archive if a release asset download fails.
 
 Environment overrides:
   HUMANISE_REF         Release tag, branch, commit, or latest to download (default: latest).
   HUMANISE_HOME        Home folder to install under (default: $HOME).
   HUMANISE_SHA256      SHA-256 digest to verify the download.
+  HUMANISE_ALLOW_SOURCE_FALLBACK  1 to allow the explicit legacy source-archive fallback.
   HUMANISE_BACKUP_DIR  Folder for -Backup copies (default: $HOME\.humanise\backups).
   HERMES_HOME          Hermes home folder (default: $HOME\AppData\Local\hermes when unset).
   CODEX_HOME           Codex config folder (default: $HOME\.codex).
@@ -39,7 +41,8 @@ param(
   [string]$Sha256 = "",
   [switch]$Backup,
   [switch]$Uninstall,
-  [switch]$DryRun
+  [switch]$DryRun,
+  [switch]$AllowSourceFallback
 )
 
 $ErrorActionPreference = "Stop"
@@ -48,6 +51,7 @@ $Name = "humanise"
 if (-not $Ref) { $Ref = if ($env:HUMANISE_REF) { $env:HUMANISE_REF } else { "latest" } }
 $Hash = if ($Sha256) { $Sha256 } elseif ($env:HUMANISE_SHA256) { $env:HUMANISE_SHA256 } else { "" }
 $HomeDir = if ($env:HUMANISE_HOME) { $env:HUMANISE_HOME } else { $HOME }
+if ($env:HUMANISE_ALLOW_SOURCE_FALLBACK -eq "1") { $AllowSourceFallback = $true }
 
 try {
   [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
@@ -56,7 +60,6 @@ try {
 }
 
 $TmpDir = Join-Path ([IO.Path]::GetTempPath()) ("humanise-" + [Guid]::NewGuid().ToString("N"))
-New-Item -ItemType Directory -Path $TmpDir -Force | Out-Null
 
 function Has-Command([string]$NameToFind) {
   return [bool](Get-Command $NameToFind -ErrorAction SilentlyContinue)
@@ -81,7 +84,8 @@ try {
       $Src = Find-SkillSource $PSScriptRoot
     }
 
-    if (-not $Src) {
+    if (-not $Src -and -not $DryRun) {
+      New-Item -ItemType Directory -Path $TmpDir -Force | Out-Null
       $zipPath = Join-Path $TmpDir "humanise.zip"
       $assetName = "humanise.zip"
       $releaseBase = $null
@@ -96,11 +100,14 @@ try {
         try {
           Invoke-WebRequest -Uri "$releaseBase/$assetName" -OutFile $zipPath -UseBasicParsing
         } catch {
+          if (-not $AllowSourceFallback) {
+            throw "Could not download release asset $assetName for $Ref; refusing an unverified source-archive fallback. Pass -AllowSourceFallback to opt in, or use -Ref main for a source archive."
+          }
           if ($Ref -eq "latest") {
-            Write-Host "Latest release has no $assetName yet; using the main branch archive."
+            Write-Host "Warning: latest release asset unavailable; using the unverified main branch archive because -AllowSourceFallback was set."
             Invoke-WebRequest -Uri "https://github.com/$Repo/archive/main.zip" -OutFile $zipPath -UseBasicParsing
           } else {
-            Write-Host "Release $Ref has no $assetName; using its source archive."
+            Write-Host "Warning: release asset unavailable; using the unverified $Ref source archive because -AllowSourceFallback was set."
             Invoke-WebRequest -Uri "https://github.com/$Repo/archive/$Ref.zip" -OutFile $zipPath -UseBasicParsing
           }
           $releaseBase = $null
@@ -311,7 +318,7 @@ try {
     }
   }
 } finally {
-  if (Test-Path -LiteralPath $TmpDir) {
+  if ($TmpDir -and (Test-Path -LiteralPath $TmpDir)) {
     Remove-Item -LiteralPath $TmpDir -Recurse -Force -ErrorAction SilentlyContinue
   }
 }

@@ -15,13 +15,15 @@
 #   --sha256 HASH    verify the download against this SHA-256 digest (release assets verify SHA256SUMS.txt by default)
 #   --backup         save an existing installed copy under HUMANISE_BACKUP_DIR before replacing it
 #   --uninstall      remove installed copies from the selected target folders
-#   --dry-run        print the target folders without copying or removing anything
+#   --dry-run        print the target folders without copying, removing, or downloading
+#   --allow-source-fallback  permit an unverified source archive if a release asset download fails
 #   --help           show this help
 #
 # Environment overrides:
 #   HUMANISE_REF         release tag, branch, commit, or latest to download (default: latest)
 #   HUMANISE_HOME        home folder to install under (default: $HOME)
 #   HUMANISE_SHA256      SHA-256 digest to verify the download
+#   HUMANISE_ALLOW_SOURCE_FALLBACK  1 to allow the explicit legacy source-archive fallback
 #   HUMANISE_BACKUP_DIR  folder for --backup copies (default: $HOME/.humanise/backups)
 #   HERMES_HOME          Hermes home folder (default: $HOME/.hermes on POSIX or $HOME/AppData/Local/hermes on Windows)
 #   CODEX_HOME           Codex config folder (default: $HOME/.codex)
@@ -40,6 +42,10 @@ COPY_MODE=0
 DRY_RUN=0
 BACKUP=0
 UNINSTALL=0
+ALLOW_SOURCE_FALLBACK=0
+if [ "${HUMANISE_ALLOW_SOURCE_FALLBACK:-0}" = "1" ]; then
+  ALLOW_SOURCE_FALLBACK=1
+fi
 SOURCE_ARG=""
 
 usage() {
@@ -61,13 +67,15 @@ Options:
   --sha256 HASH    Verify the download against this SHA-256 digest (release assets verify SHA256SUMS.txt by default).
   --backup         Save an existing installed copy under HUMANISE_BACKUP_DIR before replacing it.
   --uninstall      Remove installed copies from the selected target folders.
-  --dry-run        Print the target folders without copying or removing anything.
+  --dry-run        Print the target folders without copying, removing, or downloading.
+  --allow-source-fallback  Permit an unverified source archive if a release asset download fails.
   --help           Show this help.
 
 Environment:
   HUMANISE_REF         Release tag, branch, commit, or latest to download (default: latest).
   HUMANISE_HOME        Home folder to install under (default: $HOME).
   HUMANISE_SHA256      SHA-256 digest to verify the download.
+  HUMANISE_ALLOW_SOURCE_FALLBACK  1 to allow the explicit legacy source-archive fallback.
   HUMANISE_BACKUP_DIR  Folder for --backup copies (default: $HOME/.humanise/backups).
   HERMES_HOME          Hermes home folder (default: $HOME/.hermes on POSIX or $HOME/AppData/Local/hermes on Windows).
   CODEX_HOME           Codex config folder (default: $HOME/.codex).
@@ -82,6 +90,7 @@ while [ "$#" -gt 0 ]; do
     --symlink|--link) COPY_MODE=0 ;;
     --copy) COPY_MODE=1 ;;
     --dry-run) DRY_RUN=1 ;;
+    --allow-source-fallback) ALLOW_SOURCE_FALLBACK=1 ;;
     --backup) BACKUP=1 ;;
     --uninstall) UNINSTALL=1 ;;
     --ref)
@@ -121,9 +130,11 @@ while [ "$#" -gt 0 ]; do
   shift
 done
 
-TMP_DIR=$(mktemp -d "${TMPDIR:-/tmp}/humanise.XXXXXX")
+TMP_DIR=""
 cleanup() {
-  rm -rf "$TMP_DIR"
+  if [ -n "$TMP_DIR" ]; then
+    rm -rf "$TMP_DIR"
+  fi
 }
 trap cleanup EXIT INT TERM
 
@@ -149,7 +160,7 @@ elif [ -n "${0:-}" ] && [ -f "$0" ]; then
   fi
 fi
 
-if [ -z "$SRC" ]; then
+if [ -z "$SRC" ] && [ "$DRY_RUN" -eq 0 ]; then
   if ! has_cmd curl; then
     echo "install.sh: curl is required for the one-line installer" >&2
     exit 1
@@ -158,6 +169,7 @@ if [ -z "$SRC" ]; then
     echo "install.sh: tar is required for the one-line installer" >&2
     exit 1
   fi
+  TMP_DIR=$(mktemp -d "${TMPDIR:-/tmp}/humanise.XXXXXX")
 
   DOWNLOAD_NAME="$NAME.tar.gz"
   DOWNLOAD_FILE="$TMP_DIR/$DOWNLOAD_NAME"
@@ -181,13 +193,17 @@ if [ -z "$SRC" ]; then
     ARCHIVE="$RELEASE_BASE/$DOWNLOAD_NAME"
     echo "Downloading Humanise ($REF release asset)..."
     if ! curl -fsSL "$ARCHIVE" -o "$DOWNLOAD_FILE"; then
+      if [ "$ALLOW_SOURCE_FALLBACK" -ne 1 ]; then
+        echo "install.sh: could not download release asset $DOWNLOAD_NAME for $REF; refusing an unverified source-archive fallback. Pass --allow-source-fallback to opt in, or use --ref main for a source archive." >&2
+        exit 1
+      fi
       USE_ARCHIVE=1
       DOWNLOAD_FILE="$TMP_DIR/humanise.tar.gz"
       if [ "$REF" = "latest" ]; then
-        echo "install.sh: latest release has no $DOWNLOAD_NAME yet; using the main branch archive" >&2
+        echo "install.sh: warning: latest release asset unavailable; using the unverified main branch archive because --allow-source-fallback was set" >&2
         ARCHIVE="https://github.com/$REPO/archive/main.tar.gz"
       else
-        echo "install.sh: release $REF has no $DOWNLOAD_NAME; using its source archive" >&2
+        echo "install.sh: warning: release asset unavailable; using the unverified $REF source archive because --allow-source-fallback was set" >&2
         ARCHIVE="https://github.com/$REPO/archive/$REF.tar.gz"
       fi
       curl -fsSL "$ARCHIVE" -o "$DOWNLOAD_FILE"
@@ -245,18 +261,19 @@ if [ -z "$SRC" ]; then
 fi
 fi
 
-ROOTS_FILE="$TMP_DIR/roots"
-: > "$ROOTS_FILE"
-
+ROOTS_LIST=""
 add_root() {
   root="$1"
   if [ -z "$root" ]; then
     return 0
   fi
-  if grep -Fqx -- "$root" "$ROOTS_FILE"; then
-    return 0
-  fi
-  printf '%s\n' "$root" >> "$ROOTS_FILE"
+  case "
+$ROOTS_LIST" in
+    *"
+$root"*) return 0 ;;
+  esac
+  ROOTS_LIST="${ROOTS_LIST}${root}
+"
 }
 
 XDG_CONFIG="${XDG_CONFIG_HOME:-$HOME_DIR/.config}"
@@ -349,7 +366,9 @@ if [ "$UNINSTALL" -eq 1 ]; then
     else
       echo "  = not installed: $dest"
     fi
-  done < "$ROOTS_FILE"
+  done <<EOF
+$ROOTS_LIST
+EOF
   if [ -n "$CODEX_AGENTS_ROOT" ]; then
     if [ "$DRY_RUN" -eq 1 ]; then
       echo "  would remove Codex custom agents from $CODEX_AGENTS_ROOT"
@@ -411,7 +430,9 @@ while IFS= read -r root; do
     cp -R -- "$SRC" "$dest"
     echo "  + $dest"
   fi
-done < "$ROOTS_FILE"
+done <<EOF
+$ROOTS_LIST
+EOF
 
 if [ -n "$CODEX_AGENTS_ROOT" ]; then
   if [ "$DRY_RUN" -eq 1 ]; then

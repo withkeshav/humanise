@@ -22,7 +22,7 @@ Use `--no-plugins` or `HUMANISE_NO_PLUGINS=1` to disable all pack discovery for 
 
 Core lint profiles include `copywriting` and `website` alongside `general`, `methods`, `social`, `legal`, and `technical`.
 
-Every pack declares `"humanise_api": "1"` and `schema_version` `1`. Optional marketplace metadata includes `author`, `license`, `homepage`, `repository`, `tags`, `tier`, `min_humanise_version`, and `compliance_scope`. Packs with unknown fields, escaping paths, executable files, duplicate JSON keys, or scanner-unsafe wording fail verification.
+Every pack declares `"humanise_api": "1"` and `schema_version` `1`. Optional marketplace metadata includes `author`, `license`, `homepage`, `repository`, `tags`, `tier`, `min_humanise_version`, and `compliance_scope`. Packs with unknown fields, escaping paths, symlinks, executable files, forbidden file names, blocked invisible or control characters, unsafe regex repetition, duplicate JSON keys, or scanner-unsafe wording fail verification.
 
 ## Commands
 

@@ -49,7 +49,7 @@ Useful installer flags:
 - `--clean-legacy` removes only legacy `humanise` copies under `~/.gemini/skills/humanise` and `~/.gemini/antigravity/skills/humanise` after reporting them; the installer warns first and never deletes them silently.
 - `--target DIR` installs only `DIR/humanise` and leaves Codex agents alone.
 - `--backup` / `-Backup` saves the previous skill copy and existing `humanise_*.toml` Codex agents before replacing them.
-- `--dry-run` / `-DryRun` prints targets and writes nothing.
+- `--dry-run` / `-DryRun` prints targets, downloads nothing, and writes nothing.
 - `--ref TAG` / `-Ref TAG` pins a release tag instead of the latest release. The default downloads the latest release asset and verifies its SHA-256 against `SHA256SUMS.txt`. Branch or commit refs download a source archive and verify only when a SHA-256 digest is also supplied.
 - `--copy` makes the Python installer copy the skill into each target instead of linking other targets to `.agents/skills/humanise` where links are supported. The default links `.claude` and `.grok` project roots to `.agents`, and user-wide roots to `~/.agents/skills/humanise`, with automatic copy fallback.
 - `--uninstall` removes installed skill copies and only files named `humanise_*.toml` in selected Codex agent folders. It leaves `VOICE.md`, other agents, and backups alone.

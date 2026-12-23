@@ -191,7 +191,7 @@ class ExamplesAndBenchmarkDocs(unittest.TestCase):
         self.assertIn("dist/packs/academic-research.md", readme)
         for needle in (
             "## 30-second quickstarts",
-            "## Comparison: generic prompt vs prompt-only humanizer skill vs Humanise",
+            "## Comparison: generic prompt vs prompt-only rewriting skill vs Humanise",
             "## Measured deterministic benchmark",
             "benchmark/results/deterministic-baseline.md",
             "python -B benchmark/scripts/run_deterministic_eval.py",
@@ -299,7 +299,10 @@ class ExamplesAndBenchmarkDocs(unittest.TestCase):
         module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(module)
         self.assertEqual(module.check_versions(), "0.1.6")
-        self.assertGreaterEqual(module.check_packages(), 4)
+        self.assertGreaterEqual(module.check_packages(), 5)
+        self.assertTrue(module._bad_archive_name("humanise/AGENTS.md"))
+        self.assertTrue(module._bad_archive_name("../escape.txt"))
+        self.assertFalse(module._bad_archive_name("humanise/skills/humanise/SKILL.md"))
         with tempfile.TemporaryDirectory() as tmp:
             tmp_path = Path(tmp)
             source = tmp_path / "source"

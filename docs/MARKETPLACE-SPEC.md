@@ -48,7 +48,7 @@ Required per-plugin fields: `id`, `name`, `version`, `tier`, `description`, `lic
    python -B skills/humanise/scripts/humanise.py plugin verify <pack-path> --json
    ```
 
-   No executable files, path escapes, symlinks escaping the pack, duplicate JSON keys, or scanner-unsafe wording are allowed.
+   No executable files, forbidden file names, path escapes, symlinks, blocked invisible or control characters, unsafe regex repetition, duplicate JSON keys, or scanner-unsafe wording are allowed.
 
 2. **Required metadata.** Every entry supplies `id`, `version`, `description`, `license`, `author` or maintainer contact, `tier`, `compliance_scope`, `path`, and a static `manifest_url`. `id` is a lowercase slug or reverse-domain identifier and must be unique in the registry.
 

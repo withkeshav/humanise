@@ -1,4 +1,4 @@
-# Automated evaluation report: 2026-12-22-deepseek-v4-1-flash-f9db853
+# Automated evaluation report: 2026-12-22-eval-f9db853
 
 Automated deterministic metrics only. This report separates tool counts from human ratings, includes no human ratings, and computes no AI-detector score.
 
@@ -8,7 +8,7 @@ Automated deterministic metrics only. This report separates tool counts from hum
 |---|---|
 | git_sha | `85800d79bf70cfe4b7a0e4033d3f7c8f945497eb` |
 | humanise_version | `0.1.5` |
-| model | deepseek-v4.1-flash |
+| model | AI writing assistant |
 | timestamp | 2026-12-22T12:30:34Z |
 
 ## Three-arm automated comparison
@@ -78,5 +78,5 @@ Blinded rater bundle written to `rater-bundle/` with 12 items and 12 presentatio
 ## Reproduce
 
 ```bash
-python -B benchmark/scripts/score_eval.py --run-dir benchmark/results/runs/2026-12-22-deepseek-v4-1-flash-f9db853 --model "deepseek-v4.1-flash"
+python -B benchmark/scripts/score_eval.py --run-dir benchmark/results/runs/2026-12-22-eval-f9db853 --model "AI writing assistant"
 ```

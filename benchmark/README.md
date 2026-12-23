@@ -72,7 +72,7 @@ python -B benchmark/scripts/score_eval.py --run-dir benchmark/results/runs/RUN_N
 python -B benchmark/scripts/score_eval.py --compare OLD/summary.json NEW/summary.json
 ```
 
-A run folder holds `arm-generic.json`, `arm-humanise-core.json`, `arm-humanise-verified.json`, and `guardrails.json`, each with an `items` object mapping item IDs to output text. The scorer writes `summary.json`, `report.md`, `rater-bundle/`, and a private `rater-bundle-key/`. It is standard-library only, makes no network calls, reads `git_sha` and the `humanise.json` version at run time, and computes no automated authorship score.
+A run folder holds `arm-generic.json`, `arm-humanise-core.json`, `arm-humanise-verified.json`, and `guardrails.json`, each with an `items` object mapping item IDs to output text. The scorer writes `summary.json`, `report.md`, `rater-bundle/`, and a private `rater-bundle-key/`. The key directory is gitignored under `benchmark/results/runs/*/rater-bundle-key/` and must stay out of commits and releases. The scorer is standard-library only, makes no network calls, reads `git_sha` and the `humanise.json` version at run time, and computes no automated authorship score.
 
 Check the linter's locked-token and context comparison on one example pair:
 

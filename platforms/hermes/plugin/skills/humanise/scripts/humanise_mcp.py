@@ -42,6 +42,7 @@ import similarity  # noqa: E402
 SERVER_NAME = "humanise"
 SERVER_VERSION = "0.1.6"
 DEFAULT_PROTOCOL_VERSION = "2025-11-25"
+SUPPORTED_PROTOCOL_VERSIONS = ("2024-11-05", "2025-03-26", "2025-06-18", "2025-11-25")
 
 TOOLS = [
     {
@@ -338,6 +339,23 @@ def _lint_config(profile, config) -> dict:
     return merged
 
 
+TOOL_SCHEMA_BY_NAME = {tool["name"]: tool["inputSchema"] for tool in TOOLS}
+
+
+def _validate_tool_arguments(name: str, arguments: dict) -> None:
+    schema = TOOL_SCHEMA_BY_NAME.get(name)
+    if schema is None or schema.get("additionalProperties") is not False:
+        return
+    allowed = set(schema.get("properties", {}))
+    unknown = sorted(str(key) for key in set(arguments) - allowed)
+    if unknown:
+        raise ToolInputError(f"unknown {name} argument(s): " + ", ".join(unknown))
+
+
+def _valid_request_id(value) -> bool:
+    return value is None or isinstance(value, (str, int, float)) and not isinstance(value, bool)
+
+
 def _normalise_sources(sources) -> list[dict]:
     if not isinstance(sources, list):
         raise ToolInputError("sources must be an array")
@@ -359,11 +377,8 @@ def _normalise_sources(sources) -> list[dict]:
 
 
 def _call_tool(name: str, arguments: dict, host=None) -> dict:
+    _validate_tool_arguments(name, arguments)
     if name == "humanise_lint":
-        allowed_args = {"text", "profile", "config", "plugin_profile"}
-        unknown_args = sorted(set(arguments) - allowed_args)
-        if unknown_args:
-            raise ToolInputError("unknown humanise_lint argument(s): " + ", ".join(unknown_args))
         text = arguments.get("text")
         if not isinstance(text, str):
             raise ToolInputError("text is required and must be a string")
@@ -622,6 +637,8 @@ def handle_message(message, host=None) -> dict | None:
         return _error_response(message.get("id"), -32600, "Invalid Request")
     has_id = "id" in message
     request_id = message.get("id")
+    if has_id and not _valid_request_id(request_id):
+        return _error_response(None, -32600, "Invalid Request")
     method = message.get("method")
     if not isinstance(method, str):
         return _error_response(request_id, -32600, "Invalid Request") if has_id else None
@@ -629,7 +646,7 @@ def handle_message(message, host=None) -> dict | None:
     if method == "initialize":
         params = message.get("params") if isinstance(message.get("params"), dict) else {}
         requested = params.get("protocolVersion")
-        protocol_version = requested if isinstance(requested, str) and requested.strip() else DEFAULT_PROTOCOL_VERSION
+        protocol_version = requested if isinstance(requested, str) and requested in SUPPORTED_PROTOCOL_VERSIONS else DEFAULT_PROTOCOL_VERSION
         result = {
             "protocolVersion": protocol_version,
             "capabilities": {"tools": {"listChanged": False}},

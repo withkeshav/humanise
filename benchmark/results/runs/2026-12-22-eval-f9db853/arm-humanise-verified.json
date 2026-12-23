@@ -1,7 +1,7 @@
 {
   "arm": "arm-humanise-verified",
   "condition": "following skills/humanise/SKILL.md and matching specialist playbook, then deterministic checks",
-  "model": "DeepSeek V4.1 Flash 1214",
+  "model": "AI writing assistant",
   "date": "2026-12-22",
   "notice": "Model-generated evaluation output for automated deterministic scoring, not human-rated proof.",
   "items": {

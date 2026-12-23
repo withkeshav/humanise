@@ -378,6 +378,29 @@ class McpServerTests(unittest.TestCase):
             code, _stdout, _stderr = client.close()
         self.assertEqual(code, 0)
 
+    def test_argument_id_and_protocol_validation(self):
+        client = McpProcess()
+        try:
+            init = client.request("initialize", {"protocolVersion": "9999-future"})
+            self.assertEqual(init["result"]["protocolVersion"], "2025-11-25")
+            client.send_raw('{"jsonrpc": "2.0", "id": [2], "method": "tools/list"}')
+            invalid_id = client.read()
+            self.assertEqual(invalid_id["error"]["code"], -32600)
+            self.assertIsNone(invalid_id["id"])
+            for name, arguments in (
+                ("humanise_hygiene", {"text": "hello", "bogus": 1}),
+                ("humanise_meaning_diff", {"before": "a", "after": "a", "bogus": 1}),
+                ("humanise_format_disclosure", {"origin": "notes", "changes": "edited", "bogus": 1}),
+            ):
+                response = client.request("tools/call", {"name": name, "arguments": arguments})
+                self.assertTrue(response["result"]["isError"], name)
+                self.assertIn(f"unknown {name} argument", response["result"]["content"][0]["text"])
+            ping = client.request("ping")
+            self.assertEqual(ping["result"], {})
+        finally:
+            code, _stdout, _stderr = client.close()
+        self.assertEqual(code, 0)
+
     def test_eof_exits_cleanly(self):
         client = McpProcess()
         code, stdout, stderr = client.close()
