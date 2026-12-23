@@ -26,7 +26,7 @@ Run these passes in order. Do not let sentence polish skip the inventory or the 
 
 - Apply the writer's voice profile or supplied samples for rhythm, vocabulary, stance, and emphasis. Never use style to change facts, certainty, attribution, or meaning.
 - Run the pattern and rhythm checks in `SKILL.md` and `references/patterns.md`; fix stock vocabulary, staged openers, neat closers, filler, and repeated sentence shapes without forcing fragments.
-- When shell scripts are available, run `scripts/humanise.py lint`, `diff`, `audit`, `disclose`, or `redline` (or the matching standalone `lint.py`, `meaning_diff.py`, `integrity_check.py`, `disclosure.py`, `docx_redline.py`). When MCP tools are available, use `humanise_lint`, `humanise_meaning_diff`, `humanise_citation_audit`, `humanise_patchwrite_check`, or `humanise_format_disclosure`. Treat results as deterministic checks, not proof of meaning or authorship.
+- When shell scripts are available, run `scripts/humanise.py` (`lint`, `diff`, `audit`, `disclose`, `redline`, `hygiene`, `metadata`, `similarity`) or the matching standalone script. When MCP tools are available, use the public `humanise_*` tools. Treat results as deterministic checks, not proof of meaning or authorship.
 - Report what was checked, what changed, and what remains unverified. Keep unresolved gaps in the placeholders above and list them for the writer.
 
 ## Step 1: Read the task

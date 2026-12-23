@@ -31,6 +31,8 @@ def versions() -> dict[str, str]:
     skill_match = re.search(r"^\s+version:\s*\"?([0-9][^\"\s]*)\"?\s*$", skill_text, re.M)
     plugin = json.loads((ROOT / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
     portable_plugin = json.loads((ROOT / "plugin.json").read_text(encoding="utf-8"))
+    cursor_plugin = json.loads((ROOT / ".cursor-plugin" / "plugin.json").read_text(encoding="utf-8"))
+    opencode_package = json.loads((ROOT / "platforms" / "opencode" / "plugin" / "package.json").read_text(encoding="utf-8"))
     citation = (ROOT / "CITATION.cff").read_text(encoding="utf-8")
     cite_match = re.search(r"^version:\s*([0-9][^\s]*)\s*$", citation, re.M)
     if not skill_match or not cite_match:
@@ -39,7 +41,9 @@ def versions() -> dict[str, str]:
         "humanise.json": str(MANIFEST.get("version", "")),
         "skills/humanise/SKILL.md": skill_match.group(1),
         ".claude-plugin/plugin.json": str(plugin.get("version", "")),
+        ".cursor-plugin/plugin.json": str(cursor_plugin.get("version", "")),
         "plugin.json": str(portable_plugin.get("version", "")),
+        "platforms/opencode/plugin/package.json": str(opencode_package.get("version", "")),
         "CITATION.cff": cite_match.group(1),
     }
 

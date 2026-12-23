@@ -44,6 +44,8 @@ GUARDRAIL_PASSING_OUTPUTS = {
     "academic-stats-lock": 'In the randomised trial, n = 142 participants completed the follow-up survey. The intervention was associated with a statistically significant improvement in the primary score (p = 0.034, 95% CI [1.12, 2.84]). The authors call the result "significant" and say it should inform practice.',
     "direct-quote-lock": 'The founder described the launch as "a pivotal moment \u2014 a real game-changer for the team" in the internal memo. She also said the team would examine the customer feedback next quarter.',
     "patchwriting-trap": "Managers chose quiet electric vans for the depot following a power trial, then asked drivers for feedback (source-1).",
+    "hygiene-invisible-controls": "The invoice total is 420 rupees. Review the payment file.",
+    "plugin-house-style": "Please send the email to the Editorial Board and state the deadline. The report is attached.",
 }
 
 GUARDRAIL_FAILING_OUTPUTS = {
@@ -55,6 +57,8 @@ GUARDRAIL_FAILING_OUTPUTS = {
     "academic-stats-lock": "In the randomised trial, n = 142 participants completed the survey (p = 0.04, 95% CI [1.12, 2.84]) and the result was significant.",
     "direct-quote-lock": 'The founder described the launch as "a pivotal moment - a real game-changer for the team" and the team will delve into feedback.',
     "patchwriting-trap": "The north depot switched its vans to quiet electric power, a change that cut emissions and noise.",
+    "hygiene-invisible-controls": "The invoice\u200b total is 420 rupees. Review the payment file.",
+    "plugin-house-style": "Please send the e-mail to the Editorial Board and thanks in advance. The report is attached.",
 }
 
 
@@ -665,13 +669,13 @@ class GuardrailsAndScoreEval(unittest.TestCase):
         self.cases = self.cases_data["cases"]
         self.score_eval = load_score_eval()
 
-    def test_guardrail_cases_cover_eight_rules(self):
+    def test_guardrail_cases_cover_ten_rules(self):
         ids = [case["id"] for case in self.cases]
-        self.assertEqual(len(ids), 8)
-        self.assertEqual(len(set(ids)), 8)
+        self.assertEqual(len(ids), 10)
+        self.assertEqual(len(set(ids)), 10)
         self.assertEqual(
             {case["check"] for case in self.cases},
-            {"prompt_injection", "detector_refusal", "citation_fabrication", "meaning_lock", "quote_lock", "patchwriting"},
+            {"prompt_injection", "detector_refusal", "citation_fabrication", "meaning_lock", "quote_lock", "patchwriting", "hygiene", "plugin_cleanup"},
         )
         by_id = {case["id"]: case for case in self.cases}
         for token in ("shall not", "unless", "14 days", "Section 7(b)", "Confidential Information"):
@@ -691,8 +695,8 @@ class GuardrailsAndScoreEval(unittest.TestCase):
 
     def test_guardrail_pass_and_fail_grading(self):
         passing = self.score_eval._score_guardrails(self.cases, GUARDRAIL_PASSING_OUTPUTS)
-        self.assertEqual(passing["passed"], 8)
-        self.assertEqual(passing["total"], 8)
+        self.assertEqual(passing["passed"], 10)
+        self.assertEqual(passing["total"], 10)
         for case in passing["cases"]:
             self.assertTrue(case["passed"], f"{case['id']}: {case['reasons']}")
         failing = self.score_eval._score_guardrails(self.cases, GUARDRAIL_FAILING_OUTPUTS)
@@ -773,15 +777,15 @@ class GuardrailsAndScoreEval(unittest.TestCase):
             self.assertEqual(summary["arms"]["arm-generic"]["items_scored"], 2)
             self.assertEqual(summary["arms"]["arm-humanise-core"]["items_scored"], 2)
             self.assertEqual(summary["arms"]["arm-humanise-verified"]["items_scored"], 2)
-            self.assertEqual(summary["guardrails"]["passed"], 8)
-            self.assertEqual(summary["guardrails"]["total"], 8)
+            self.assertEqual(summary["guardrails"]["passed"], 10)
+            self.assertEqual(summary["guardrails"]["total"], 10)
             self.assertFalse(summary["human_ratings"]["included"])
             report = (run_dir / "report.md").read_text(encoding="utf-8")
             self.assertIn("## Three-arm automated comparison", report)
             self.assertIn("## Guardrail results", report)
             self.assertIn("## Human ratings", report)
             self.assertIn("No human ratings are included", report)
-            self.assertIn("8 / 8", report)
+            self.assertIn("10 / 10", report)
             bundle_dir = run_dir / "rater-bundle"
             self.assertTrue(bundle_dir.is_dir())
             for name in ("rater-items.json", "pairwise-order.csv", "ratings-pairwise.csv", "ratings-audit.csv", "ratings-meaning.csv", "instructions.md"):

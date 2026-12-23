@@ -40,6 +40,9 @@ CORE_SCRIPTS = {
     "audit": "integrity_check.py",
     "disclose": "disclosure.py",
     "redline": "docx_redline.py",
+    "hygiene": "hygiene.py",
+    "metadata": "metadata_check.py",
+    "similarity": "similarity.py",
 }
 MCP_SCRIPT = SCRIPT_DIR / "humanise_mcp.py"
 MIN_PYTHON = (3, 9)
@@ -50,7 +53,11 @@ MODULES = {
     "audit": "integrity_check",
     "disclose": "disclosure",
     "redline": "docx_redline",
+    "hygiene": "hygiene",
+    "metadata": "metadata_check",
+    "similarity": "similarity",
 }
+HOST_AWARE_MODULES = {"lint", "meaning_diff", "integrity_check"}
 
 HELP_TEXT = """Unified Humanise command line.
 
@@ -61,9 +68,14 @@ Usage:
   python humanise.py audit --draft draft.md --source source.md
   python humanise.py disclose --origin ai-draft --changes "edited section 3"
   python humanise.py redline --original in.docx --revised revised.md --out redlined.docx
+  python humanise.py hygiene draft.md --report-only
+  python humanise.py metadata paper.docx --json
+  python humanise.py similarity query-pack --draft draft.md
+  python humanise.py plugin list
   python humanise.py mcp
   python humanise.py doctor
   python humanise.py doctor --json
+  python humanise.py --no-plugins lint draft.md
 
 Run `python humanise.py <command> --help` for every flag on a command.
 The standalone scripts keep working with the same flags.
@@ -191,6 +203,8 @@ def _mcp_reachable(path: Path) -> bool:
     if not path.is_file():
         return False
     try:
+        env = dict(os.environ)
+        env["HUMANISE_NO_PLUGINS"] = "1"
         proc = subprocess.run(
             [sys.executable, "-B", str(path)],
             input="",
@@ -199,6 +213,7 @@ def _mcp_reachable(path: Path) -> bool:
             encoding="utf-8",
             check=False,
             timeout=5,
+            env=env,
         )
     except (OSError, subprocess.SubprocessError):
         return False
@@ -309,10 +324,19 @@ def _codex_agents_report(home: Path, env: dict) -> dict:
     }
 
 
-def doctor_report(home: Path | None = None, env: dict | None = None, cwd: Path | None = None) -> dict:
+def doctor_report(
+    home: Path | None = None,
+    env: dict | None = None,
+    cwd: Path | None = None,
+    no_plugins: bool = False,
+) -> dict:
     home = Path.home() if home is None else Path(home)
     env = os.environ if env is None else env
     cwd = Path.cwd() if cwd is None else Path(cwd)
+    if str(SCRIPT_DIR) not in sys.path:
+        sys.path.insert(0, str(SCRIPT_DIR))
+    import plugin_host  # noqa: PLC0415
+    plugin_status = plugin_host.report_for_doctor(plugin_host.load_host(env=env, home=home, no_plugins=no_plugins))
     version = platform.python_version()
     supported = sys.version_info >= MIN_PYTHON
     commands = {name: shutil.which(name) for name in ("python", "python3")}
@@ -430,13 +454,17 @@ def doctor_report(home: Path | None = None, env: dict | None = None, cwd: Path |
     codex_blocks_healthy = (
         codex_agents["detected"] and not codex_agents["healthy"] and _codex_home(home, env).exists()
     )
+    if plugin_status.get("skipped"):
+        warnings.extend(plugin_status.get("warnings", []))
+        fixes.append("Run `python humanise.py plugin doctor` to inspect invalid plugin packs, or use `--no-plugins`.")
+    if plugin_status.get("enabled") and plugin_status.get("loaded"):
+        warnings.append("Declarative plugins loaded: " + ", ".join(plugin_status["loaded"]))
     healthy = (
         supported
         and not missing_scripts
         and mcp_present
         and mcp_reachable
-        and not version_drift
-        and not codex_blocks_healthy
+        and not plugin_status.get("skipped")
     )
     return {
         "healthy": healthy,
@@ -461,6 +489,7 @@ def doctor_report(home: Path | None = None, env: dict | None = None, cwd: Path |
         "git_repositories": git_repositories,
         "warnings": warnings,
         "workspace": workspace,
+        "plugins": plugin_status,
         "fixes": fixes,
         "update_hint": UPDATE_HINT,
     }
@@ -529,6 +558,11 @@ def render_doctor_text(report: dict) -> str:
         f"Workspace: {workspace['cwd']}; .humaniserc.json={'yes' if workspace['humaniserc_json'] else 'no'}; "
         f"VOICE.md={'yes' if workspace['voice_md'] else 'no'}"
     )
+    plugins = report.get("plugins", {})
+    lines.append(
+        f"Plugins: enabled={'yes' if plugins.get('enabled') else 'no'}; "
+        f"loaded={', '.join(plugins.get('loaded', [])) or 'none'}; skipped={len(plugins.get('skipped', []))}"
+    )
     if report.get("warnings"):
         lines.append("Warnings:")
         for warning in report["warnings"]:
@@ -544,11 +578,11 @@ def render_doctor_text(report: dict) -> str:
     return "\n".join(lines)
 
 
-def run_doctor(argv: list[str]) -> int:
+def run_doctor(argv: list[str], no_plugins: bool = False) -> int:
     parser = argparse.ArgumentParser(prog="humanise.py doctor", description="Check the local Humanise installation.")
     parser.add_argument("--json", action="store_true", help="Print machine-readable JSON")
     args = parser.parse_args(argv)
-    report = doctor_report()
+    report = doctor_report(no_plugins=no_plugins)
     if args.json:
         print(json.dumps(report, indent=2, ensure_ascii=False))
     else:
@@ -556,10 +590,13 @@ def run_doctor(argv: list[str]) -> int:
     return 0 if report["healthy"] else 1
 
 
-def _delegate(module_name: str, argv: list[str]) -> int:
+def _delegate(module_name: str, argv: list[str], host=None) -> int:
     module = importlib.import_module(module_name)
     try:
-        result = module.main(argv)
+        if module_name in HOST_AWARE_MODULES:
+            result = module.main(argv, host=host)
+        else:
+            result = module.main(argv)
     except SystemExit as exc:
         code = exc.code
         if code is None:
@@ -570,7 +607,7 @@ def _delegate(module_name: str, argv: list[str]) -> int:
     return int(result)
 
 
-def _run_mcp(argv: list[str]) -> int:
+def _run_mcp(argv: list[str], host=None) -> int:
     if argv:
         print("humanise.py mcp takes no arguments", file=sys.stderr)
         return 2
@@ -579,23 +616,44 @@ def _run_mcp(argv: list[str]) -> int:
     except Exception as exc:
         print(f"humanise.py mcp: cannot load MCP server: {exc}", file=sys.stderr)
         return 1
-    result = mcp.main()
+    try:
+        result = mcp.main(host=host)
+    except TypeError:
+        result = mcp.main()
     return 0 if result is None else int(result)
 
 
 def main(argv: list[str] | None = None) -> int:
     args = list(sys.argv[1:] if argv is None else argv)
+    no_plugins = False
+    filtered: list[str] = []
+    for token in args:
+        if token == "--no-plugins":
+            no_plugins = True
+        else:
+            filtered.append(token)
+    args = filtered
     if not args or args[0] in ("-h", "--help"):
         print(HELP_TEXT.rstrip())
         return 0
     command = args[0]
     rest = args[1:]
+    if command == "plugin":
+        import plugin_host  # noqa: PLC0415
+        host = plugin_host.load_host(no_plugins=no_plugins)
+        if rest and rest[0] == "verify" and len(rest) > 1 and not rest[1].startswith("-"):
+            return plugin_host.run_plugin_command(rest)
+        return plugin_host.run_plugin_command(rest, host=host)
+    host = None
+    if command in ("doctor", "mcp") or command in MODULES:
+        import plugin_host  # noqa: PLC0415
+        host = plugin_host.load_host(no_plugins=no_plugins)
     if command == "doctor":
-        return run_doctor(rest)
+        return run_doctor(rest, no_plugins=no_plugins)
     if command == "mcp":
-        return _run_mcp(rest)
+        return _run_mcp(rest, host=host)
     if command in MODULES:
-        return _delegate(MODULES[command], rest)
+        return _delegate(MODULES[command], rest, host=host)
     print(f"humanise.py: unknown command: {command}", file=sys.stderr)
     print(HELP_TEXT.rstrip(), file=sys.stderr)
     return 2

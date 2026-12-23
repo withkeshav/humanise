@@ -17,7 +17,7 @@ TEMPLATE_LABELS = {
     "icmje": "ICMJE-style AI-use disclosure",
     "wiley": "Wiley-style AI-use disclosure",
     "ieee": "IEEE-style AI-use disclosure",
-    "eu-ai-act-art50": "EU AI Act Article 50(4) operational disclosure record",
+    "eu-ai-act-art50": "EU AI Act Article 50(4) second-subparagraph editorial-review and provenance record",
     "generic": "AI-use disclosure",
 }
 UNSUPPORTED_CLAIMS = ("undetectable", "ai-free", "passes detectors", "detector", "watermark", "turnitin")
@@ -56,7 +56,10 @@ class DisclosureGeneratorTests(unittest.TestCase):
                 self.assertEqual(record["date"], "2026-12-22")
                 self.assertEqual(record["tool"], "AI writing assistant")
                 self.assertEqual(record["draft_origin"], "AI-generated draft")
-                self.assertIn(TEMPLATE_LABELS[template], record["disclosure"])
+                if template == "eu-ai-act-art50":
+                    self.assertIn(TEMPLATE_LABELS[template], record["disclosure"])
+                else:
+                    self.assertIn(TEMPLATE_LABELS[template], record["disclosure"])
                 self.assertFalse(record["human_reviewed"])
                 self.assertFalse(record["responsibility_confirmed"])
                 self.assertIn("[writer to confirm]", record["disclosure"])
@@ -65,14 +68,14 @@ class DisclosureGeneratorTests(unittest.TestCase):
                     self.assertNotIn(claim, combined)
                 if template == "eu-ai-act-art50":
                     attestation = record["attestation"]
-                    self.assertEqual(attestation["provision"], "EU AI Act Article 50(4)")
+                    self.assertEqual(attestation["provision"], "Regulation (EU) 2024/1689, Article 50(4), second subparagraph")
                     self.assertEqual(
                         attestation["record_type"],
-                        "operational disclosure record, not legal advice",
+                        "self-attested editorial-review and provenance record; not legal advice; not a compliance certificate; not a public disclosure label",
                     )
                     self.assertIn("not legal advice", record["disclosure"])
-                    self.assertIn("Human editorial review attestation", record["disclosure"])
-                    self.assertIn("Editorial responsibility attestation", record["disclosure"])
+                    self.assertIn("human editorial review confirmation", record["disclosure"])
+                    self.assertIn("editorial responsibility confirmation", record["disclosure"])
                 else:
                     self.assertNotIn("attestation", record)
 
@@ -113,7 +116,7 @@ class DisclosureGeneratorTests(unittest.TestCase):
             )
             self.assertTrue(partial["human_reviewed"])
             self.assertFalse(partial["responsibility_confirmed"])
-            self.assertIn("Human editorial review confirmed by the writer.", partial["disclosure"])
+            self.assertIn("Self-attested by the writer: human editorial review confirmed.", partial["disclosure"])
             self.assertEqual(partial["disclosure"].count("[writer to confirm]"), 1)
             self.assertEqual(partial["editorial_responsibility"], "[writer to confirm]")
 
@@ -137,9 +140,9 @@ class DisclosureGeneratorTests(unittest.TestCase):
             self.assertTrue(confirmed["human_reviewed"])
             self.assertTrue(confirmed["responsibility_confirmed"])
             self.assertNotIn("[writer to confirm]", confirmed["disclosure"])
-            self.assertIn("Human editorial review attestation: Human editorial review confirmed by the writer.", confirmed["disclosure"])
-            self.assertIn("Editorial responsibility attestation: Editorial responsibility confirmed by the writer.", confirmed["disclosure"])
-            self.assertEqual(confirmed["attestation"]["human_editorial_review"], "Human editorial review confirmed by the writer.")
+            self.assertIn("Self-attested by the writer: human editorial review confirmed.", confirmed["disclosure"])
+            self.assertIn("Self-attested by the writer: editorial responsibility confirmed.", confirmed["disclosure"])
+            self.assertEqual(confirmed["attestation"]["human_editorial_review"], "Self-attested by the writer: human editorial review confirmed. Not independently verified.")
 
             text_proc = run_cli(
                 "--origin",

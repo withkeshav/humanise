@@ -1,7 +1,7 @@
 {
   "name": "humanise",
   "displayName": "Humanise",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "description": "Humanise, by Keshav Maheshwari. A writing and language voice and integrity skill, not audio or speech. It edits notes, writer drafts, or AI drafts into prose in your own voice, checks claims, quotes, and citations against the sources you supply, and writes an AI-use log for honest disclosure. Not for disguising AI-written text. One skill, seven commands, eleven specialist playbooks, and a meaning lock for legal, finance, and academic text.",
   "author": {
     "name": "Keshav Maheshwari",

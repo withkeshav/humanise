@@ -23,9 +23,6 @@ import argparse
 import json
 import re
 import sys
-import urllib.error
-import urllib.parse
-import urllib.request
 from pathlib import Path
 
 sys.dont_write_bytecode = True
@@ -33,7 +30,7 @@ sys.dont_write_bytecode = True
 FORMATS = ("text", "json", "sarif")
 LEVELS = (0, 1, 2, 3)
 DOMAINS = ("general", "academic", "legal", "finance", "technical")
-USER_AGENT = "Humanise/0.1.5 (+https://github.com/withkeshav/humanise)"
+USER_AGENT = "Humanise/0.1.6 (+https://github.com/withkeshav/humanise)"
 DOI_RE = re.compile(r"\b10\.\d{4,9}/[-._;()/:A-Za-z0-9]+", re.IGNORECASE)
 YEAR_RE = re.compile(r"\b((?:19|20)\d{2}[a-z]?)\b", re.IGNORECASE)
 TOKEN_RE = re.compile(r"[^\W\d_]+(?:[-'’][^\W\d_]+)*", re.UNICODE)
@@ -606,41 +603,16 @@ def verify_doi(
     timeout: float = 10.0,
     opener=None,
 ) -> dict:
-    """Check one DOI against Crossref. Sends only the DOI, never draft prose."""
-    url = "https://api.crossref.org/works/" + urllib.parse.quote(doi, safe="/")
-    request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
-    open_fn = opener or urllib.request.urlopen
-    result = {
+    """Offline placeholder for DOI verification. Public scripts make no network calls."""
+    return {
         "doi": doi,
         "exists": False,
         "matched_author": None,
         "matched_year": None,
         "expected_author": expected_author,
         "expected_year": expected_year,
-        "error": None,
+        "error": "live DOI verification is disabled in offline public scripts; check the DOI with a web search or the open-web pre-check workflow",
     }
-    try:
-        with open_fn(request, timeout=timeout) as response:
-            payload = json.loads(response.read().decode("utf-8"))
-        message = payload.get("message", {})
-        result["exists"] = True
-        authors = []
-        for author in message.get("author", []) or []:
-            if isinstance(author, dict) and author.get("family"):
-                authors.append(_normalise_author(str(author["family"])))
-        years = set()
-        for key in ("issued", "published-print", "published-online", "published"):
-            date_parts = (message.get(key) or {}).get("date-parts") or []
-            if date_parts and date_parts[0] and date_parts[0][0]:
-                years.add(str(date_parts[0][0]))
-        if expected_author:
-            expected = _normalise_author(expected_author)
-            result["matched_author"] = bool(expected and any(expected == author for author in authors))
-        if expected_year:
-            result["matched_year"] = str(expected_year).lower() in years
-    except (urllib.error.URLError, urllib.error.HTTPError, TimeoutError, ValueError, OSError) as exc:
-        result["error"] = str(exc)
-    return result
 
 
 def _doi_checks(text: str, references: list[dict], *, opener=None, timeout: float = 10.0) -> list[dict]:
@@ -794,6 +766,25 @@ def render_text(result: dict) -> str:
             )
             if item.get("error"):
                 out.append(f"    {item['error']}")
+    if result.get("corpus_overlap"):
+        overlap = result["corpus_overlap"]
+        out.append(
+            f"Offline corpus overlap: {overlap.get('count', len(overlap.get('matches', [])))} match(es) "
+            "against supplied corpus."
+        )
+        for match in overlap.get("matches", [])[:10]:
+            texts = "; ".join(item.get("label", "") for item in match.get("sources", []))
+            out.append(f"  line {match.get('line', 1)}, {match.get('words', 0)} words ({texts}): {match.get('snippet', '')[:120]}")
+    if result.get("query_pack"):
+        pack = result["query_pack"]
+        out.append(f"Open-web query pack: {pack.get('count', 0)} phrase(s) for manual or agent search.")
+        for item in pack.get("queries", [])[:8]:
+            out.append(f"  {item.get('rank')}. {item.get('quoted_query')} (line {item.get('line')})")
+    if result.get("web_findings"):
+        web = result["web_findings"]
+        out.append(f"Supplied web findings: {web.get('count', 0)} (unverified; review sources).")
+        for item in web.get("findings", [])[:10]:
+            out.append(f"  {item.get('classification')} category {item.get('category') or 'info'}: {item.get('query')} -> {item.get('url') or 'no URL'}")
     if not result["findings"]:
         out.append("No integrity findings.")
     out.append("Deterministic review aid, not a proof of authorship or a detector.")
@@ -833,7 +824,7 @@ def to_sarif(result: dict, draft_name: str = "<text>") -> dict:
                 "tool": {
                     "driver": {
                         "name": "Humanise Integrity Check",
-                        "version": "0.1.5",
+                        "version": "0.1.6",
                         "informationUri": "https://github.com/withkeshav/humanise",
                         "rules": [rules[key] for key in sorted(rules)],
                     }
@@ -844,13 +835,49 @@ def to_sarif(result: dict, draft_name: str = "<text>") -> dict:
     }
 
 
-def main(argv: list[str] | None = None) -> int:
+def _load_corpus_sources(paths: list[str]) -> dict[str, str]:
+    sources: dict[str, str] = {}
+    text_suffixes = {".md", ".markdown", ".txt", ".rst", ".tex", ".mdx"}
+    for raw in paths:
+        path = Path(raw)
+        if path.is_dir():
+            for child in sorted(path.rglob("*")):
+                if child.is_file() and child.suffix.lower() in text_suffixes:
+                    sources[str(child)] = _read_text(child)
+        elif path.is_file():
+            sources[str(path)] = _read_text(path)
+        else:
+            raise ValueError(f"corpus path not found: {raw}")
+    return sources
+
+
+def _append_plugin_findings(result: dict, host) -> None:
+    if host is None or not hasattr(host, "lint_findings"):
+        return
+    draft = result.get("draft_text")
+    if not isinstance(draft, str):
+        return
+    for item in host.lint_findings(draft):
+        result["findings"].append({
+            "type": "plugin",
+            "check": item.get("rule_id", "plugin"),
+            "message": item.get("message", ""),
+            "line": item.get("line"),
+            "snippet": item.get("snippet", ""),
+        })
+    result["passed"] = not result["findings"]
+
+
+def main(argv: list[str] | None = None, host=None) -> int:
     parser = argparse.ArgumentParser(description="Deterministic Humanise patchwriting and citation auditor.")
     parser.add_argument("--draft", required=True, metavar="FILE", help="Draft file to audit")
     parser.add_argument("--source", action="append", default=[], metavar="FILE", help="Source file to compare; repeatable")
     parser.add_argument("--level", type=int, choices=LEVELS, default=None, help="Optional meaning-lock level for scoped patchwriting")
     parser.add_argument("--domain", choices=DOMAINS, default="general", help="Domain for meaning-lock scope (default: general)")
-    parser.add_argument("--verify-dois", action="store_true", help="Check DOIs against Crossref; sends only DOIs")
+    parser.add_argument("--verify-dois", action="store_true", help="Deprecated; offline scripts report DOI checks as unavailable")
+    parser.add_argument("--corpus", action="append", default=[], metavar="PATH", help="Local corpus file or directory for shingling pre-check; repeatable")
+    parser.add_argument("--query-pack", action="store_true", help="Include an open-web pre-check query pack in the result")
+    parser.add_argument("--web-findings", metavar="FILE", help="Ingest open-web findings JSON into Categories F/G/H")
     parser.add_argument("--format", choices=FORMATS, default="text", help="Output format")
     parser.add_argument("--json", action="store_true", help="Print JSON instead of text")
     parser.add_argument("--fail-on-findings", action="store_true", help="Exit 1 when findings are present")
@@ -868,14 +895,75 @@ def main(argv: list[str] | None = None) -> int:
             print(f"integrity_check.py: file not found: {source_name}", file=sys.stderr)
             return 2
         sources[source_name] = _read_text(source_path)
+    draft_text = _read_text(draft_path)
     result = audit_integrity(
-        _read_text(draft_path),
+        draft_text,
         sources,
-        verify_dois=args.verify_dois,
+        verify_dois=False,
         level=args.level,
         domain=args.domain,
     )
     result["draft"] = str(draft_path)
+    if args.verify_dois:
+        result["warnings"] = list(result.get("warnings", [])) + [
+            "Live DOI verification is disabled in offline public scripts. Use web search or the open-web pre-check workflow."
+        ]
+    if args.corpus or args.query_pack or args.web_findings:
+        try:
+            import similarity  # noqa: PLC0415
+        except ImportError:
+            similarity = None
+        if similarity is not None:
+            if args.corpus:
+                corpus_sources = _load_corpus_sources(args.corpus)
+                overlap = similarity.check_overlap(draft_text, corpus_sources)
+                result["corpus_overlap"] = overlap
+                for match in overlap.get("matches", []):
+                    result["findings"].append({
+                        "category": "G",
+                        "type": "corpus_overlap",
+                        "kind": "shingling_match",
+                        "source": "; ".join(item.get("label", "") for item in match.get("sources", [])),
+                        "words": match.get("words", 0),
+                        "text": match.get("text", ""),
+                        "line": match.get("line", 1),
+                        "snippet": match.get("snippet", ""),
+                        "message": f"Offline corpus overlap of {match.get('words', 0)} words with supplied corpus.",
+                    })
+            if args.query_pack:
+                result["query_pack"] = similarity.build_query_pack(draft_text)
+            if args.web_findings:
+                try:
+                    raw_web = json.loads(Path(args.web_findings).read_text(encoding="utf-8"))
+                except (OSError, json.JSONDecodeError) as exc:
+                    print(f"integrity_check.py: cannot read web findings: {exc}", file=sys.stderr)
+                    return 2
+                ingested = similarity.ingest_web_findings(
+                    raw_web.get("findings", raw_web) if isinstance(raw_web, dict) else raw_web,
+                    draft_name=str(draft_path),
+                )
+                result["web_findings"] = ingested
+                for item in ingested.get("findings", []):
+                    result["findings"].append({
+                        "type": "web_finding",
+                        "check": item.get("classification", "web"),
+                        "category": item.get("category"),
+                        "message": item.get("message", ""),
+                        "line": item.get("line"),
+                        "snippet": item.get("snippet", ""),
+                        "url": item.get("url"),
+                    })
+            result["passed"] = not result["findings"]
+    if host is not None and hasattr(host, "lint_findings"):
+        for item in host.lint_findings(draft_text):
+            result["findings"].append({
+                "type": "plugin",
+                "check": item.get("rule_id", "plugin"),
+                "message": item.get("message", ""),
+                "line": item.get("line"),
+                "snippet": item.get("snippet", ""),
+            })
+        result["passed"] = not result["findings"]
     output_format = "json" if args.json else args.format
     if output_format == "json":
         print(json.dumps(result, indent=2, ensure_ascii=False))

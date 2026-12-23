@@ -214,68 +214,37 @@ class DoiVerificationTests(unittest.TestCase):
         self.assertEqual(result["doi_checks"], [])
         self.assertEqual(called, [])
 
-    def test_verify_doi_sends_only_doi_and_matches_author_year(self):
-        requests = []
+    def test_verify_doi_is_offline_and_never_calls_opener(self):
+        called = []
 
-        def opener(request, timeout=10):
-            requests.append((request, timeout))
-            return FakeResponse(
-                {
-                    "message": {
-                        "author": [{"family": "Smith", "given": "Jane"}],
-                        "issued": {"date-parts": [[2024, 5, 1]]},
-                    }
-                }
-            )
+        def opener(*args, **kwargs):
+            called.append((args, kwargs))
+            raise AssertionError("network should not be called by offline public scripts")
 
         check = integrity_check.verify_doi("10.1234/example.1", "Smith", "2024", opener=opener)
-        self.assertTrue(check["exists"])
-        self.assertTrue(check["matched_author"])
-        self.assertTrue(check["matched_year"])
-        self.assertEqual(len(requests), 1)
-        request, timeout = requests[0]
-        self.assertIn("api.crossref.org/works/10.1234/example.1", request.full_url)
-        self.assertIsNone(request.data)
-        self.assertEqual(timeout, 10.0)
-        self.assertNotIn("draft prose", request.full_url)
+        self.assertFalse(check["exists"])
+        self.assertIsNone(check["matched_author"])
+        self.assertIsNone(check["matched_year"])
+        self.assertIn("offline", check["error"])
+        self.assertEqual(called, [])
 
-    def test_verify_doi_reports_mismatch(self):
-        def opener(request, timeout=10):
-            return FakeResponse(
-                {
-                    "message": {
-                        "author": [{"family": "Jones"}],
-                        "issued": {"date-parts": [[2022]]},
-                    }
-                }
-            )
-
-        check = integrity_check.verify_doi("10.1234/example.1", "Smith", "2024", opener=opener)
-        self.assertTrue(check["exists"])
-        self.assertFalse(check["matched_author"])
-        self.assertFalse(check["matched_year"])
-
-    def test_verify_doi_in_audit_integrity(self):
+    def test_verify_doi_in_audit_integrity_is_offline(self):
         draft = (
             "Smith (2024) reports a finding (Smith, 2024). DOI: 10.1234/example.1\n\n"
             "## References\n\n"
             "Smith, J. (2024). Title. https://doi.org/10.1234/example.1\n"
         )
+        called = []
 
-        def opener(request, timeout=10):
-            return FakeResponse(
-                {
-                    "message": {
-                        "author": [{"family": "Smith"}],
-                        "issued": {"date-parts": [[2024]]},
-                    }
-                }
-            )
+        def opener(*args, **kwargs):
+            called.append((args, kwargs))
+            raise AssertionError("network should not be called by offline public scripts")
 
         result = integrity_check.audit_integrity(draft, verify_dois=True, opener=opener)
         self.assertEqual(len(result["doi_checks"]), 1)
-        self.assertTrue(result["doi_checks"][0]["matched_author"])
-        self.assertTrue(result["doi_checks"][0]["matched_year"])
+        self.assertFalse(result["doi_checks"][0]["exists"])
+        self.assertIn("offline", result["doi_checks"][0]["error"])
+        self.assertEqual(called, [])
 
 
 class IntegrityCliTests(unittest.TestCase):

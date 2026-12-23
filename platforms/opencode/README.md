@@ -50,7 +50,7 @@ You can also use the example in [`opencode.jsonc`](opencode.jsonc) or add the se
 }
 ```
 
-The server exposes five deterministic tools: `humanise_lint`, `humanise_meaning_diff`, `humanise_citation_audit`, `humanise_patchwrite_check`, and `humanise_format_disclosure`.
+The server exposes ten deterministic public tools: `humanise_lint`, `humanise_meaning_diff`, `humanise_citation_audit`, `humanise_patchwrite_check`, `humanise_format_disclosure`, `humanise_hygiene`, `humanise_inspect_metadata`, `humanise_similarity_check`, `humanise_query_pack`, and `humanise_web_ingest`. It loads declarative Humanise plugin packs from `HUMANISE_PLUGIN_DIR` or `~/.config/humanise/plugins` unless `HUMANISE_NO_PLUGINS=1` is set.
 
 ## Plugin for post-edit prose linting
 

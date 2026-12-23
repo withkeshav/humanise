@@ -923,8 +923,8 @@ def build_gemini_skill_md() -> str:
     )
     body = _replace_once(
         body,
-        "When shell scripts are available, run `scripts/humanise.py` (`lint`, `diff`, `audit`, `disclose`, `redline`) or `lint.py`, `meaning_diff.py`, `integrity_check.py`, `disclosure.py`, or `docx_redline.py` instead of counting words, checking meaning locks, or auditing citations by eye. When MCP tools are available, use `humanise_lint`, `humanise_meaning_diff`, `humanise_citation_audit`, `humanise_patchwrite_check`, or `humanise_format_disclosure`. Tools inform review; they never replace reading for sense.",
-        "When MCP tools are available, use `humanise_lint`, `humanise_meaning_diff`, `humanise_citation_audit`, `humanise_patchwrite_check`, or `humanise_format_disclosure`. This single-file edition has no shell scripts; do the other checks by reading the finished text. Tools inform review; they never replace reading for sense.",
+        "When shell scripts are available, run `scripts/humanise.py` (`lint`, `diff`, `audit`, `disclose`, `redline`, `hygiene`, `metadata`, `similarity`, `plugin`) or the matching standalone script instead of counting words, checking meaning locks, or auditing citations by eye. When MCP tools are available, use the public `humanise_*` tools for lint, meaning diff, citation and patchwriting audit, hygiene, metadata, similarity, query pack, web ingest, and disclosure. Tools inform review; they never replace reading for sense.",
+        "When MCP tools are available, use the public `humanise_*` tools for lint, meaning diff, citation and patchwriting audit, hygiene, metadata, similarity, query pack, web ingest, and disclosure. This single-file edition has no shell scripts; do the other checks by reading the finished text. Tools inform review; they never replace reading for sense.",
         "deterministic tools paragraph",
     )
     body = _replace_once(

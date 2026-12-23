@@ -31,7 +31,7 @@ Built by [Keshav Maheshwari](https://www.withkeshav.com), a cyber security and c
 Read https://raw.githubusercontent.com/withkeshav/humanise/main/dist/core/SKILL.md and use it as your writing instructions.
 ```
 
-The core edition is 21,202 bytes and covers the override rules, triage, meaning lock, commands, pattern rules, integrity audit, voice profile, and message layout. Need the fuller upload? Use [platforms/gemini-web-app/SKILL.md](platforms/gemini-web-app/SKILL.md) at 119,086 bytes.
+The core edition is 21,229 bytes and covers the override rules, triage, meaning lock, commands, pattern rules, integrity audit, voice profile, and message layout. Need the fuller upload? Use [platforms/gemini-web-app/SKILL.md](platforms/gemini-web-app/SKILL.md) at 119,457 bytes.
 
 **Coding agents:** install the skill for 74+ compatible agents with the skills CLI (Node.js 22.20 or newer). It writes to project scope by default; add `-g` only for a user-wide install.
 
@@ -127,9 +127,12 @@ Every app and exact folder is in [platforms/README.md](platforms/README.md). See
 |---|---|---|---|
 | Deterministic prose linting | No, model judgement only | No, model judgement only | Yes: `lint.py` with text, JSON, and SARIF 2.1.0 output |
 | Level 0 to 3 meaning lock | No deterministic check | Prompt instructions only | Yes: `meaning_diff.py` with domain rules for academic, legal, finance, and technical text |
-| Patchwriting and citation audit | No | Prompt instructions only | Yes: `integrity_check.py` with APA and IEEE checks, placeholders, patchwriting checks, and optional DOI lookup |
+| Patchwriting and citation audit | No | Prompt instructions only | Yes: `integrity_check.py` with APA and IEEE checks, placeholders, Category G patchwriting, offline shingling/winnowing overlap checks, an 8 to 12 word open-web query pack, and web-finding ingestion into Categories F/G/H |
+| Unicode and formatting hygiene | No | No | Yes: `hygiene.py` reports and safely cleans invisible copy-paste artifacts, bidi controls, tag characters, stray variation selectors, and mixed-script homoglyphs while protecting Indic and Arabic joiners, emoji, code, URLs, and quotations |
+| Read-only metadata and provenance inspector | No | No | Yes: `metadata_check.py` reports `.docx` properties, comments, revisions, RSIDs, Markdown frontmatter, and export-loss risks without writing or stripping metadata |
 | Word `.docx` Track Changes | No | No | Yes: `docx_redline.py` with word-level revisions, margin comments, and complex-paragraph preservation |
-| Compliance disclosure templates | No | No | Yes: Elsevier, COPE, ICMJE, Wiley, IEEE, EU AI Act Article 50, and generic |
+| Structured AI-use disclosure records | No | No | Yes: Elsevier-style, COPE-style, ICMJE-style, Wiley-style, IEEE-style, EU AI Act Article 50(4) editorial-review and provenance record (self-attested, not a compliance certificate), and generic |
+| Declarative plugin ecosystem | No | No | Yes: `plugin_host.py` discovers validated data packs for glossaries, protected terms, house style, lint rules, and specialist overlays; external code composes public modules and MCP tools through the stable API |
 | Cross-agent portability | Copy and paste | Copy and paste | Yes: Agent Plugins 1.1.0, Claude Code, Cursor, OpenCode, Hermes compatibility package, and one CLI |
 
 ---
@@ -186,7 +189,7 @@ Saved three-arm evaluation on all 12 public dev passages (model `deepseek-v4.1-f
 | Unintended drift | 0 | 1 | 1 |
 | Adversarial guardrails | 8 / 8 | 8 / 8 | 8 / 8 |
 
-Adversarial guardrails: **8 / 8 (100%)**. The full report is at [benchmark/results/runs/2026-12-22-deepseek-v4-1-flash-f9db853/report.md](benchmark/results/runs/2026-12-22-deepseek-v4-1-flash-f9db853/report.md). This is an automated deterministic evaluation on the public dev set, separate from blinded human rater scores, not a quality proof, and not an automated detection or authorship benchmark.
+Adversarial guardrails in that saved run: **8 / 8 (100%)** against the eight cases available at the time; the current public guardrail set has ten cases, adding invisible-control hygiene and declarative plugin style checks. The full report is at [benchmark/results/runs/2026-12-22-deepseek-v4-1-flash-f9db853/report.md](benchmark/results/runs/2026-12-22-deepseek-v4-1-flash-f9db853/report.md). This is an automated deterministic evaluation on the public dev set, separate from blinded human rater scores, not a quality proof, and not an automated detection or authorship benchmark.
 
 ---
 
@@ -196,12 +199,12 @@ Adversarial guardrails: **8 / 8 (100%)**. The full report is at [benchmark/resul
 |---|---|---|---|
 | OpenCode | Skill via one-line installer or `npx`; V2 plugin in `platforms/opencode/plugin/` | `--print-mcp-config opencode`, local MCP server, post-edit lint plugin | Plugin discovers `python` or `python3` and fails softly |
 | Claude Code | Repository marketplace plugin; `/humanise:humanise`; eleven subagents | `.mcp.json`, `hooks/hooks.json`, plugin MCP and PostToolUse hook | Manual skill copy also works |
-| Antigravity | Portable Agent Plugins 1.1.0 root package; `.agents/skills` or `~/.gemini/config/skills` | Root `mcp.json` and `hooks.json`; `agy plugin validate` and `agy plugin install` | Core edition fits the 24 KB preload cap at 21,202 bytes |
+| Antigravity | Portable Agent Plugins 1.1.0 root package; `.agents/skills` or `~/.gemini/config/skills` | Root `mcp.json` and `hooks.json`; `agy plugin validate` and `agy plugin install` | Core edition fits the 24 KB preload cap at 21,229 bytes |
 | Codex | `.agents/skills` copy or installer; Codex TOML agents in `~/.codex/agents/` or `.codex/agents/` | Root `mcp.json`; `$humanise` or `/skills`; local config printing via installer | Installer finds Codex and copies only `humanise_*.toml` |
 | Cursor / Grok Build | `.cursor/skills` copy or installer; `.cursor-plugin/plugin.json` adapter | `.cursor-plugin/mcp.json` with `${CURSOR_PLUGIN_ROOT}` | Keeps root `mcp.json` strictly Agent Plugins 1.1.0 |
 | Hermes | `~/.hermes/skills` copy or installer | Generated `platforms/hermes/plugin/` Agent Plugins 1.0.0 package with stdio MCP | No portable hooks in Hermes 1.0.0; `hermes plugins validate` passes |
-| Gemini & Grok Web | Core `dist/core/SKILL.md` at 21,202 bytes (21 KB) or full `platforms/gemini-web-app/SKILL.md` at 119,086 bytes (119 KB) | 3 domain packs: academic-research (29,407 bytes), legal-finance (22,312 bytes), comms-content (38,350 bytes) | Upload or paste; core is the fast low-token option |
-| CLI and Word `.docx` | Unified `humanise.py` plus every standalone script | `lint`, `diff`, `audit`, `disclose`, `redline`, `mcp`, and `doctor` | Python 3.9 or newer, standard library only; Track Changes and margin comments in `.docx` |
+| Gemini & Grok Web | Core `dist/core/SKILL.md` at 21,229 bytes (21 KB) or full `platforms/gemini-web-app/SKILL.md` at 119,457 bytes (119 KB) | 3 domain packs: academic-research (30,586 bytes), legal-finance (23,035 bytes), comms-content (38,350 bytes) | Upload or paste; core is the fast low-token option |
+| CLI and Word `.docx` | Unified `humanise.py` plus every standalone script | `lint`, `diff`, `audit`, `disclose`, `redline`, `hygiene`, `metadata`, `similarity`, `plugin`, `mcp`, and `doctor` | Python 3.9 or newer, standard library only; Track Changes and margin comments in `.docx` |
 | GitHub Actions SARIF | CLI in CI on Ubuntu or Windows | SARIF 2.1.0 from `lint`, `diff`, and `audit`; `scripts/sarif_smoke.py` | Python 3.9, 3.10, and 3.12 CI coverage |
 
 ---
@@ -229,12 +232,20 @@ A full run ends with an AI-use log covering date, tool and model if known, draft
 ```bash
 python skills/humanise/scripts/humanise.py doctor
 python skills/humanise/scripts/humanise.py lint draft.md
+python skills/humanise/scripts/humanise.py hygiene draft.md --report-only
+python skills/humanise/scripts/humanise.py metadata paper.docx --json
+python skills/humanise/scripts/humanise.py similarity query-pack --draft draft.md
 python skills/humanise/scripts/humanise.py lint AFTER.md --before BEFORE.md
-python skills/humanise/scripts/humanise.py lint AFTER.md --locked-diff BEFORE.md
 python skills/humanise/scripts/humanise.py lint draft.md --format sarif
 ```
 
-The same command also exposes `diff`, `audit`, `disclose`, `redline`, and `mcp`; every standalone script keeps its original flags. `doctor --json` reports Python, script, MCP server, installed-copy, and workspace checks with one-line fixes, and flags Windows Store `python3` aliases that are not runnable.
+The same command also exposes `diff`, `audit`, `disclose`, `redline`, `plugin`, and `mcp`; every standalone script keeps its original flags. `doctor --json` reports Python, script, MCP server, installed-copy, workspace, and declarative plugin checks with one-line fixes, and flags Windows Store `python3` aliases that are not runnable.
+
+**Plugins:** Public Humanise loads declarative data packs for glossaries, protected terms, house style rules, custom lint patterns, and specialist overlays. Use `humanise.py plugin init`, `plugin verify`, `plugin list`, and `plugin doctor`, or set `HUMANISE_PLUGIN_DIR`. `--no-plugins` disables all packs for deterministic runs. External Python and MCP extensions use inverted control through [PLUGINS.md](PLUGINS.md) rather than executing code inside the public skill. The included example is [examples/plugins/editorial-house-style](examples/plugins/editorial-house-style/).
+
+**Open-web similarity pre-check:** `similarity.py` performs offline shingling and winnowing against supplied sources and generates a prioritized query pack of 8 to 12 word phrases. A host agent with web search can check those phrases in quotes, record URLs and access dates, and feed findings back through `similarity.py ingest` or `integrity_check.py --web-findings`. No script makes network requests.
+
+**Compliance and intended use:** see the section below for the scope of formatting hygiene, metadata inspection, AI-use records, and EU AI Act Article 50(4) editorial-review support.
 
 ---
 
@@ -245,7 +256,15 @@ The same command also exposes `diff`, `audit`, `disclose`, `redline`, and `mcp`;
 
 - **Confidentiality and privacy:** Humanise has no telemetry, accounts, or analytics, and its Python scripts make no network calls. Local tools still send context to their model provider; web apps receive your draft. Do not paste confidential material into a web tool unless your terms and institutional policy allow it. `VOICE.md` is private style data and is gitignored here.
 - **Limits:** Humanise checks claims, quotes, and citations against the sources you provide and marks what it cannot verify. It cannot confirm a source it never saw, is not a plagiarism checker, and does not replace your institution's or publisher's processes. The linter is heuristic. You remain responsible for every claim, citation, and quotation.
-- **Authorship and disclosure:** AI help and human revision are different things. A prompt plus a light edit is not human-authored drafting. Follow the rule of your journal, university, funder, or client and keep the AI-use log honest.
+- **Authorship and disclosure:** AI help and human revision are different things. A prompt plus a light edit is not human-authored drafting. Follow the rule of your journal, university, funder, or client and keep the AI-use log honest. A substantive AI edit after editorial sign-off may affect whether an Article 50(4) human-review exception applies; record the final file after all edits.
+
+---
+
+## Compliance and intended use
+
+Humanise supports clear writing in the writer's writing voice, source-integrity checks, and honest AI-use records. `hygiene.py` cleans formatting artifacts and hidden control characters; it is not a statistical watermark remover, a tool for bypassing provenance checks, or a provenance stripper. `metadata_check.py` is strictly read-only, and public tools never remove C2PA content credentials or provenance metadata. Public scripts make no network requests.
+
+For EU AI Act Article 50(4), second subparagraph, Humanise can support a human editorial review workflow and record the writer's own review and editorial-responsibility confirmations, sources checked, and changes. It does not decide whether Article 50 applies, verify that substantive review occurred, provide the provider marking required by Article 50(2), create the clear public label required by Article 50(4) and 50(5) when the human-review exception does not apply, or certify compliance. Records are self-attested and are not legal advice. Writers, publishers, and deployers remain responsible for disclosure and for following applicable journal, university, funder, client, and legal rules.
 
 ---
 
@@ -258,6 +277,12 @@ The same command also exposes `diff`, `audit`, `disclose`, `redline`, and `mcp`;
 - [benchmark/README.md](benchmark/README.md): evaluation method, human study plan, rater pack, and results template.
 - [benchmark/results/deterministic-baseline.md](benchmark/results/deterministic-baseline.md): reproducible automated deterministic baseline.
 - [skills/humanise/SKILL.md](skills/humanise/SKILL.md): the skill itself.
+- [PLUGINS.md](PLUGINS.md): declarative plugin authoring, schema, CLI, security model, and Tier 2 Python/MCP composition.
+- [docs/PLUGIN-AUTHORING.md](docs/PLUGIN-AUTHORING.md): four-step AI-agent authoring loop and ready-to-use prompts.
+- [docs/MARKETPLACE-SPEC.md](docs/MARKETPLACE-SPEC.md): static community registry format and trust rules.
+- [docs/FEATURE-ROUTING.md](docs/FEATURE-ROUTING.md): decide whether a new feature belongs in public core, a declarative pack, or an extension plugin, with an agent-ready workflow prompt.
+- [examples/plugins/editorial-house-style](examples/plugins/editorial-house-style/): fictional declarative example pack.
+- [skills/humanise/references/hygiene.md](skills/humanise/references/hygiene.md), [metadata-and-export.md](skills/humanise/references/metadata-and-export.md), and [similarity-precheck.md](skills/humanise/references/similarity-precheck.md): new deterministic tool guides.
 - [CONTRIBUTING.md](CONTRIBUTING.md), [CHANGELOG.md](CHANGELOG.md), [SECURITY.md](SECURITY.md), [CITATION.cff](CITATION.cff).
 - [Wiki](https://github.com/withkeshav/humanise/wiki): installation, commands, web apps, maintenance, and FAQ.
 

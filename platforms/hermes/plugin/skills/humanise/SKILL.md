@@ -6,7 +6,7 @@ metadata:
   author: Keshav Maheshwari
   website: https://www.withkeshav.com
   twitter: https://x.com/withkeshav
-  version: "0.1.5"
+  version: "0.1.6"
 ---
 
 # Humanise
@@ -117,7 +117,7 @@ With no `VOICE.md` or sample, use the draft's register and plain prose. Never bl
 
 ### 0. Deterministic tools
 
-When shell scripts are available, run `scripts/humanise.py` (`lint`, `diff`, `audit`, `disclose`, `redline`) or `lint.py`, `meaning_diff.py`, `integrity_check.py`, `disclosure.py`, or `docx_redline.py` instead of counting words, checking meaning locks, or auditing citations by eye. When MCP tools are available, use `humanise_lint`, `humanise_meaning_diff`, `humanise_citation_audit`, `humanise_patchwrite_check`, or `humanise_format_disclosure`. Tools inform review; they never replace reading for sense.
+When shell scripts are available, run `scripts/humanise.py` (`lint`, `diff`, `audit`, `disclose`, `redline`, `hygiene`, `metadata`, `similarity`, `plugin`) or the matching standalone script instead of counting words, checking meaning locks, or auditing citations by eye. When MCP tools are available, use the public `humanise_*` tools for lint, meaning diff, citation and patchwriting audit, hygiene, metadata, similarity, query pack, web ingest, and disclosure. Tools inform review; they never replace reading for sense.
 
 ### 1. Read and plan
 
@@ -200,7 +200,7 @@ Then check:
 - Reference style is consistent (default APA 7th), with DOIs where supplied. Secondary citations say "as cited in".
 - Direct quotes use double quotation marks, exact wording, and page numbers; cite the writer's earlier work like anyone else's. Tables, figures, and adapted models carry a "Source:" or "Adapted from" note.
 - A claim resting on one study or a contested finding stays hedged ("one study suggests", "the evidence is mixed").
-- For similarity mechanics and cross-genre citation audits, see `references/submit-checklist.md` and `references/specialists/source-integrity.md`.
+- For offline similarity pre-checks, web query packs, and cross-genre citation audits, see `references/submit-checklist.md` and `references/specialists/source-integrity.md`.
 
 **Rewriting a close paraphrase:** read the source, close it, and rewrite from the writer's notes in a new structure. Compare both sentences word by word; if a distinctive phrase of 3+ words or 6+ ordinary words remains, quote it or rewrite again. Swapping synonyms into the same skeleton is not a rewrite.
 

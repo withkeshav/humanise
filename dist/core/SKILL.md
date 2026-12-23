@@ -116,7 +116,7 @@ Then check:
 - Reference style is consistent (default APA 7th), with DOIs where supplied. Secondary citations say "as cited in".
 - Direct quotes use double quotation marks, exact wording, and page numbers; cite the writer's earlier work like anyone else's. Tables, figures, and adapted models carry a "Source:" or "Adapted from" note.
 - A claim resting on one study or a contested finding stays hedged ("one study suggests", "the evidence is mixed").
-- For similarity mechanics and cross-genre citation audits, see the submission checklist rules and the Source integrity specialist rules.
+- For offline similarity pre-checks, web query packs, and cross-genre citation audits, see the submission checklist rules and the Source integrity specialist rules.
 
 **Rewriting a close paraphrase:** read the source, close it, and rewrite from the writer's notes in a new structure. Compare both sentences word by word; if a distinctive phrase of 3+ words or 6+ ordinary words remains, quote it or rewrite again. Swapping synonyms into the same skeleton is not a rewrite.
 

@@ -96,6 +96,11 @@ class McpServerTests(unittest.TestCase):
                     "humanise_citation_audit",
                     "humanise_patchwrite_check",
                     "humanise_format_disclosure",
+                    "humanise_hygiene",
+                    "humanise_inspect_metadata",
+                    "humanise_similarity_check",
+                    "humanise_query_pack",
+                    "humanise_web_ingest",
                 ],
             )
             for tool in tools:
@@ -215,7 +220,7 @@ class McpServerTests(unittest.TestCase):
             self.assertTrue(confirmed_record["human_reviewed"])
             self.assertTrue(confirmed_record["responsibility_confirmed"])
             self.assertNotIn("[writer to confirm]", confirmed_record["disclosure"])
-            self.assertEqual(confirmed_record["attestation"]["provision"], "EU AI Act Article 50(4)")
+            self.assertEqual(confirmed_record["attestation"]["provision"], "Regulation (EU) 2024/1689, Article 50(4), second subparagraph")
             self.assertIn("not legal advice", confirmed_record["disclosure"])
         finally:
             code, _stdout, _stderr = client.close()
@@ -310,6 +315,65 @@ class McpServerTests(unittest.TestCase):
             # The server stays alive after parse and method errors.
             ping = client.request("ping")
             self.assertEqual(ping["result"], {})
+        finally:
+            code, _stdout, _stderr = client.close()
+        self.assertEqual(code, 0)
+
+    def test_new_public_hygiene_metadata_similarity_and_ingest_tools(self):
+        import tempfile
+        client = McpProcess()
+        try:
+            client.request("initialize", {"protocolVersion": "2025-11-25"})
+            client.send({"jsonrpc": "2.0", "method": "notifications/initialized"})
+            hygiene_result = client.request(
+                "tools/call",
+                {"name": "humanise_hygiene", "arguments": {"text": "Invoice\u200b total is 420.", "clean": True}},
+            )["result"]
+            self.assertFalse(hygiene_result["isError"])
+            hygiene_data = hygiene_result["structuredContent"]
+            self.assertEqual(hygiene_data["findings"][0]["rule"], "unicode.zero_width")
+            self.assertEqual(hygiene_data["cleaned_text"], "Invoice total is 420.")
+
+            with tempfile.TemporaryDirectory() as tmp:
+                path = Path(tmp) / "note.md"
+                path.write_text("---\nauthor: Demo\n---\n\nHello.\n", encoding="utf-8")
+                metadata_result = client.request(
+                    "tools/call",
+                    {"name": "humanise_inspect_metadata", "arguments": {"path": str(path)}},
+                )["result"]
+            self.assertFalse(metadata_result["isError"])
+            self.assertEqual(metadata_result["structuredContent"]["kind"], "markdown")
+
+            similarity_result = client.request(
+                "tools/call",
+                {
+                    "name": "humanise_similarity_check",
+                    "arguments": {
+                        "draft": "The north depot switched its vans to quiet electric power after a trial.",
+                        "sources": ["The north depot switched its vans to quiet electric power after completing a trial."],
+                    },
+                },
+            )["result"]["structuredContent"]
+            self.assertGreaterEqual(similarity_result["count"], 1)
+
+            query_result = client.request(
+                "tools/call",
+                {"name": "humanise_query_pack", "arguments": {"draft": "The north depot switched its vans to quiet electric power after a trial."}},
+            )["result"]["structuredContent"]
+            self.assertGreaterEqual(query_result["count"], 1)
+
+            ingest_result = client.request(
+                "tools/call",
+                {
+                    "name": "humanise_web_ingest",
+                    "arguments": {
+                        "findings": [
+                            {"query": "north depot vans", "url": "https://example.com/a", "classification": "verbatim_match", "snippet": "copied wording"}
+                        ]
+                    },
+                },
+            )["result"]["structuredContent"]
+            self.assertEqual(ingest_result["findings"][0]["category"], "G")
         finally:
             code, _stdout, _stderr = client.close()
         self.assertEqual(code, 0)

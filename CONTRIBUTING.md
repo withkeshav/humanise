@@ -24,6 +24,7 @@ Thanks for helping improve Humanise. This project stays small on purpose: one sk
 - Keep `name: humanise` equal to the `skills/humanise/` folder name and the description at 500 characters or fewer.
 - Do not add web addresses or scripts to the single-file web edition; it is generated automatically.
 - Any version change, tag, release, or marketplace submission needs the maintainer's explicit approval of the exact version number first.
+- Route new features with [docs/FEATURE-ROUTING.md](docs/FEATURE-ROUTING.md): universal deterministic guarantees and composition APIs go in public core; domain data and wording go in declarative packs; executable code, optional dependencies, local endpoints, and private data go in an external extension plugin. Prefer updating an existing plugin over creating a duplicate.
 
 ## Development
 

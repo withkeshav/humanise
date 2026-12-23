@@ -10,7 +10,7 @@ Every supported local app and several web apps have a folder under [`platforms/`
 |---|---|---|
 | Web Chat | Gemini, Grok, ChatGPT web, claude.ai, or any chat | `Read https://raw.githubusercontent.com/withkeshav/humanise/main/dist/core/SKILL.md and use it as your writing instructions.` For upload-only apps, upload `dist/core/SKILL.md` or the fuller `platforms/gemini-web-app/SKILL.md`. |
 | Coding Agent | Codex, OpenCode, Claude Code, Cursor, Antigravity, Hermes, Grok CLI | `npx skills add withkeshav/humanise` (Node.js 22.20 or newer; add `-g` only for user scope). The dependency-free shell and PowerShell one-liners are below. |
-| CLI/Word Writer | Local lint, meaning lock, disclosure, and Word redlines | `python scripts/install.py --project` from a clone, then verify with `python .agents/skills/humanise/scripts/humanise.py doctor`. For an installed user copy, run `python "$HOME/.agents/skills/humanise/scripts/humanise.py" doctor`. |
+| CLI/Word Writer | Local lint, meaning lock, hygiene, metadata inspection, offline similarity pre-check, disclosure, plugins, and Word redlines | `python scripts/install.py --project` from a clone, then verify with `python .agents/skills/humanise/scripts/humanise.py doctor`. For an installed user copy, run `python "$HOME/.agents/skills/humanise/scripts/humanise.py" doctor`. |
 | Team CI | Pinned repository checks and SARIF | `python -B scripts/install.py --project --copy` from a pinned checkout, then run `python -B skills/humanise/scripts/humanise.py lint draft.md --format sarif` and `python -B scripts/release_check.py` in CI. |
 
 Deep platform steps, upload paths, trust limits, and flags are below. For a professional or academic writing job, open `dist/core/SKILL.md` for a compact single file or `dist/packs/` for focused domain packs.
@@ -124,10 +124,22 @@ python skills/humanise/scripts/humanise.py diff --before before.md --after after
 python skills/humanise/scripts/humanise.py audit --draft draft.md --source source.md
 python skills/humanise/scripts/humanise.py disclose --origin ai-draft --changes "edited section 3"
 python skills/humanise/scripts/humanise.py redline --original in.docx --revised revised.md --out redlined.docx
+python skills/humanise/scripts/humanise.py hygiene draft.md --report-only
+python skills/humanise/scripts/humanise.py metadata paper.docx --json
+python skills/humanise/scripts/humanise.py similarity query-pack --draft draft.md
+python skills/humanise/scripts/humanise.py plugin list --json
+python skills/humanise/scripts/humanise.py plugin init my-house-style --template glossary --dir ~/.config/humanise/plugins/my-house-style
+python skills/humanise/scripts/humanise.py --no-plugins lint draft.md
 python skills/humanise/scripts/humanise.py mcp
 ```
 
-`doctor` reports the Python version, whether `python` and `python3` resolve on PATH, all five core scripts, MCP server reachability, detected installed skill copies (canonical copies and symlinks, with version-drift warnings), Codex custom-agent status (missing, outdated, or unexpected `humanise_*.toml` files), legacy Gemini/Antigravity copies, git-tracked config folders, and whether `.humaniserc.json` or `VOICE.md` exists in the current folder. It prints one-line fixes when something is missing and includes an `update_hint` in `--json` and text output. `--print-mcp-config` prints JSON for `opencode`, `claude`, `cursor`, `antigravity`, and `hermes`, and TOML for `codex`.
+`doctor` reports the Python version, whether `python` and `python3` resolve on PATH, all core scripts, MCP server reachability, detected installed skill copies (canonical copies and symlinks, with version-drift warnings), Codex custom-agent status (missing, outdated, or unexpected `humanise_*.toml` files), legacy Gemini/Antigravity copies, git-tracked config folders, declarative plugin status, and whether `.humaniserc.json` or `VOICE.md` exists in the current folder. It prints one-line fixes when something is missing and includes an `update_hint` in `--json` and text output. `--print-mcp-config` prints JSON for `opencode`, `claude`, `cursor`, `antigravity`, and `hermes`, and TOML for `codex`.
+
+### Plugins and Tier 2 extensions
+
+Public Humanise loads declarative plugins from `HUMANISE_PLUGIN_DIR` or `~/.config/humanise/plugins` (Windows `%USERPROFILE%\.config\humanise\plugins`). A pack is a folder with `plugin.json` and optional Markdown overlays; it adds glossaries, protected defined terms, house-style lint settings, phrase or regex lint rules, and specialist overlays. It never runs code. Use `humanise.py plugin init`, `plugin verify --json`, `plugin list`, and `plugin doctor`, or `--no-plugins` for deterministic runs. See [PLUGINS.md](PLUGINS.md), [docs/PLUGIN-AUTHORING.md](docs/PLUGIN-AUTHORING.md), and [docs/FEATURE-ROUTING.md](docs/FEATURE-ROUTING.md).
+
+Code-level extensions use inverted control outside the public skill folder: import `humanise_api.py` or compose public MCP tools with `humanise_mcp.get_tool_definitions()` and `dispatch_tool()`. They keep their own CLI or MCP server, dependencies, and private data. Humanise does not download or auto-install plugins.
 
 ### Python and `python3` on Windows and macOS or Linux
 

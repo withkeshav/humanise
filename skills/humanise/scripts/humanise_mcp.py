@@ -9,12 +9,18 @@ to stderr. The server exposes the deterministic local tools:
 - humanise_citation_audit
 - humanise_patchwrite_check
 - humanise_format_disclosure
+- humanise_hygiene
+- humanise_inspect_metadata
+- humanise_similarity_check
+- humanise_query_pack
+- humanise_web_ingest
 
 Only the Python standard library is required.
 """
 
 from __future__ import annotations
 
+import copy
 import json
 import re
 import sys
@@ -26,12 +32,15 @@ if str(SCRIPTS_DIR) not in sys.path:
 sys.dont_write_bytecode = True
 
 import disclosure  # noqa: E402
+import hygiene  # noqa: E402
 import integrity_check  # noqa: E402
 import lint  # noqa: E402
 import meaning_diff  # noqa: E402
+import metadata_check  # noqa: E402
+import similarity  # noqa: E402
 
 SERVER_NAME = "humanise"
-SERVER_VERSION = "0.1.5"
+SERVER_VERSION = "0.1.6"
 DEFAULT_PROTOCOL_VERSION = "2025-11-25"
 
 TOOLS = [
@@ -178,6 +187,98 @@ TOOLS = [
             "additionalProperties": False,
         },
     },
+    {
+        "name": "humanise_hygiene",
+        "description": "Detect invisible formatting artifacts, bidi controls, tag characters, stray variation selectors, and mixed-script homoglyphs. Optionally return cleaned text without touching protected regions.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "text": {"type": "string", "description": "Text to inspect."},
+                "clean": {"type": "boolean", "default": False, "description": "Return a cleaned copy alongside findings."},
+            },
+            "required": ["text"],
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "humanise_inspect_metadata",
+        "description": "Read-only inspection of .docx or Markdown metadata, comments, revisions, RSIDs, frontmatter, and export-loss risks.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "path": {"type": "string", "description": "Local .docx or Markdown file path to inspect."},
+                "redact": {"type": "boolean", "default": False, "description": "Redact metadata values."},
+                "include_text": {"type": "boolean", "default": False, "description": "Include short escaped comment/revision text previews."},
+            },
+            "required": ["path"],
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "humanise_similarity_check",
+        "description": "Offline deterministic shingling/winnowing overlap check against supplied sources. Performs no network requests.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "draft": {"type": "string", "description": "Draft text to check."},
+                "sources": {
+                    "type": "array",
+                    "description": "Source texts or {name, text} objects.",
+                    "items": {
+                        "oneOf": [
+                            {"type": "string"},
+                            {
+                                "type": "object",
+                                "properties": {
+                                    "name": {"type": "string"},
+                                    "text": {"type": "string"}
+                                },
+                                "required": ["text"],
+                                "additionalProperties": False,
+                            },
+                        ]
+                    },
+                },
+                "shingle_size": {"type": "integer", "minimum": 3, "maximum": 12, "default": 5},
+                "window": {"type": "integer", "minimum": 2, "maximum": 20, "default": 4},
+                "min_match": {"type": "integer", "minimum": 1, "default": 8},
+            },
+            "required": ["draft", "sources"],
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "humanise_query_pack",
+        "description": "Generate a prioritized open-web pre-check query pack of 8 to 12 word distinctive phrases. Performs no network requests.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "draft": {"type": "string", "description": "Draft prose to extract queries from."},
+                "limit": {"type": "integer", "minimum": 1, "maximum": 50, "default": 12},
+                "min_words": {"type": "integer", "minimum": 3, "maximum": 20, "default": 8},
+                "max_words": {"type": "integer", "minimum": 3, "maximum": 30, "default": 12},
+            },
+            "required": ["draft"],
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "humanise_web_ingest",
+        "description": "Ingest agent-supplied open-web search findings into Categories F, G, or H with URLs and suggested actions.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "findings": {
+                    "type": "array",
+                    "items": {"type": "object"},
+                    "description": "Agent-supplied result records.",
+                },
+                "draft_name": {"type": "string", "default": "draft"},
+            },
+            "required": ["findings"],
+            "additionalProperties": False,
+        },
+    },
 ]
 
 
@@ -253,13 +354,22 @@ def _normalise_sources(sources) -> list[dict]:
     return normalised
 
 
-def _call_tool(name: str, arguments: dict) -> dict:
+def _call_tool(name: str, arguments: dict, host=None) -> dict:
     if name == "humanise_lint":
         text = arguments.get("text")
         if not isinstance(text, str):
             raise ToolInputError("text is required and must be a string")
         config = _lint_config(arguments.get("profile"), arguments.get("config"))
-        return lint.analyse(text, config=config)
+        if host is not None and hasattr(host, "lint_config"):
+            merged = dict(host.lint_config())
+            merged.update(config)
+            config = merged
+        result = lint.analyse(text, config=config)
+        if host is not None and hasattr(host, "lint_findings"):
+            plugin_findings = host.lint_findings(text)
+            if plugin_findings:
+                result["findings"] = list(result.get("findings", [])) + plugin_findings
+        return result
     if name == "humanise_meaning_diff":
         before = arguments.get("before")
         after = arguments.get("after")
@@ -271,7 +381,8 @@ def _call_tool(name: str, arguments: dict) -> dict:
             raise ToolInputError("level must be one of 0, 1, 2, 3")
         if domain not in meaning_diff.DOMAINS:
             raise ToolInputError("domain must be general, academic, legal, finance, or technical")
-        return meaning_diff.compare_meaning(before, after, level=level, domain=domain)
+        protected = host.protected_terms() if host is not None and hasattr(host, "protected_terms") else None
+        return meaning_diff.compare_meaning(before, after, level=level, domain=domain, protected_terms=protected)
     if name == "humanise_citation_audit":
         text = arguments.get("text")
         if not isinstance(text, str):
@@ -285,7 +396,12 @@ def _call_tool(name: str, arguments: dict) -> dict:
         domain = arguments.get("domain", "general")
         if domain not in integrity_check.DOMAINS:
             raise ToolInputError("domain must be general, academic, legal, finance, or technical")
-        return integrity_check.audit_integrity(text, {}, verify_dois=verify_dois, level=level, domain=domain)
+        result = integrity_check.audit_integrity(text, {}, verify_dois=False, level=level, domain=domain)
+        if verify_dois:
+            result["warnings"] = list(result.get("warnings", [])) + [
+                "Live DOI verification is disabled in offline public scripts. Use web search or the open-web pre-check workflow."
+            ]
+        return result
     if name == "humanise_patchwrite_check":
         draft = arguments.get("draft")
         if not isinstance(draft, str):
@@ -301,6 +417,78 @@ def _call_tool(name: str, arguments: dict) -> dict:
         sources = _normalise_sources(arguments.get("sources"))
         findings = integrity_check.check_patchwriting(draft, sources, level=level, domain=domain)
         return {"findings": findings, "count": len(findings), "passed": not findings}
+    if name == "humanise_hygiene":
+        text = arguments.get("text")
+        if not isinstance(text, str):
+            raise ToolInputError("text is required and must be a string")
+        clean = arguments.get("clean", False)
+        if not isinstance(clean, bool):
+            raise ToolInputError("clean must be a boolean")
+        result = hygiene.analyse(text, source="<text>")
+        if clean:
+            cleaned = hygiene.clean(text)
+            result["cleaned_text"] = cleaned.get("text", text)
+        return result
+    if name == "humanise_inspect_metadata":
+        path = arguments.get("path")
+        if not isinstance(path, str) or not path.strip():
+            raise ToolInputError("path is required and must be a string")
+        redact = arguments.get("redact", False)
+        include_text = arguments.get("include_text", False)
+        if not isinstance(redact, bool) or not isinstance(include_text, bool):
+            raise ToolInputError("redact and include_text must be booleans")
+        try:
+            return metadata_check.inspect_path(Path(path), redact=redact, include_text=include_text)
+        except (OSError, ValueError) as exc:
+            raise ToolInputError(str(exc)) from exc
+    if name == "humanise_similarity_check":
+        draft = arguments.get("draft")
+        if not isinstance(draft, str):
+            raise ToolInputError("draft is required and must be a string")
+        if "sources" not in arguments:
+            raise ToolInputError("sources is required")
+        sources = _normalise_sources(arguments.get("sources"))
+        shingle_size = arguments.get("shingle_size", 5)
+        window = arguments.get("window", 4)
+        min_match = arguments.get("min_match", 8)
+        for label, value in (("shingle_size", shingle_size), ("window", window), ("min_match", min_match)):
+            if isinstance(value, bool) or not isinstance(value, int) or value < 1:
+                raise ToolInputError(f"{label} must be a positive integer")
+        try:
+            return similarity.check_overlap(
+                draft,
+                sources,
+                shingle_size=shingle_size,
+                window=window,
+                min_match=min_match,
+            )
+        except ValueError as exc:
+            raise ToolInputError(str(exc)) from exc
+    if name == "humanise_query_pack":
+        draft = arguments.get("draft")
+        if not isinstance(draft, str):
+            raise ToolInputError("draft is required and must be a string")
+        limit = arguments.get("limit", 12)
+        min_words = arguments.get("min_words", 8)
+        max_words = arguments.get("max_words", 12)
+        for label, value in (("limit", limit), ("min_words", min_words), ("max_words", max_words)):
+            if isinstance(value, bool) or not isinstance(value, int) or value < 1:
+                raise ToolInputError(f"{label} must be a positive integer")
+        try:
+            return similarity.build_query_pack(draft, limit=limit, min_words=min_words, max_words=max_words)
+        except ValueError as exc:
+            raise ToolInputError(str(exc)) from exc
+    if name == "humanise_web_ingest":
+        findings = arguments.get("findings")
+        if not isinstance(findings, list):
+            raise ToolInputError("findings must be an array")
+        draft_name = arguments.get("draft_name", "draft")
+        if not isinstance(draft_name, str):
+            raise ToolInputError("draft_name must be a string")
+        try:
+            return similarity.ingest_web_findings(findings, draft_name=draft_name)
+        except ValueError as exc:
+            raise ToolInputError(str(exc)) from exc
     if name == "humanise_format_disclosure":
         origin = arguments.get("origin")
         changes = arguments.get("changes")
@@ -367,7 +555,22 @@ def _error_response(request_id, code: int, message: str, data=None) -> dict:
     return {"jsonrpc": "2.0", "id": request_id, "error": error}
 
 
-def handle_message(message) -> dict | None:
+def get_tool_definitions(host=None) -> list[dict]:
+    """Return public MCP tool definitions for composition by external extensions."""
+    return copy.deepcopy(TOOLS)
+
+
+def dispatch_tool(name: str, arguments: dict, host=None) -> dict:
+    """Dispatch one public tool call and return its structured result.
+
+    Raises UnknownToolError for an unknown name and ToolInputError for invalid input.
+    """
+    if not isinstance(arguments, dict):
+        raise ToolInputError("arguments must be an object")
+    return _call_tool(name, arguments, host=host)
+
+
+def handle_message(message, host=None) -> dict | None:
     """Handle one decoded JSON-RPC message and return a response or None."""
     if not isinstance(message, dict):
         return _error_response(None, -32600, "Invalid Request")
@@ -408,7 +611,7 @@ def handle_message(message) -> dict | None:
         if not isinstance(arguments, dict):
             return _error_response(request_id, -32602, "Invalid params: arguments must be an object")
         try:
-            structured = _call_tool(tool_name, arguments)
+            structured = _call_tool(tool_name, arguments, host=host)
         except UnknownToolError:
             return _error_response(request_id, -32602, f"Unknown tool: {tool_name}")
         except ToolInputError as exc:
@@ -422,7 +625,7 @@ def handle_message(message) -> dict | None:
     return _error_response(request_id, -32601, f"Method not found: {method}")
 
 
-def serve(stdin=None, stdout=None) -> int:
+def serve(stdin=None, stdout=None, host=None) -> int:
     stdin = stdin or sys.stdin
     stdout = stdout or sys.stdout
     for line in stdin:
@@ -433,14 +636,17 @@ def serve(stdin=None, stdout=None) -> int:
         except json.JSONDecodeError as exc:
             response = _error_response(None, -32700, f"Parse error: {exc.msg}")
         else:
-            response = handle_message(message)
+            response = handle_message(message, host=host)
         if response is not None:
             stdout.write(json.dumps(response, ensure_ascii=False) + "\n")
             stdout.flush()
     return 0
 
 
-def main() -> int:
+def main(argv=None, host=None) -> int:
+    if argv:
+        print("humanise_mcp.py takes no positional arguments", file=sys.stderr)
+        return 2
     if hasattr(sys.stdin, "reconfigure"):
         try:
             sys.stdin.reconfigure(encoding="utf-8")
@@ -451,7 +657,14 @@ def main() -> int:
             sys.stdout.reconfigure(encoding="utf-8")
         except (AttributeError, ValueError):
             pass
-    return serve()
+    if host is None:
+        try:
+            import plugin_host  # noqa: PLC0415
+            host = plugin_host.load_host()
+        except Exception as exc:  # keep the server alive if plugins are unavailable
+            print(f"humanise_mcp: plugin host unavailable: {exc}", file=sys.stderr)
+            host = None
+    return serve(host=host)
 
 
 if __name__ == "__main__":

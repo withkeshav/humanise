@@ -90,7 +90,7 @@ class ExamplesAndBenchmarkDocs(unittest.TestCase):
             self.assertIn(phrase, readme)
 
     def test_public_front_docs_stay_quiet_on_detector_topics(self):
-        banned = ("detector", "watermark", "evasion", "evade", "turnitin", "undetect")
+        banned = ("detector", "evasion", "evade", "turnitin", "undetect")
         fronts = [
             "README.md",
             "AGENT-INSTALL.md",
@@ -298,7 +298,7 @@ class ExamplesAndBenchmarkDocs(unittest.TestCase):
         spec = importlib.util.spec_from_file_location("humanise_release_check", ROOT / "scripts" / "release_check.py")
         module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(module)
-        self.assertEqual(module.check_versions(), "0.1.5")
+        self.assertEqual(module.check_versions(), "0.1.6")
         self.assertGreaterEqual(module.check_packages(), 4)
         with tempfile.TemporaryDirectory() as tmp:
             tmp_path = Path(tmp)

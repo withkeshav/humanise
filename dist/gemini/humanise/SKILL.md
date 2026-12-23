@@ -113,7 +113,7 @@ With no `VOICE.md` or sample, use the draft's register and plain prose. Never bl
 
 ### 0. Deterministic tools
 
-When MCP tools are available, use `humanise_lint`, `humanise_meaning_diff`, `humanise_citation_audit`, `humanise_patchwrite_check`, or `humanise_format_disclosure`. This single-file edition has no shell scripts; do the other checks by reading the finished text. Tools inform review; they never replace reading for sense.
+When MCP tools are available, use the public `humanise_*` tools for lint, meaning diff, citation and patchwriting audit, hygiene, metadata, similarity, query pack, web ingest, and disclosure. This single-file edition has no shell scripts; do the other checks by reading the finished text. Tools inform review; they never replace reading for sense.
 
 ### 1. Read and plan
 
@@ -196,7 +196,7 @@ Then check:
 - Reference style is consistent (default APA 7th), with DOIs where supplied. Secondary citations say "as cited in".
 - Direct quotes use double quotation marks, exact wording, and page numbers; cite the writer's earlier work like anyone else's. Tables, figures, and adapted models carry a "Source:" or "Adapted from" note.
 - A claim resting on one study or a contested finding stays hedged ("one study suggests", "the evidence is mixed").
-- For similarity mechanics and cross-genre citation audits, see the Submission checklist appendix and the Source integrity specialist rules in Appendix F.
+- For offline similarity pre-checks, web query packs, and cross-genre citation audits, see the Submission checklist appendix and the Source integrity specialist rules in Appendix F.
 
 **Rewriting a close paraphrase:** read the source, close it, and rewrite from the writer's notes in a new structure. Compare both sentences word by word; if a distinctive phrase of 3+ words or 6+ ordinary words remains, quote it or rewrite again. Swapping synonyms into the same skeleton is not a rewrite.
 
@@ -528,14 +528,12 @@ Run every applicable check on every passage:
 
 ### Quote and citation mechanics in Turnitin-style similarity checks
 
-Settings are controlled by the instructor or institution and vary by product. The points below are the defaults described in Turnitin's own guidance, and they explain why the formatting rules matter. Do not present them to the user as a way to beat the system; they are reasons to format quotations and references properly.
+Settings vary by institution. Use these formatting rules for clarity, never to game a score.
 
-- Quoted text is excluded by the similarity filter only when it is marked with supported quotation marks. Straight double quotation marks are the safe default. Some Turnitin guides list straight single quotation marks as unsupported; newer filter guides list them as supported. Use double quotation marks and avoid the ambiguity.
-- Indented block quotes are excluded when the original file is .doc or .docx.
-- Everything after a heading such as References, Bibliography, or Works Cited is excluded **if** the instructor turns the bibliography filter on. Headings should be literal and unambiguous.
-- Matches shorter than the small-match setting (default 8 words, 8 is the minimum) can be hidden.
-- In-line citations are recognised by "exclude cited text" filters, but a cited sentence can still match if its wording was copied. **A citation does not protect copied wording. Quotation marks do.**
-- An idea needs a citation even when fully reworded. A citation is not a substitute for rewriting.
+- Use straight double quotation marks; block quotes are excluded in .doc and .docx files.
+- Use a literal References, Bibliography, or Works Cited heading; the bibliography filter is optional.
+- In-line citations may be excluded, but a citation never protects copied wording. Quotation marks and a citation do.
+- An idea needs a citation even when fully reworded.
 
 ---
 
@@ -912,6 +910,10 @@ Rhythm, register, and first person vary by discipline and section: methods secti
 
 Voice can differ by genre without complicating setup. Keep one `VOICE.md` per writer or project, and label the sample genres inside it (for example "academic paper", "email", "social post"). A sample from another genre in the same language variant may inform rhythm and is style evidence only, never a licence to invent academic content. If no per-genre sample exists, use the closest register and say so; never force a blog voice into a methods section or flatten Indian English academic prose into a generic house style.
 
+### Open-web pre-check
+
+Run the offline similarity check against supplied sources, then generate an 8 to 12 word query pack. If a web search tool is available and the writer agrees, search those phrases in quotes. Record query, URL, date, snippet, and class (verbatim match, paraphrase suspicion, common phrase, no hit). Do not scrape or bypass paywalls or logins. No hit is not proof of originality, and a citation never excuses unquoted copied wording.
+
 ### Integrity checks
 
 Audit with the Integrity audit appendix. A: mark the shift from source to the author's analysis. B: cite when unsure. C to E: keep qualifications; synthesis names each source's part. F: exact quotes, double quotation marks, page numbers, block format at 40+ words. G: close paraphrase hides in reviews; run the 3-word, 6-word, and skeleton tests. Secondary citations stay marked ("as cited in"); cite the author's earlier work like anyone else's. DOIs where supplied, or `[UNVERIFIED: check DOI or URL]`; H gaps get `[CITATION NEEDED: what is missing]`. One study or a contested finding stays hedged ("one study suggests"). For each cited source, record whether it supports, contrasts with, or only mentions the claim; a citation that does not support the sentence is a flag, not decoration.
@@ -1243,6 +1245,10 @@ Audits citation and source integrity in drafts with sources or checkable claims:
 10. **Figures, tables, models.** "Source:" or "Adapted from".
 11. **Self-plagiarism.** Cite the writer's own earlier work like anyone else's.
 12. **Contested claims.** One accurate hedge; keep limits ("in winter").
+
+### Open-web pre-check
+
+For pre-submission checks, run the offline similarity check against writer-supplied sources and generate the 8 to 12 word query pack. Search chosen phrases in quotes with a web search tool only with writer agreement. Record every query and hit in the source manifest: query, URL or title, access date, short observed snippet, and class (verbatim match, paraphrase suspicion, common phrase, no hit). Open suspected sources, verify quoting and citation, and escalate unclear or inaccessible cases. Do not scrape, bypass paywalls or logins, or invent results. If no search tool is available, return the query pack and state that the web layer was not run. Absence of hits is not proof of originality.
 
 ### Claim strength
 

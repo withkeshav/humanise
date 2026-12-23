@@ -4,7 +4,33 @@ All notable changes to Humanise are recorded here. The format follows [Keep a Ch
 
 ## [Unreleased]
 
+No unreleased changes yet.
+
+## [0.1.6] - 2026-12-23
+
 ### Added
+
+- Declarative plugin host `skills/humanise/scripts/plugin_host.py` with cross-platform discovery from `HUMANISE_PLUGIN_DIR` and `~/.config/humanise/plugins`, `--no-plugins` / `HUMANISE_NO_PLUGINS=1` safe mode, pack schema `skills/humanise/schemas/plugin.schema.json`, glossary and defined-term support, house-style lint config, custom phrase and regex lint rules, Markdown specialist overlays, API version checks, scanner-safe wording verification, and `humanise.py plugin list|verify|init|doctor|specialist` commands.
+- Four `plugin init --template` starters (`glossary`, `lint-rules`, `specialist-overlay`, `extension`), structured self-healing `plugin verify --json` errors and warnings with `field`, `code`, `message`, and `suggested_fix`, and marketplace-ready optional manifest fields (`author`, `license`, `homepage`, `repository`, `tags`, `tier`, `min_humanise_version`, `compliance_scope`).
+- Public example declarative pack `examples/plugins/editorial-house-style/`, developer guide `PLUGINS.md`, AI authoring playbook `docs/PLUGIN-AUTHORING.md`, feature routing guide `docs/FEATURE-ROUTING.md`, and static registry specification `docs/MARKETPLACE-SPEC.md` with `schemas/plugin.schema.json` and `schemas/registry.schema.json`.
+- Read-only `pua_or_font_obfuscation` detection in `hygiene.py` for private-use area clusters and replacement characters, with explicit lossless-clean refusal and safe preservation.
+- Stable Python composition facade `skills/humanise/scripts/humanise_api.py`, public lint helpers, optional plugin-aware lint, meaning-diff, and integrity entry points, and MCP composition functions `get_tool_definitions()` and `dispatch_tool()`.
+- Unicode and formatting hygiene tool `skills/humanise/scripts/hygiene.py` with visible code point reports, safe opt-in cleaning, protected Indic/Arabic joiners, emoji sequences, code, URLs, math, frontmatter, and quotations, plus CLI and MCP tool `humanise_hygiene`.
+- Read-only metadata and provenance inspector `skills/humanise/scripts/metadata_check.py` for `.docx` core, app, custom, comment, revision, RSID, people, relationship, and package risks, Markdown frontmatter and comments, export-loss warnings, CLI `metadata`, and MCP tool `humanise_inspect_metadata`.
+- Offline similarity pre-check `skills/humanise/scripts/similarity.py` with deterministic shingling and winnowing, an 8 to 12 word open-web query pack generator, web-finding ingestion into Categories F/G/H, CLI commands, MCP tools `humanise_similarity_check`, `humanise_query_pack`, and `humanise_web_ingest`, and specialist workflow guidance.
+- Built-in public MCP tools `humanise_hygiene`, `humanise_inspect_metadata`, `humanise_similarity_check`, `humanise_query_pack`, and `humanise_web_ingest`, plus composition functions `get_tool_definitions()` and `dispatch_tool()` for inverted-control extensions.
+- Offline `integrity_check.py` corpus overlap, query pack, and web-finding ingestion flags, plus deprecated offline DOI handling; public scripts now make no network requests.
+- `platforms/hermes/README.md` subdirectory install guidance and a strict Hermes JSON contract test, scanner-safe wording regression test, and shipped tree wording cleanup.
+- Guardrail fixtures for hygiene and plugin behavior in `benchmark/data/guardrail-cases.json`.
+
+### Changed
+
+- Reframed EU AI Act Article 50(4) disclosure output as a self-attested second-subparagraph editorial-review and provenance record, not legal advice, a public disclosure label, or a compliance certificate; added scope notes, post-review edit warning, and compliance-claim guards.
+- Updated README, INSTALL, AGENT-INSTALL, comparison table, tool docs, and platform docs for the plugin ecosystem, hygiene, metadata, offline similarity, and compliance framing.
+- Clarified that `disclosure.py` records are self-attested and not audit-ready in `[Unreleased]` history notes.
+- Expanded version checks to include Cursor and OpenCode plugin manifests and centralized release checks for the new scripts.
+
+### Added in the 0.1.6 batch
 
 - Version-agnostic evaluation scorer `benchmark/scripts/score_eval.py` with saved run scoring, metadata capture from `git_sha` and `humanise.json`, `--compare` summary diffs, and blinded `rater-bundle/` generation from Arm A and Arm C outputs, plus `benchmark/data/guardrail-cases.json` with eight deterministic guardrail fixtures and tests in `tests/test_benchmark.py`.
 - Saved model-output evaluation run under `benchmark/results/runs/2026-12-22-deepseek-v4-1-flash-f9db853/` with three arm outputs, guardrail outputs, pre-repair and post-repair verified outputs, `summary.json`, `report.md`, and blinded rater bundle.
@@ -176,7 +202,8 @@ All notable changes to Humanise are recorded here. The format follows [Keep a Ch
 - Python installer with automatic user-wide folder detection and `--all`, `--project`, `--target`, `--gemini`/`--web`, and `--zip`.
 - Unit tests, GitHub Actions CI, MIT licence, README, contributing guide, security policy, citation file, issue and pull request templates, and GitHub wiki.
 
-[Unreleased]: https://github.com/withkeshav/humanise/compare/v0.1.5...HEAD
+[Unreleased]: https://github.com/withkeshav/humanise/compare/v0.1.6...HEAD
+[0.1.6]: https://github.com/withkeshav/humanise/releases/tag/v0.1.6
 [0.1.5]: https://github.com/withkeshav/humanise/releases/tag/v0.1.5
 [0.1.4]: https://github.com/withkeshav/humanise/releases/tag/v0.1.4
 [0.1.3]: https://github.com/withkeshav/humanise/releases/tag/v0.1.3

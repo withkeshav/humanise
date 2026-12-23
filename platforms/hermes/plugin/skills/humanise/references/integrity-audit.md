@@ -97,14 +97,12 @@ Run every applicable check on every passage:
 
 ### Quote and citation mechanics in Turnitin-style similarity checks
 
-Settings are controlled by the instructor or institution and vary by product. The points below are the defaults described in Turnitin's own guidance, and they explain why the formatting rules matter. Do not present them to the user as a way to beat the system; they are reasons to format quotations and references properly.
+Settings vary by institution. Use these formatting rules for clarity, never to game a score.
 
-- Quoted text is excluded by the similarity filter only when it is marked with supported quotation marks. Straight double quotation marks are the safe default. Some Turnitin guides list straight single quotation marks as unsupported; newer filter guides list them as supported. Use double quotation marks and avoid the ambiguity.
-- Indented block quotes are excluded when the original file is .doc or .docx.
-- Everything after a heading such as References, Bibliography, or Works Cited is excluded **if** the instructor turns the bibliography filter on. Headings should be literal and unambiguous.
-- Matches shorter than the small-match setting (default 8 words, 8 is the minimum) can be hidden.
-- In-line citations are recognised by "exclude cited text" filters, but a cited sentence can still match if its wording was copied. **A citation does not protect copied wording. Quotation marks do.**
-- An idea needs a citation even when fully reworded. A citation is not a substitute for rewriting.
+- Use straight double quotation marks; block quotes are excluded in .doc and .docx files.
+- Use a literal References, Bibliography, or Works Cited heading; the bibliography filter is optional.
+- In-line citations may be excluded, but a citation never protects copied wording. Quotation marks and a citation do.
+- An idea needs a citation even when fully reworded.
 
 ---
 

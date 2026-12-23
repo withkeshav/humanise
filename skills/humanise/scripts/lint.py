@@ -313,7 +313,7 @@ def _take_match_occurrences(
     return _mask_spans(text, spans)
 
 
-def _extract_locked_occurrences(raw: str) -> tuple[str, list[dict]]:
+def _extract_locked_occurrences(raw: str, protected_terms=None) -> tuple[str, list[dict]]:
     """Return (plain text used for spans, locked token occurrences with start/end offsets)."""
     occurrences: list[dict] = []
     lines = raw.splitlines()
@@ -390,15 +390,37 @@ def _extract_locked_occurrences(raw: str) -> tuple[str, list[dict]]:
     text = _take_match_occurrences(text, NUMBER_RE, occurrences, "number")
     text = _take_match_occurrences(text, NEGATION_RE, occurrences, "negation", lambda s: s.lower())
     _take_match_occurrences(text, MODAL_RE, occurrences, "modal", lambda s: s.lower())
+    if protected_terms:
+        spans = []
+        for term in protected_terms:
+            term = term.strip()
+            if not term:
+                continue
+            pattern = re.compile(
+                r"(?<![A-Za-z0-9_])" + re.escape(term).replace(r"\ ", r"\s+") + r"(?![A-Za-z0-9_])",
+                re.IGNORECASE,
+            )
+            for match in pattern.finditer(text):
+                occurrences.append({
+                    "category": "plugin_defined_term",
+                    "text": term,
+                    "start": match.start(),
+                    "end": match.end(),
+                })
+                spans.append(match.span())
+        if spans:
+            text = _mask_spans(text, spans)
     return plain, occurrences
 
 
-def extract_locked_tokens(raw: str) -> dict:
+def extract_locked_tokens(raw: str, protected_terms=None) -> dict:
     """Extract tokens that edits must not silently change: code, quotes, URLs, citations, dates, units, numbers, negations, modals."""
-    _, occurrences = _extract_locked_occurrences(raw)
+    _, occurrences = _extract_locked_occurrences(raw, protected_terms=protected_terms)
     tokens = {category: [] for category in LOCKED_TOKEN_CATEGORIES}
+    if protected_terms:
+        tokens["plugin_defined_term"] = []
     for occ in occurrences:
-        tokens[occ["category"]].append(occ["text"])
+        tokens.setdefault(occ["category"], []).append(occ["text"])
     return tokens
 
 
@@ -749,22 +771,25 @@ def _compare_contexts(before_plain: str, before_occ: list[dict], after_plain: st
     return changes
 
 
-def compare_locked_tokens(before_raw: str, after_raw: str) -> dict:
+def compare_locked_tokens(before_raw: str, after_raw: str, protected_terms=None) -> dict:
     """Compare locked tokens between two texts and check nearby context for values that stayed the same."""
-    before_plain, before_occ = _extract_locked_occurrences(before_raw)
-    after_plain, after_occ = _extract_locked_occurrences(after_raw)
-    before = {category: [] for category in LOCKED_TOKEN_CATEGORIES}
-    after = {category: [] for category in LOCKED_TOKEN_CATEGORIES}
+    before_plain, before_occ = _extract_locked_occurrences(before_raw, protected_terms=protected_terms)
+    after_plain, after_occ = _extract_locked_occurrences(after_raw, protected_terms=protected_terms)
+    categories = list(LOCKED_TOKEN_CATEGORIES)
+    if protected_terms:
+        categories.append("plugin_defined_term")
+    before = {category: [] for category in categories}
+    after = {category: [] for category in categories}
     for occ in before_occ:
-        before[occ["category"]].append(occ["text"])
+        before.setdefault(occ["category"], []).append(occ["text"])
     for occ in after_occ:
-        after[occ["category"]].append(occ["text"])
+        after.setdefault(occ["category"], []).append(occ["text"])
     added = []
     removed = []
     unchanged = 0
-    for category in LOCKED_TOKEN_CATEGORIES:
-        count_before = Counter(before[category])
-        count_after = Counter(after[category])
+    for category in categories:
+        count_before = Counter(before.get(category, []))
+        count_after = Counter(after.get(category, []))
         unchanged += sum((count_before & count_after).values())
         for token, count in sorted((count_after - count_before).items()):
             added.extend({"category": category, "text": token} for _ in range(count))
@@ -1302,6 +1327,13 @@ def render_text(r: dict, config: dict | None = None) -> str:
             if len(context_changes) > 10:
                 out.append(f"    ... and {len(context_changes) - 10} more")
 
+    plugin_findings = [item for item in r.get("findings", []) if item.get("plugin")]
+    if plugin_findings:
+        out.append("")
+        out.append("PLUGIN FINDINGS")
+        for item in plugin_findings:
+            location = f"line {item['line']}: " if item.get("line") else ""
+            out.append(f"  [{item.get('level', 'warn')}] {location}{item.get('rule_id', 'plugin')}: {item.get('message', '')}")
     out.append("")
     if r["findings"]:
         out.append(
@@ -1412,8 +1444,15 @@ def parse_lint_config(path: Path) -> dict:
     return cfg
 
 
-def load_lint_config(target: Path, explicit_path: Path | None = None, no_config: bool = False) -> dict:
+def load_lint_config(
+    target: Path,
+    explicit_path: Path | None = None,
+    no_config: bool = False,
+    base_config: dict | None = None,
+) -> dict:
     cfg = dict(DEFAULT_CONFIG)
+    if base_config:
+        cfg.update({key: value for key, value in base_config.items() if key in ("em_dash", "em_dash_cap", "profile")})
     if no_config:
         return cfg
     voice_path = find_project_file(target, VOICE_FILENAME)
@@ -1456,7 +1495,7 @@ def render_sarif(results: list[dict]) -> str:
     for result in results:
         for finding in result.get("findings", []):
             message = finding["message"]
-            rule_id = _lint_sarif_rule_id(message)
+            rule_id = finding.get("rule_id") or _lint_sarif_rule_id(message)
             rules.setdefault(
                 rule_id,
                 {
@@ -1473,9 +1512,10 @@ def render_sarif(results: list[dict]) -> str:
             }
             source = result.get("source", "<text>")
             if source and source != "<text>":
-                entry["locations"].append(
-                    {"physicalLocation": {"artifactLocation": {"uri": source.replace("\\", "/")}}}
-                )
+                physical = {"artifactLocation": {"uri": source.replace("\\", "/")}}
+                if finding.get("line"):
+                    physical["region"] = {"startLine": int(finding["line"])}
+                entry["locations"].append({"physicalLocation": physical})
             sarif_results.append(entry)
     payload = {
         "$schema": "https://docs.oasis-open.org/sarif/sarif/v2.1.0/cs01/schemas/sarif-schema-2.1.0.json",
@@ -1485,7 +1525,7 @@ def render_sarif(results: list[dict]) -> str:
                 "tool": {
                     "driver": {
                         "name": "Humanise Linter",
-                        "version": "0.1.5",
+                        "version": "0.1.6",
                         "informationUri": "https://github.com/withkeshav/humanise",
                         "rules": [rules[key] for key in sorted(rules)],
                     }
@@ -1497,7 +1537,7 @@ def render_sarif(results: list[dict]) -> str:
     return json.dumps(payload, indent=2, ensure_ascii=False)
 
 
-def main(argv: list[str] | None = None) -> int:
+def main(argv: list[str] | None = None, host=None) -> int:
     parser = argparse.ArgumentParser(
         description="Countable prose checks for the humanise skill (not an AI-detector score)."
     )
@@ -1636,8 +1676,11 @@ def main(argv: list[str] | None = None) -> int:
                     "Allowlisting silences those literal stock-word checks; they will not be reported.",
                     file=sys.stderr,
                 )
+        plugin_config = host.lint_config() if host is not None and hasattr(host, "lint_config") else None
         try:
-            config = load_lint_config(path, explicit_config_path, no_config=args.no_config)
+            config = load_lint_config(
+                path, explicit_config_path, no_config=args.no_config, base_config=plugin_config
+            )
         except ValueError as exc:
             print(f"lint.py: config error: {exc}", file=sys.stderr)
             return 2
@@ -1645,7 +1688,12 @@ def main(argv: list[str] | None = None) -> int:
             config["profile"] = args.profile
         allowed_terms = list(args.allow_term) + file_terms
         raw = read_text(path)
-        locked = compare_locked_tokens(before_raw, raw) if before_raw is not None else None
+        protected_terms = host.protected_terms() if host is not None and hasattr(host, "protected_terms") else None
+        locked = (
+            compare_locked_tokens(before_raw, raw, protected_terms=protected_terms)
+            if before_raw is not None
+            else None
+        )
         r = analyse(
             raw,
             source=str(path),
@@ -1654,6 +1702,10 @@ def main(argv: list[str] | None = None) -> int:
             allowlist_info={"files": allow_files, "terms": sorted(set(t.lower() for t in file_terms))},
             config=config,
         )
+        if host is not None and hasattr(host, "lint_findings"):
+            plugin_findings = host.lint_findings(raw, allowed_terms=allowed_terms)
+            if plugin_findings:
+                r["findings"].extend(plugin_findings)
         results.append(r)
         result_configs.append(config)
         if args.fail_on_findings and any(f["level"] == "warn" for f in r["findings"]):
@@ -1669,6 +1721,13 @@ def main(argv: list[str] | None = None) -> int:
                 print()
             print(render_text(r, result_configs[i]))
     return exit_code
+
+
+# Stable public helper names for library and plugin composition.
+normal_space = _normal_space
+mask_spans = _mask_spans
+compare_contexts = _compare_contexts
+extract_locked_occurrences = _extract_locked_occurrences
 
 
 if __name__ == "__main__":

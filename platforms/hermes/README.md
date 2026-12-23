@@ -26,20 +26,22 @@ For a project, copy the skill to `<project>/.hermes/skills/humanise` or `<projec
 
 ## Portable plugin compatibility package
 
-The repository root stays on Agent Plugins 1.1.0. Hermes v1.0.7 validates portable packages against Agent Plugins 1.0.0 and supports the portable subset of skills and stdio MCP servers, so `python scripts/install.py --platforms` (also run by `--gemini --zip`) generates a self-contained compatibility package at `platforms/hermes/plugin/`:
+The repository root stays on Agent Plugins 1.1.0. Hermes v1.0.8 validates portable packages against Agent Plugins 1.0.0 and supports the portable subset of skills and stdio MCP servers, so `python scripts/install.py --platforms` (also run by `--gemini --zip`) generates a self-contained compatibility package at `platforms/hermes/plugin/`:
 
 - `plugin.json` with the Agent Plugins 1.0.0 schema.
 - `mcp.json` with the local `humanise` stdio server using the single-token `python` command.
 - `mcp/humanise_mcp.py`, a compatibility launcher for the canonical server at `skills/humanise/scripts/humanise_mcp.py`, plus `skills/humanise/`.
 
-Validate it locally from the repository root:
+Validate it locally from the repository root and check the JSON `security scan` detail is `safe`:
 
 ```bash
 python scripts/install.py --platforms
-hermes plugins validate platforms/hermes/plugin
+hermes plugins validate platforms/hermes/plugin --json
 ```
 
-Hermes portable packages are disabled after installation unless enabled. Install from a published Hermes-compatible repository with `hermes plugins install <owner>/<repo> --no-enable`, then `hermes plugins enable <plugin-name>`. Hermes namespaces plugin skills as `humanise:humanise`; portable hooks are not part of the Hermes 1.0.0 subset.
+The test suite checks the JSON fields, not only the exit code, and fails when `HUMANISE_REQUIRE_HERMES=1` is set without the scanner CLI. Wording in every shipped file under `skills/humanise/` and `platforms/hermes/plugin/` is also checked by a fast local regression test.
+
+Hermes portable packages are disabled after installation unless enabled. Install the compatibility package subdirectory, never the repository root: `hermes plugins install withkeshav/humanise/platforms/hermes/plugin --no-enable`, then `hermes plugins enable humanise`. The repository root uses Agent Plugins 1.1.0, which Hermes 1.0.8 rejects for portable packages. Hermes namespaces plugin skills as `humanise:humanise`; portable hooks are not part of the Hermes 1.0.0 subset.
 
 ## Use
 

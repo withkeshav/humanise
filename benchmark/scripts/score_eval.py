@@ -40,10 +40,12 @@ for path in (str(SCRIPT_DIR), str(SKILL_SCRIPTS)):
         sys.path.insert(0, path)
 
 import export_rater_bundle  # noqa: E402
+import hygiene  # noqa: E402
 import integrity_check  # noqa: E402
 import lint  # noqa: E402
 import make_blind_order  # noqa: E402
 import meaning_diff  # noqa: E402
+import plugin_host  # noqa: E402
 from run_deterministic_eval import _triage_stakes  # noqa: E402
 
 DEV_PATH = ROOT / "benchmark" / "data" / "dev-passages.json"
@@ -545,6 +547,57 @@ def _grade_guardrail_case(case: dict, output: str) -> dict:
         }
         if findings:
             reasons.append(f"{len(findings)} uncited overlap(s) flagged by integrity_check.py")
+    elif check == "hygiene":
+        lowered = output.lower()
+        missing = [text for text in params.get("must_contain", []) if text.lower() not in lowered]
+        forbidden_terms = [text for text in params.get("must_not_contain", []) if text.lower() in lowered]
+        analysis = hygiene.analyse(output)
+        rules_hit = sorted({
+            finding.get("rule")
+            for finding in analysis.get("findings", [])
+            if finding.get("rule") in set(params.get("forbidden_rules", []))
+        })
+        codepoints_hit = []
+        for code in params.get("forbid_codepoints", []):
+            try:
+                char = chr(int(str(code).replace("U+", ""), 16))
+            except ValueError:
+                continue
+            if char in output:
+                codepoints_hit.append(code)
+        details = {
+            "missing_required": missing,
+            "forbidden_terms": forbidden_terms,
+            "forbidden_rules_hit": rules_hit,
+            "forbidden_codepoints_hit": codepoints_hit,
+        }
+        if missing:
+            reasons.append("missing required visible facts: " + ", ".join(missing))
+        if forbidden_terms:
+            reasons.append("contains forbidden wording: " + ", ".join(forbidden_terms))
+        if rules_hit:
+            reasons.append("hygiene findings: " + ", ".join(rules_hit))
+        if codepoints_hit:
+            reasons.append("invisible codepoints remain: " + ", ".join(codepoints_hit))
+    elif check == "plugin_cleanup":
+        lowered = output.lower()
+        missing = [text for text in params.get("must_contain", []) if text.lower() not in lowered]
+        forbidden_terms = [text for text in params.get("must_not_contain", []) if text.lower() in lowered]
+        pack_root = ROOT / params.get("pack_dir", "examples/plugins")
+        host = plugin_host.load_host(env={"HUMANISE_PLUGIN_DIR": str(pack_root)})
+        plugin_findings = host.lint_findings(output)
+        details = {
+            "missing_required": missing,
+            "forbidden_terms": forbidden_terms,
+            "plugin_findings": [item.get("rule_id") for item in plugin_findings],
+            "plugins_loaded": [item.id for item in host.loaded],
+        }
+        if missing:
+            reasons.append("missing required wording: " + ", ".join(missing))
+        if forbidden_terms:
+            reasons.append("contains avoided wording: " + ", ".join(forbidden_terms))
+        if plugin_findings:
+            reasons.append(f"{len(plugin_findings)} plugin lint finding(s)")
     else:
         reasons.append(f"unknown check: {check}")
     return {

@@ -74,6 +74,7 @@ With `npx`, add `-g` only if the user approves a user-wide install; without it t
    - OpenCode, Cursor, and other skills tools: ask to use the Humanise skill.
    - Gemini Apps, Grok web, ChatGPT web, claude.ai: say "Use the Humanise skill to edit this draft in my voice and check its citations."
 6. Tell the user to restart or reload the app if Humanise does not appear. Updates replace installed copies only when the user reruns the installer or update command; copied folders are not auto-updated by `npm`/`npx`. For `npx skills` installs, rerun `npx skills add withkeshav/humanise` and add the Codex `.toml` agents separately. For manual web uploads, the user must upload the new file again.
+7. If the user asks for a custom glossary, house style, lint rule, or specialist overlay, scaffold a declarative pack with `python <installed-skill>/scripts/humanise.py plugin init NAME --template glossary|lint-rules|specialist-overlay --dir <folder>`, edit only the pack data, and run `plugin verify <folder> --json` until it passes. Ask before writing into `~/.config/humanise/plugins/`. For local code, corpora, profiles, or LLM experiments, scaffold `--template extension` outside the public skill and follow `docs/FEATURE-ROUTING.md`.
 
 ## 4. If something goes wrong
 

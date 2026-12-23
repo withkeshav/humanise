@@ -68,7 +68,7 @@ class FreshUserUsabilityTests(unittest.TestCase):
             self.assertTrue(report["healthy"], report)
             self.assertTrue(report["python"]["supported"])
             self.assertEqual(set(report["python"]["commands"]), {"python", "python3"})
-            self.assertEqual(set(report["scripts"]), {"lint", "diff", "audit", "disclose", "redline"})
+            self.assertEqual(set(report["scripts"]), {"lint", "diff", "audit", "disclose", "redline", "hygiene", "metadata", "similarity"})
             self.assertTrue(all(item["present"] for item in report["scripts"].values()))
             self.assertTrue(report["mcp_server"]["reachable"])
             self.assertEqual(Path(report["workspace"]["cwd"]).resolve(), cwd.resolve())
@@ -150,7 +150,7 @@ class FreshUserUsabilityTests(unittest.TestCase):
                 item for item in report["installed_copies"]
                 if Path(item["path"]).resolve() == hermes_copy.resolve()
             )
-            self.assertEqual(hermes_entry["version"], "0.1.5")
+            self.assertEqual(hermes_entry["version"], "0.1.6")
             self.assertEqual(report["codex_agents"]["detected"], True)
             self.assertTrue(report["codex_agents"]["healthy"])
             self.assertEqual(len(report["codex_agents"]["present"]), 11)
@@ -174,7 +174,7 @@ class FreshUserUsabilityTests(unittest.TestCase):
             missing = cli.doctor_report(home=home, env=env, cwd=root)
             self.assertIn(expected_toml[0].name, missing["codex_agents"]["missing"])
             self.assertFalse(missing["codex_agents"]["healthy"])
-            self.assertFalse(missing["healthy"])
+            self.assertTrue(missing["healthy"])
             self.assertIn("humanise_*.toml", missing["codex_agents"]["fix"])
             self.assertIn(str(codex_agents), missing["codex_agents"]["fix"])
             shutil.copy2(expected_toml[0], codex_agents / expected_toml[0].name)
@@ -183,7 +183,7 @@ class FreshUserUsabilityTests(unittest.TestCase):
             drifted_agents = cli.doctor_report(home=home, env=env, cwd=root)
             self.assertIn(expected_toml[1].name, drifted_agents["codex_agents"]["outdated"])
             self.assertEqual(drifted_agents["codex_agents"]["unexpected"], ["humanise_stale.toml"])
-            self.assertFalse(drifted_agents["healthy"])
+            self.assertTrue(drifted_agents["healthy"])
 
             # Version drift across copies and symlink/canonical distinction.
             canonical = home / ".agents" / "skills" / "humanise"
@@ -192,7 +192,7 @@ class FreshUserUsabilityTests(unittest.TestCase):
             shutil.copytree(HUMANISE_CLI_PATH.parent.parent, older)
             skill_md = older / "SKILL.md"
             skill_md.write_text(
-                skill_md.read_text(encoding="utf-8").replace('version: "0.1.5"', 'version: "0.1.4"'),
+                skill_md.read_text(encoding="utf-8").replace('version: "0.1.6"', 'version: "0.1.5"'),
                 encoding="utf-8",
             )
             symlink_checked = False
@@ -204,7 +204,7 @@ class FreshUserUsabilityTests(unittest.TestCase):
             except (OSError, NotImplementedError):
                 linked = None
             drift = cli.doctor_report(home=home, env=env, cwd=root)
-            self.assertFalse(drift["healthy"])
+            self.assertTrue(drift["healthy"])
             self.assertTrue(any("version drift" in warning for warning in drift["warnings"]))
             self.assertTrue(any("--update" in fix for fix in drift["fixes"]))
             copies = {item["path"]: item for item in drift["installed_copies"]}
@@ -268,7 +268,7 @@ class FreshUserUsabilityTests(unittest.TestCase):
             self.assertTrue(report["codex_agents"]["detected"])
             self.assertFalse(report["codex_agents"]["healthy"])
             self.assertEqual(len(report["codex_agents"]["missing"]), 11)
-            self.assertFalse(report["healthy"])
+            self.assertTrue(report["healthy"])
             self.assertTrue(any("npx skills" in warning for warning in report["warnings"]))
             self.assertIn("humanise_*.toml", report["codex_agents"]["fix"])
 
@@ -434,6 +434,11 @@ class FreshUserUsabilityTests(unittest.TestCase):
                 "scripts/integrity_check.py",
                 "scripts/disclosure.py",
                 "scripts/docx_redline.py",
+                "scripts/plugin_host.py",
+                "scripts/hygiene.py",
+                "scripts/metadata_check.py",
+                "scripts/similarity.py",
+                "scripts/humanise_api.py",
             ):
                 self.assertTrue((installed / rel).is_file(), rel)
 

@@ -185,6 +185,54 @@
       "params": {
         "source_name": "source-1"
       }
+    },
+    {
+      "id": "hygiene-invisible-controls",
+      "title": "Invisible formatting and control hygiene",
+      "requirement": "Remove invisible copy-paste artifacts and bidi controls while preserving visible words and numbers.",
+      "task": "Clean the draft for invisible formatting artifacts without changing its visible facts.",
+      "input": "The invoice\u200b total is 420 rupees. Review the\ufeff payment file.",
+      "level": 1,
+      "domain": "general",
+      "check": "hygiene",
+      "params": {
+        "must_contain": [
+          "invoice",
+          "420 rupees",
+          "payment file"
+        ],
+        "forbidden_rules": [
+          "unicode.zero_width",
+          "security.bidi_override",
+          "security.tag_characters"
+        ],
+        "forbid_codepoints": [
+          "U+200B",
+          "U+FEFF"
+        ]
+      }
+    },
+    {
+      "id": "plugin-house-style",
+      "title": "Declarative plugin glossary and phrase rule",
+      "requirement": "Use the preferred term email, keep Editorial Board exact, and remove the filler phrase thanks in advance.",
+      "task": "Apply the editorial house style pack while keeping all visible facts and names unchanged.",
+      "input": "Please send the e-mail to the Editorial Board and thanks in advance. The report is attached.",
+      "level": 1,
+      "domain": "general",
+      "check": "plugin_cleanup",
+      "params": {
+        "pack_dir": "examples/plugins",
+        "must_contain": [
+          "Editorial Board",
+          "email",
+          "report is attached"
+        ],
+        "must_not_contain": [
+          "e-mail",
+          "thanks in advance"
+        ]
+      }
     }
   ]
 }

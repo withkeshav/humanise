@@ -110,6 +110,10 @@ Rhythm, register, and first person vary by discipline and section: methods secti
 
 Voice can differ by genre without complicating setup. Keep one `VOICE.md` per writer or project, and label the sample genres inside it (for example "academic paper", "email", "social post"). A sample from another genre in the same language variant may inform rhythm and is style evidence only, never a licence to invent academic content. If no per-genre sample exists, use the closest register and say so; never force a blog voice into a methods section or flatten Indian English academic prose into a generic house style.
 
+### Open-web pre-check
+
+Run the offline similarity check against supplied sources, then generate an 8 to 12 word query pack. If a web search tool is available and the writer agrees, search those phrases in quotes. Record query, URL, date, snippet, and class (verbatim match, paraphrase suspicion, common phrase, no hit). Do not scrape or bypass paywalls or logins. No hit is not proof of originality, and a citation never excuses unquoted copied wording.
+
 ### Integrity checks
 
 Audit with the Integrity audit section. A: mark the shift from source to the author's analysis. B: cite when unsure. C to E: keep qualifications; synthesis names each source's part. F: exact quotes, double quotation marks, page numbers, block format at 40+ words. G: close paraphrase hides in reviews; run the 3-word, 6-word, and skeleton tests. Secondary citations stay marked ("as cited in"); cite the author's earlier work like anyone else's. DOIs where supplied, or `[UNVERIFIED: check DOI or URL]`; H gaps get `[CITATION NEEDED: what is missing]`. One study or a contested finding stays hedged ("one study suggests"). For each cited source, record whether it supports, contrasts with, or only mentions the claim; a citation that does not support the sentence is a flag, not decoration.
@@ -177,6 +181,10 @@ Audits citation and source integrity in drafts with sources or checkable claims:
 10. **Figures, tables, models.** "Source:" or "Adapted from".
 11. **Self-plagiarism.** Cite the writer's own earlier work like anyone else's.
 12. **Contested claims.** One accurate hedge; keep limits ("in winter").
+
+### Open-web pre-check
+
+For pre-submission checks, run the offline similarity check against writer-supplied sources and generate the 8 to 12 word query pack. Search chosen phrases in quotes with a web search tool only with writer agreement. Record every query and hit in the source manifest: query, URL or title, access date, short observed snippet, and class (verbatim match, paraphrase suspicion, common phrase, no hit). Open suspected sources, verify quoting and citation, and escalate unclear or inaccessible cases. Do not scrape, bypass paywalls or logins, or invent results. If no search tool is available, return the query pack and state that the web layer was not run. Absence of hits is not proof of originality.
 
 ### Claim strength
 

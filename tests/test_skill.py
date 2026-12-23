@@ -142,16 +142,16 @@ class SkillPackage(unittest.TestCase):
         lowered = self.skill_text.lower()
         for needle in (
             "humanise.py",
-            "lint.py",
-            "meaning_diff.py",
-            "integrity_check.py",
-            "disclosure.py",
-            "docx_redline.py",
-            "humanise_lint",
-            "humanise_meaning_diff",
-            "humanise_citation_audit",
-            "humanise_patchwrite_check",
-            "humanise_format_disclosure",
+            "`lint`",
+            "`diff`",
+            "`audit`",
+            "`disclose`",
+            "`redline`",
+            "`hygiene`",
+            "`metadata`",
+            "`similarity`",
+            "`plugin`",
+            "humanise_*",
             "three-pass editorial workflow",
             "pass 1",
             "pass 2",
@@ -167,8 +167,11 @@ class SkillPackage(unittest.TestCase):
             "Pass 1: Integrity and meaning lock inventory",
             "Pass 2: Macro-structure and argument shape",
             "Pass 3: Voice, rhythm, and deterministic verification",
-            "humanise_meaning_diff",
-            "humanise_format_disclosure",
+            "humanise.py",
+            "humanise_*",
+            "hygiene",
+            "metadata",
+            "similarity",
         ):
             self.assertIn(needle, triage, needle)
 
@@ -223,23 +226,24 @@ class SkillPackage(unittest.TestCase):
         self.assertIn("not audio", text.lower())
         self.assertNotIn("\u2014", text)
 
-    def test_launch_version_is_0_1_5(self):
+    def test_launch_version_is_0_1_6(self):
         frontmatter = self.skill_text.split("---", 2)[1]
-        self.assertIn('version: "0.1.5"', frontmatter)
+        self.assertIn('version: "0.1.6"', frontmatter)
         plugin = json.loads((ROOT / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
-        self.assertEqual(plugin["version"], "0.1.5")
+        self.assertEqual(plugin["version"], "0.1.6")
         citation = (ROOT / "CITATION.cff").read_text(encoding="utf-8")
-        self.assertRegex(citation, r"(?m)^version: 0\.1\.5$")
+        self.assertRegex(citation, r"(?m)^version: 0\.1\.6$")
         changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
         self.assertIn("## [Unreleased]", changelog)
-        self.assertIn("## [0.1.5] - 2026-12-22", changelog)
-        self.assertLess(changelog.index("## [Unreleased]"), changelog.index("## [0.1.5] - 2026-12-22"))
+        self.assertIn("## [0.1.6] - 2026-12-23", changelog)
+        self.assertLess(changelog.index("## [Unreleased]"), changelog.index("## [0.1.6] - 2026-12-23"))
         self.assertIn("## [0.1.4] - 2026-12-21", changelog)
         self.assertIn("## [0.1.3] - 2026-12-20", changelog)
         self.assertIn("## [0.1.2] - 2026-12-20", changelog)
         self.assertIn("## [0.1.1] - 2026-12-20", changelog)
         self.assertIn("## [0.1.0] - 2026-12-20", changelog)
-        self.assertIn("[Unreleased]: https://github.com/withkeshav/humanise/compare/v0.1.5...HEAD", changelog)
+        self.assertIn("[Unreleased]: https://github.com/withkeshav/humanise/compare/v0.1.6...HEAD", changelog)
+        self.assertIn("[0.1.6]: https://github.com/withkeshav/humanise/releases/tag/v0.1.6", changelog)
         self.assertIn("[0.1.5]: https://github.com/withkeshav/humanise/releases/tag/v0.1.5", changelog)
         self.assertIn("[0.1.4]: https://github.com/withkeshav/humanise/releases/tag/v0.1.4", changelog)
         self.assertNotIn("## [1.0.0]", changelog)

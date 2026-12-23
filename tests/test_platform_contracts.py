@@ -1,4 +1,5 @@
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -243,7 +244,11 @@ class AgentPluginsPackageTests(unittest.TestCase):
         self.assertTrue((HERMES_DIR / "mcp" / "humanise_mcp.py").is_file())
         hermes_skill = HERMES_DIR / "skills" / "humanise" / "SKILL.md"
         self.assertTrue(hermes_skill.is_file())
-        for script in ("lint.py", "meaning_diff.py", "integrity_check.py", "hook_runner.py", "disclosure.py", "docx_redline.py"):
+        for script in (
+            "lint.py", "meaning_diff.py", "integrity_check.py", "hook_runner.py",
+            "disclosure.py", "docx_redline.py", "plugin_host.py", "hygiene.py",
+            "metadata_check.py", "similarity.py", "humanise_api.py",
+        ):
             self.assertTrue((HERMES_DIR / "skills" / "humanise" / "scripts" / script).is_file(), script)
         hermes_skill_text = hermes_skill.read_text(encoding="utf-8")
         self.assertIn("name: humanise", hermes_skill_text)
@@ -404,11 +409,15 @@ class HookRunnerTests(unittest.TestCase):
 
 
 class HermesLiveValidationTests(unittest.TestCase):
-    @unittest.skipUnless(shutil.which("hermes"), "hermes CLI is not installed")
     def test_hermes_plugins_validate_live(self):
         hermes = shutil.which("hermes")
+        require = os.environ.get("HUMANISE_REQUIRE_HERMES", "").strip().lower() in {"1", "true", "yes", "on"}
+        if hermes is None and require:
+            self.fail("HUMANISE_REQUIRE_HERMES=1 is set but the hermes CLI is not installed")
+        if hermes is None:
+            self.skipTest("hermes CLI is not installed")
         proc = subprocess.run(
-            [hermes, "plugins", "validate", str(HERMES_DIR)],
+            [hermes, "plugins", "validate", str(HERMES_DIR), "--json"],
             cwd=str(ROOT),
             capture_output=True,
             text=True,
@@ -417,6 +426,18 @@ class HermesLiveValidationTests(unittest.TestCase):
             check=False,
         )
         self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+        data = json.loads(proc.stdout)
+        self.assertTrue(data.get("ok"), data)
+        checks = {item.get("name"): item for item in data.get("checks", [])}
+        security = checks.get("security scan")
+        self.assertIsNotNone(security, data)
+        self.assertTrue(security.get("ok"), data)
+        self.assertEqual(security.get("detail"), "safe", data)
+        warnings = data.get("warnings", [])
+        self.assertEqual([w for w in warnings if str(w).startswith("security scan")], [], data)
+        isolation = data.get("isolation")
+        if isinstance(isolation, dict) and "verdict" in isolation:
+            self.assertEqual(isolation.get("verdict"), "portable", data)
 
 
 if __name__ == "__main__":

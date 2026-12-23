@@ -28,6 +28,10 @@ Audits citation and source integrity in drafts with sources or checkable claims:
 11. **Self-plagiarism.** Cite the writer's own earlier work like anyone else's.
 12. **Contested claims.** One accurate hedge; keep limits ("in winter").
 
+## Open-web pre-check
+
+For pre-submission checks, run the offline similarity check against writer-supplied sources and generate the 8 to 12 word query pack. Search chosen phrases in quotes with a web search tool only with writer agreement. Record every query and hit in the source manifest: query, URL or title, access date, short observed snippet, and class (verbatim match, paraphrase suspicion, common phrase, no hit). Open suspected sources, verify quoting and citation, and escalate unclear or inaccessible cases. Do not scrape, bypass paywalls or logins, or invent results. If no search tool is available, return the query pack and state that the web layer was not run. Absence of hits is not proof of originality.
+
 ## Claim strength
 
 - Match verbs to evidence: "suggests", "indicates", "shows", and "demonstrates" mark increasing strength; keep the original verb unless the inputs justify another. "Shows" needs strong evidence, "suggests" one result.

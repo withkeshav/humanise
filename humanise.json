@@ -2,7 +2,7 @@
   "schema_version": 1,
   "name": "humanise",
   "display_name": "Humanise",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "license": "MIT",
   "author": {
     "name": "Keshav Maheshwari",

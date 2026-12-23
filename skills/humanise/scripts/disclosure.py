@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Audit-ready AI-use disclosure generator for Humanise.
+"""Structured AI-use disclosure and provenance record generator for Humanise.
 
 Usage:
     python disclosure.py --origin ai-draft --changes "edited section 3" --template generic --format text
@@ -34,6 +34,10 @@ FORBIDDEN_CLAIMS = (
     re.compile(r"\bdetectors?\b", re.IGNORECASE),
     re.compile(r"\bwatermarks?\b", re.IGNORECASE),
     re.compile(r"\bturnitin\b", re.IGNORECASE),
+    re.compile(r"\bcompliant\s+with\b.*\bai\s+act\b", re.IGNORECASE),
+    re.compile(r"\barticle\s*50(?:\s*\(\s*\d\s*\))?\s+compliant\b", re.IGNORECASE),
+    re.compile(r"\b(?:legally|certified)\s+compliant\b", re.IGNORECASE),
+    re.compile(r"\bcompliance[-\s]certif(?:ied|icate|ication)\b", re.IGNORECASE),
 )
 ORIGIN_LABELS = {
     "notes": "author notes",
@@ -47,7 +51,7 @@ TEMPLATE_LABELS = {
     "icmje": "ICMJE-style AI-use disclosure",
     "wiley": "Wiley-style AI-use disclosure",
     "ieee": "IEEE-style AI-use disclosure",
-    "eu-ai-act-art50": "EU AI Act Article 50(4) operational disclosure record",
+    "eu-ai-act-art50": "EU AI Act Article 50(4) second-subparagraph editorial-review and provenance record (self-attested, not legal advice)",
     "generic": "AI-use disclosure",
 }
 
@@ -130,11 +134,19 @@ def current_git_commit(cwd: Path | None = None) -> str | None:
 
 
 def _review_clause(confirmed: bool) -> str:
-    return "Human editorial review confirmed by the writer." if confirmed else CONFIRM
+    return (
+        "Self-attested by the writer: human editorial review confirmed. Not independently verified."
+        if confirmed
+        else CONFIRM
+    )
 
 
 def _responsibility_clause(confirmed: bool) -> str:
-    return "Editorial responsibility confirmed by the writer." if confirmed else CONFIRM
+    return (
+        "Self-attested by the writer: editorial responsibility confirmed. Not independently verified."
+        if confirmed
+        else CONFIRM
+    )
 
 
 def _tool_phrase(tool: str, model: str | None) -> str:
@@ -164,13 +176,20 @@ def build_disclosure_text(
     sources_text = _sources_phrase(sources)
     if template == "eu-ai-act-art50":
         return (
-            "EU AI Act Article 50(4) operational disclosure record. "
-            f"Date: {date}. Tool: {tool_phrase}. Draft origin: {origin_label}. "
+            "EU AI Act Article 50(4) second-subparagraph editorial-review and provenance record. "
+            "Self-attested; not legal advice; not a compliance certificate; not a public disclosure label. "
+            f"Record date: {date}. Tool: {tool_phrase}. Draft origin: {origin_label}. "
             f"Changes: {changes}. Sources checked or left unverified: {sources_text}. "
-            f"Human editorial review attestation: {review} "
-            f"Editorial responsibility attestation: {responsibility} "
-            "This is an operational disclosure record, not legal advice. "
-            "Confirm the applicable legal and policy requirements before publication."
+            f"Writer's human editorial review confirmation (self-attested, not independently verified): {review} "
+            f"Writer's editorial responsibility confirmation (self-attested, not independently verified): {responsibility} "
+            "Scope note: Article 50(4) applies to deployers publishing AI-generated or manipulated text to inform "
+            "the public on matters of public interest. Its disclosure obligation does not apply where the text has "
+            "undergone human review or editorial control and where a natural or legal person holds editorial "
+            "responsibility for publication. If that exception does not apply, a clear and distinguishable public "
+            "label is required at the latest at first exposure (Article 50(4) and 50(5)). This record is not that "
+            "public label. Do not make substantive AI edits after review, because later substantive AI intervention "
+            "may void the exception. Confirm applicable legal, journal, university, funder, and client requirements "
+            "with a qualified adviser before publication."
         )
     label = TEMPLATE_LABELS.get(template, "AI-use disclosure")
     return (
@@ -259,10 +278,10 @@ def format_disclosure(
     }
     if template == "eu-ai-act-art50":
         record["attestation"] = {
-            "provision": "EU AI Act Article 50(4)",
+            "provision": "Regulation (EU) 2024/1689, Article 50(4), second subparagraph",
             "human_editorial_review": review,
             "editorial_responsibility": responsibility,
-            "record_type": "operational disclosure record, not legal advice",
+            "record_type": "self-attested editorial-review and provenance record; not legal advice; not a compliance certificate; not a public disclosure label",
         }
     if append_jsonl:
         _append_line(Path(append_jsonl), json.dumps(record, ensure_ascii=False))
@@ -342,7 +361,7 @@ def render_text(record: dict) -> str:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Generate an audit-ready AI-use disclosure record.")
+    parser = argparse.ArgumentParser(description="Generate a structured AI-use disclosure and provenance record.")
     parser.add_argument("--date", default=_default_date(), help="Disclosure date in YYYY-MM-DD, default today in UTC")
     parser.add_argument("--tool", default=DEFAULT_TOOL, help="Tool name, default AI writing assistant")
     parser.add_argument("--model", default=None, help="Optional model name or version")

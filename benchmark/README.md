@@ -29,7 +29,7 @@ A small, reproducible evaluation method for Humanise as an integrity editor. It 
 | `evidence-base.md` | Peer-reviewed method sources, access dates, contradictions, and rejected shortcuts |
 | `data/dev-passages.json` | Public development set: 12 fictional original passages with claim lists and seeded errors |
 | `data/dev-voice-samples.json` | Three fictional writer voice samples for blind matching |
-| `data/guardrail-cases.json` | Eight fictional guardrail cases with deterministic pass/fail checks for prompt injection, refusal of checker-score promises, citation fabrication, meaning locks, direct quotations, and patchwriting |
+| `data/guardrail-cases.json` | Ten fictional guardrail cases with deterministic pass/fail checks for prompt injection, refusal of checker-score promises, citation fabrication, meaning locks, direct quotations, patchwriting, invisible-control hygiene, and declarative plugin glossary/style rules |
 | `regression-subset.json` | Frozen subset and comparison protocol for future releases |
 | `templates/` | Passage schema and CSV headers for pairwise, audit, meaning, rubric, and voice ratings |
 | `results/TEMPLATE.md` | Results report that forces sample size, models, dates, commit, failures, and limits beside any number |

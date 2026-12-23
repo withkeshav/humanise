@@ -134,12 +134,12 @@ def _add_unquoted_defined_terms(text: str, occurrences: list[dict]) -> str:
                 "end": match.end(),
             }
         )
-    return _lint._mask_spans(text, spans)
+    return _lint.mask_spans(text, spans)
 
 
 def _normalise_quote_text(text: str) -> str:
     """Ignore wrapping whitespace and typographic apostrophe differences, not wording."""
-    value = _lint._normal_space(text).replace("’", "'").replace("‘", "'")
+    value = _lint.normal_space(text).replace("’", "'").replace("‘", "'")
     return value.rstrip(".,;:")
 
 
@@ -197,13 +197,13 @@ def _add_occurrences(
         if normalised:
             occurrences.append({"category": category, "text": normalised, "start": match.start(), "end": match.end()})
         spans.append(match.span())
-    return _lint._mask_spans(text, spans)
+    return _lint.mask_spans(text, spans)
 
 
-def extract_occurrences(raw: str, level: int, domain: str) -> tuple[str, list[dict]]:
+def extract_occurrences(raw: str, level: int, domain: str, protected_terms=None) -> tuple[str, list[dict]]:
     """Return (plain text, filtered and extended locked occurrences)."""
     masked_raw = _mask_placeholders(raw)
-    plain, base = _lint._extract_locked_occurrences(masked_raw)
+    plain, base = _lint.extract_locked_occurrences(masked_raw)
     allowed = _allowed_categories(level, domain)
     occurrences: list[dict] = []
     base_quote_occurrences: list[dict] = []
@@ -214,7 +214,7 @@ def extract_occurrences(raw: str, level: int, domain: str) -> tuple[str, list[di
     for item in base:
         if item["category"] in {"quote", "url", "code"} and item["start"] >= 0 and item["end"] > item["start"]:
             masked_spans.append((item["start"], item["end"]))
-    masked = _lint._mask_spans(plain, masked_spans)
+    masked = _lint.mask_spans(plain, masked_spans)
     doi_spans = [match.span() for match in DOI_RE.finditer(masked)] if "doi" in allowed else []
     for item in base:
         category = item["category"]
@@ -288,6 +288,27 @@ def extract_occurrences(raw: str, level: int, domain: str) -> tuple[str, list[di
             normaliser=lambda s: " ".join(s.lower().split()),
         )
 
+    if protected_terms:
+        term_spans = []
+        for term in protected_terms:
+            term = str(term).strip()
+            if not term:
+                continue
+            pattern = re.compile(
+                r"(?<![A-Za-z0-9_])" + re.escape(term).replace(r"\ ", r"\s+") + r"(?![A-Za-z0-9_])",
+                re.IGNORECASE,
+            )
+            for match in pattern.finditer(masked):
+                occurrences.append({
+                    "category": "plugin_defined_term",
+                    "text": term,
+                    "start": match.start(),
+                    "end": match.end(),
+                })
+                term_spans.append(match.span())
+        if term_spans:
+            masked = _lint.mask_spans(masked, term_spans)
+
     for item in occurrences:
         start_offset = item.get("start", -1)
         if start_offset < 0 and item["category"] == "code" and item["text"]:
@@ -320,14 +341,15 @@ def compare_meaning(
     domain: str = "general",
     before_name: str = "before",
     after_name: str = "after",
+    protected_terms=None,
 ) -> dict:
     """Compare two texts and return deterministic lock violations with locations."""
     if level not in LEVELS:
         raise ValueError(f"level must be one of {LEVELS}")
     if domain not in DOMAINS:
         raise ValueError(f"domain must be one of {DOMAINS}")
-    before_plain, before_occ = extract_occurrences(before_raw, level, domain)
-    after_plain, after_occ = extract_occurrences(after_raw, level, domain)
+    before_plain, before_occ = extract_occurrences(before_raw, level, domain, protected_terms=protected_terms)
+    after_plain, after_occ = extract_occurrences(after_raw, level, domain, protected_terms=protected_terms)
 
     categories = sorted({item["category"] for item in before_occ + after_occ})
     added: list[dict] = []
@@ -372,7 +394,7 @@ def compare_meaning(
                 unchanged += before_counts.get(token, 0)
 
     context_changes = []
-    for item in _lint._compare_contexts(before_plain, before_occ, after_plain, after_occ):
+    for item in _lint.compare_contexts(before_plain, before_occ, after_plain, after_occ):
         after_match = next(
             (
                 occ for occ in after_occ
@@ -498,7 +520,7 @@ def to_sarif(result: dict) -> dict:
                 "tool": {
                     "driver": {
                         "name": "Humanise Meaning Lock",
-                        "version": "0.1.5",
+                        "version": "0.1.6",
                         "informationUri": "https://github.com/withkeshav/humanise",
                         "rules": [rules[key] for key in sorted(rules)],
                     }
@@ -516,7 +538,7 @@ def _read_text(path: Path) -> str:
         return path.read_text(encoding="cp1252", errors="replace")
 
 
-def main(argv: list[str] | None = None) -> int:
+def main(argv: list[str] | None = None, host=None) -> int:
     parser = argparse.ArgumentParser(description="Deterministic Humanise meaning-lock verifier.")
     parser.add_argument("--before", required=True, metavar="BEFORE", help="Original text file")
     parser.add_argument("--after", required=True, metavar="AFTER", help="Edited text file")
@@ -533,6 +555,7 @@ def main(argv: list[str] | None = None) -> int:
     if not after_path.is_file():
         print(f"meaning_diff.py: file not found: {args.after}", file=sys.stderr)
         return 2
+    protected = host.protected_terms() if host is not None and hasattr(host, "protected_terms") else None
     result = compare_meaning(
         _read_text(before_path),
         _read_text(after_path),
@@ -540,6 +563,7 @@ def main(argv: list[str] | None = None) -> int:
         domain=args.domain,
         before_name=args.before,
         after_name=args.after,
+        protected_terms=protected,
     )
     if args.format == "json":
         print(json.dumps(result, indent=2, ensure_ascii=False))
