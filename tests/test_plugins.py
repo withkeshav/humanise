@@ -204,6 +204,125 @@ class PluginHostTests(unittest.TestCase):
         self.assertIn("declarative", plugin_props["tier"]["enum"])
         self.assertIn("extension", plugin_props["tier"]["enum"])
 
+    def test_named_plugin_profile_and_copywriting_website_lint_profiles(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            draft = Path(tmp) / "page.md"
+            draft.write_text(
+                "# Why settle for ordinary invoicing?\n\n"
+                "Our revolutionary, seamless solution unlocks your potential and helps you save time. "
+                "In order to utilize the platform, our comprehensive holistic ecosystem empowers modern teams to "
+                "streamline their workflow and transform their business across every region without proof.\n\n"
+                "Faster. Smarter. Better.\n",
+                encoding="utf-8",
+            )
+            env = {"HUMANISE_PLUGIN_DIR": str(SAMPLE_PACK.parent)}
+            proc = run_cli(
+                "lint", str(draft), "--json", "--no-config",
+                "--plugin-profile", "copywriting-website-audit:landing-hero", env=env,
+            )
+            self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+            data = json.loads(proc.stdout)
+            checks = data["copywriting_checks"]
+            self.assertEqual(checks["profile"], "website")
+            self.assertTrue(checks["hype_terms"])
+            self.assertTrue(checks["wordy_wrappers"])
+            self.assertTrue(checks["vague_benefit_claims"])
+            self.assertTrue(checks["rhetorical_headings"])
+            self.assertTrue(checks["triad_slogans"])
+            self.assertTrue(checks["long_sentences"])
+            rule_ids = [item.get("rule_id", "") for item in data["findings"]]
+            self.assertTrue(any("copywriting-website-audit.profile.landing-hero.banned" in rid for rid in rule_ids))
+            self.assertTrue(any("copywriting-website-audit.profile.landing-hero.required_outcome_cues" in rid for rid in rule_ids))
+
+            missing = run_cli("lint", str(draft), "--no-config", "--plugin-profile", "missing:mode", env=env)
+            self.assertEqual(missing.returncode, 2)
+            self.assertIn("plugin profile not found", missing.stderr)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            draft = Path(tmp) / "copy.md"
+            draft.write_text("This is a revolutionary and seamless solution that unlocks your potential. It is not just software, it is freedom.\n", encoding="utf-8")
+            proc = run_cli("lint", str(draft), "--json", "--no-config", "--profile", "copywriting")
+            self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+            data = json.loads(proc.stdout)
+            self.assertEqual(data["copywriting_checks"]["profile"], "copywriting")
+            messages = [item["message"] for item in data["findings"]]
+            self.assertTrue(any("Hype or buzzword" in msg for msg in messages), messages)
+            self.assertEqual(data["source"], str(draft))
+
+    def test_mcp_lint_accepts_plugin_profile_and_rejects_unknown_arguments(self):
+        code = (
+            "import json, sys; "
+            "sys.path.insert(0, r'" + str(ROOT / "skills" / "humanise" / "scripts") + "'); "
+            "import humanise_mcp; "
+            "d = humanise_mcp.dispatch_tool('humanise_lint', {'text': 'Our revolutionary solution unlocks your potential.', "
+            "'plugin_profile': 'copywriting-website-audit:landing-hero'}); "
+            "print(json.dumps(d))"
+        )
+        env = dict(os.environ)
+        env["HUMANISE_PLUGIN_DIR"] = str(SAMPLE_PACK.parent)
+        proc = subprocess.run([sys.executable, "-B", "-c", code], capture_output=True, text=True, encoding="utf-8", env=env, check=False)
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+        data = json.loads(proc.stdout)
+        self.assertEqual(data["copywriting_checks"]["profile"], "website")
+        self.assertTrue(any("profile.landing-hero.banned" in item.get("rule_id", "") for item in data["findings"]))
+        bad_code = (
+            "import sys; sys.path.insert(0, r'" + str(ROOT / "skills" / "humanise" / "scripts") + "'); "
+            "import humanise_mcp; humanise_mcp.dispatch_tool('humanise_lint', {'text': 'x', 'unknown': 1})"
+        )
+        bad = subprocess.run([sys.executable, "-B", "-c", bad_code], capture_output=True, text=True, encoding="utf-8", check=False)
+        self.assertNotEqual(bad.returncode, 0)
+        self.assertIn("unknown humanise_lint argument", bad.stderr)
+
+    def test_profile_extends_conflict_is_rejected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp) / "conflict"
+            target.mkdir()
+            manifest = {
+                "schema_version": 1,
+                "id": "conflict-pack",
+                "name": "Conflict pack",
+                "version": "1.0.0",
+                "description": "Conflicting profile configuration.",
+                "humanise_api": "1",
+                "contributes": {
+                    "profiles": [
+                        {"id": "page", "extends": "website", "lint_config": {"profile": "copywriting"}}
+                    ]
+                },
+            }
+            (target / "plugin.json").write_text(json.dumps(manifest), encoding="utf-8")
+            proc = run_cli("plugin", "verify", str(target), "--json")
+            self.assertNotEqual(proc.returncode, 0)
+            error = json.loads(proc.stdout)["results"][0]["errors"][0]
+            self.assertEqual(error["code"], "profile_conflict")
+            self.assertIn("same core profile", error["suggested_fix"])
+
+    def test_extension_template_mcp_starter_speaks_json_rpc(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp) / "demo-ext"
+            init = run_cli("plugin", "init", "demo-ext", "--template", "extension", "--dir", str(target))
+            self.assertEqual(init.returncode, 0, init.stdout + init.stderr)
+            env = dict(os.environ)
+            env["HUMANISE_HOST_DIR"] = str(ROOT)
+            messages = [
+                {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}},
+                {"jsonrpc": "2.0", "method": "notifications/initialized"},
+                {"jsonrpc": "2.0", "id": 2, "method": "tools/list"},
+                {"jsonrpc": "2.0", "id": 3, "method": "tools/call", "params": {"name": "humanise_ext_status", "arguments": {}}},
+            ]
+            proc = subprocess.run(
+                [sys.executable, "-B", str(target / "mcp_server.py")],
+                input="\n".join(json.dumps(m) for m in messages) + "\n",
+                capture_output=True, text=True, encoding="utf-8", env=env, check=False,
+            )
+            self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+            responses = [json.loads(line) for line in proc.stdout.splitlines() if line.strip()]
+            self.assertEqual(len(responses), 3)
+            names = [tool["name"] for tool in responses[1]["result"]["tools"]]
+            self.assertIn("humanise_lint", names)
+            self.assertIn("humanise_ext_status", names)
+            self.assertTrue(responses[2]["result"]["structuredContent"]["ok"])
+
     def test_doctor_reports_plugin_status(self):
         with tempfile.TemporaryDirectory() as tmp:
             env = {
@@ -218,7 +337,8 @@ class PluginHostTests(unittest.TestCase):
             self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
             data = json.loads(proc.stdout)
             self.assertIn("plugins", data)
-            self.assertEqual(data["plugins"]["loaded"], ["editorial-house-style"])
+            self.assertIn("editorial-house-style", data["plugins"]["loaded"])
+            self.assertIn("copywriting-website-audit", data["plugins"]["loaded"])
 
     def test_external_plugin_dir_cannot_leak_into_packages(self):
         with tempfile.TemporaryDirectory() as tmp:

@@ -63,6 +63,14 @@ Capabilities:
 - `house_style.lint_config` or `lint_config`: sets `em_dash`, `em_dash_cap`, or `profile` defaults. Project `VOICE.md` and `.humaniserc.json` still override them; CLI flags override both.
 - `house_style.rules` or `lint_rules`: phrase or regular-expression lint rules with `warn` or `info` level. Rule IDs are namespaced as `plugin.<pack-id>.<rule-id>`.
 - `specialists`: Markdown overlays with `id`, `title`, optional `description`, optional `extends` naming a core specialist, and a relative `path` inside the pack.
+- `profiles` or `page_modes`: named lint/page modes such as `landing-hero`, `about-page`, or `product-page`. Each profile can set `extends` (`general`, `methods`, `social`, `legal`, `technical`, `copywriting`, or `website`), `preferred_words` (`avoid` and `prefer`), `banned_phrases`, `required_outcome_cues`, `required_cta_cues`, `guidance` (relative Markdown file), and `lint_config`. Cue entries are case-insensitive literal phrases or `re:` regular expressions. `extends` sets the base lint profile; `lint_config.profile` must match it if both are present. Use them with `humanise.py lint draft.md --plugin-profile pack-id:mode` and MCP tool `humanise_lint(plugin_profile=...)`; inspect or print guidance with `humanise.py plugin profile pack-id:mode`.
+
+Core lint profiles `copywriting` and `website` add deterministic checks for wordy wrappers, abstract nominalisations, hype and superlative terms, vague benefit claims, rhetorical headings, triad slogans, and long sentences. Named plugin profiles extend one of the core profiles without changing core code.
+
+```bash
+HUMANISE_PLUGIN_DIR=examples/plugins python -B skills/humanise/scripts/humanise.py lint page.md --plugin-profile copywriting-website-audit:landing-hero
+python -B skills/humanise/scripts/humanise.py plugin profile copywriting-website-audit:landing-hero
+```
 
 Packs contain data only. The host rejects executable extensions, paths that escape the pack, duplicate JSON keys, unknown fields, wrong API versions, oversized files, and wording that fails the public scanner-safe wording policy.
 

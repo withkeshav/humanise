@@ -1,0 +1,79 @@
+{
+  "schema_version": 1,
+  "id": "copywriting-website-audit",
+  "name": "Copywriting and website audit",
+  "version": "1.0.0",
+  "description": "Direct copywriting and website audit house rules with named page modes for landing heroes, About pages, and product pages.",
+  "humanise_api": "1",
+  "author": "Humanise examples",
+  "license": "MIT",
+  "homepage": "https://www.withkeshav.com",
+  "repository": "https://github.com/withkeshav/humanise",
+  "tags": ["copywriting", "website", "page-modes", "house-style", "example"],
+  "tier": "declarative",
+  "min_humanise_version": "0.1.6",
+  "compliance_scope": ["house-style", "editorial-integrity"],
+  "contributes": {
+    "glossary": [
+      {
+        "preferred": "use",
+        "avoid": ["utilize", "utilise"],
+        "case_sensitive": false,
+        "note": "Prefer the plain everyday verb."
+      }
+    ],
+    "defined_terms": ["Editorial Board"],
+    "lint_config": {"em_dash": "ban", "em_dash_cap": 0, "profile": "copywriting"},
+    "profiles": [
+      {
+        "id": "landing-hero",
+        "title": "Landing hero",
+        "description": "Direct first-line clarity for a landing page hero, with a concrete outcome and one clear next step.",
+        "extends": "website",
+        "preferred_words": [
+          {"avoid": "utilize", "prefer": "use", "note": "Say what the reader does."},
+          {"avoid": "leverage", "prefer": "use", "note": "Name the action."},
+          {"avoid": "in order to", "prefer": "to", "note": "Shorten the sentence."}
+        ],
+        "banned_phrases": ["revolutionary", "game-changing", "seamless", "unlock", "solution", "ecosystem"],
+        "required_outcome_cues": [
+          "re:\\b\\d[\\d,.]*\\s*(?:%|days?|hours?|minutes?|weeks?|rupees?|customers?|users?|clients?)\\b",
+          "re:\\b(?:from|price|pricing|starts? at)\\b"
+        ],
+        "required_cta_cues": ["re:\\b(?:book|start|get|try|call|apply|buy|order|contact|request)\\b"],
+        "guidance": "overlays/landing-hero.md",
+        "lint_config": {"em_dash": "ban", "em_dash_cap": 0, "profile": "website"}
+      },
+      {
+        "id": "about-page",
+        "title": "About page",
+        "description": "Concrete About page copy with evidence of work and one readable next step.",
+        "extends": "website",
+        "preferred_words": [
+          {"avoid": "passionate", "prefer": "show the work", "note": "Replace the label with a supplied fact."},
+          {"avoid": "solutions", "prefer": "what you deliver", "note": "Name the service or product."}
+        ],
+        "banned_phrases": ["cutting-edge", "world-class", "best-in-class", "synergy", "transformative"],
+        "required_outcome_cues": ["re:\\b(?:since|years?|founded|clients?|projects?|team|served)\\b"],
+        "required_cta_cues": ["re:\\b(?:contact|read|meet|book|email|write|work with)\\b"],
+        "guidance": "overlays/about-page.md",
+        "lint_config": {"em_dash": "ban", "em_dash_cap": 0, "profile": "website"}
+      },
+      {
+        "id": "product-page",
+        "title": "Product page",
+        "description": "Product page copy that states concrete outcomes, proof, and one specific call to action.",
+        "extends": "copywriting",
+        "preferred_words": [
+          {"avoid": "all-in-one", "prefer": "name the included features", "note": "List what is supplied."},
+          {"avoid": "effortless", "prefer": "describe the actual steps", "note": "Show the real setup or workflow."}
+        ],
+        "banned_phrases": ["revolutionary", "next-generation", "state-of-the-art", "supercharge", "disruptive"],
+        "required_outcome_cues": ["re:\\b\\d[\\d,.]*\\s*(?:%|days?|hours?|minutes?|weeks?|rupees?|customers?|users?)\\b"],
+        "required_cta_cues": ["re:\\b(?:buy|order|start|try|book|subscribe|request|get)\\b"],
+        "guidance": "overlays/product-page.md",
+        "lint_config": {"em_dash": "ban", "em_dash_cap": 0, "profile": "copywriting"}
+      }
+    ]
+  }
+}

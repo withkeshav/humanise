@@ -31,7 +31,7 @@ Built by [Keshav Maheshwari](https://www.withkeshav.com), a cyber security and c
 Read https://raw.githubusercontent.com/withkeshav/humanise/main/dist/core/SKILL.md and use it as your writing instructions.
 ```
 
-The core edition is 21,229 bytes and covers the override rules, triage, meaning lock, commands, pattern rules, integrity audit, voice profile, and message layout. Need the fuller upload? Use [platforms/gemini-web-app/SKILL.md](platforms/gemini-web-app/SKILL.md) at 119,457 bytes.
+The core edition is 21,229 bytes and covers the override rules, triage, meaning lock, commands, pattern rules, integrity audit, voice profile, and message layout. Need the fuller upload? Use [platforms/gemini-web-app/SKILL.md](platforms/gemini-web-app/SKILL.md) at 117,839 bytes.
 
 **Coding agents:** install the skill for 74+ compatible agents with the skills CLI (Node.js 22.20 or newer). It writes to project scope by default; add `-g` only for a user-wide install.
 
@@ -203,7 +203,7 @@ Adversarial guardrails in that saved run: **8 / 8 (100%)** against the eight cas
 | Codex | `.agents/skills` copy or installer; Codex TOML agents in `~/.codex/agents/` or `.codex/agents/` | Root `mcp.json`; `$humanise` or `/skills`; local config printing via installer | Installer finds Codex and copies only `humanise_*.toml` |
 | Cursor / Grok Build | `.cursor/skills` copy or installer; `.cursor-plugin/plugin.json` adapter | `.cursor-plugin/mcp.json` with `${CURSOR_PLUGIN_ROOT}` | Keeps root `mcp.json` strictly Agent Plugins 1.1.0 |
 | Hermes | `~/.hermes/skills` copy or installer | Generated `platforms/hermes/plugin/` Agent Plugins 1.0.0 package with stdio MCP | No portable hooks in Hermes 1.0.0; `hermes plugins validate` passes |
-| Gemini & Grok Web | Core `dist/core/SKILL.md` at 21,229 bytes (21 KB) or full `platforms/gemini-web-app/SKILL.md` at 119,457 bytes (119 KB) | 3 domain packs: academic-research (30,586 bytes), legal-finance (23,035 bytes), comms-content (38,350 bytes) | Upload or paste; core is the fast low-token option |
+| Gemini & Grok Web | Core `dist/core/SKILL.md` at 21,229 bytes (21 KB) or full `platforms/gemini-web-app/SKILL.md` at 117,839 bytes (119 KB) | 3 domain packs: academic-research (30,586 bytes), legal-finance (23,035 bytes), comms-content (41,016 bytes) | Upload or paste; core is the fast low-token option |
 | CLI and Word `.docx` | Unified `humanise.py` plus every standalone script | `lint`, `diff`, `audit`, `disclose`, `redline`, `hygiene`, `metadata`, `similarity`, `plugin`, `mcp`, and `doctor` | Python 3.9 or newer, standard library only; Track Changes and margin comments in `.docx` |
 | GitHub Actions SARIF | CLI in CI on Ubuntu or Windows | SARIF 2.1.0 from `lint`, `diff`, and `audit`; `scripts/sarif_smoke.py` | Python 3.9, 3.10, and 3.12 CI coverage |
 
@@ -232,6 +232,8 @@ A full run ends with an AI-use log covering date, tool and model if known, draft
 ```bash
 python skills/humanise/scripts/humanise.py doctor
 python skills/humanise/scripts/humanise.py lint draft.md
+python skills/humanise/scripts/humanise.py lint page.md --profile copywriting
+python skills/humanise/scripts/humanise.py lint page.md --plugin-profile copywriting-website-audit:landing-hero
 python skills/humanise/scripts/humanise.py hygiene draft.md --report-only
 python skills/humanise/scripts/humanise.py metadata paper.docx --json
 python skills/humanise/scripts/humanise.py similarity query-pack --draft draft.md
@@ -241,7 +243,9 @@ python skills/humanise/scripts/humanise.py lint draft.md --format sarif
 
 The same command also exposes `diff`, `audit`, `disclose`, `redline`, `plugin`, and `mcp`; every standalone script keeps its original flags. `doctor --json` reports Python, script, MCP server, installed-copy, workspace, and declarative plugin checks with one-line fixes, and flags Windows Store `python3` aliases that are not runnable.
 
-**Plugins:** Public Humanise loads declarative data packs for glossaries, protected terms, house style rules, custom lint patterns, and specialist overlays. Use `humanise.py plugin init`, `plugin verify`, `plugin list`, and `plugin doctor`, or set `HUMANISE_PLUGIN_DIR`. `--no-plugins` disables all packs for deterministic runs. External Python and MCP extensions use inverted control through [PLUGINS.md](PLUGINS.md) rather than executing code inside the public skill. The included example is [examples/plugins/editorial-house-style](examples/plugins/editorial-house-style/).
+**Plugins:** Public Humanise loads declarative data packs for glossaries, protected terms, house style rules, custom lint patterns, named page modes, and specialist overlays. Use `humanise.py plugin init`, `plugin verify`, `plugin list`, `plugin profile`, and `plugin doctor`, or set `HUMANISE_PLUGIN_DIR`. `--no-plugins` disables all packs for deterministic runs. Named packs can define page modes such as `landing-hero`, `about-page`, or `founder-post` and run through `humanise.py lint draft.md --plugin-profile pack-id:mode` without touching core code. External Python and MCP extensions use inverted control through [PLUGINS.md](PLUGINS.md) rather than executing code inside the public skill. Included examples are [examples/plugins/editorial-house-style](examples/plugins/editorial-house-style/) and [examples/plugins/copywriting-website-audit](examples/plugins/copywriting-website-audit/).
+
+**Copywriting and website checks:** The `copywriting` and `website` lint profiles check wordy wrappers, abstract nominalisations, hype terms, vague benefit claims, rhetorical headings, triad slogans, and long-sentence friction. The copywriting and blog-website playbooks include a website and landing page audit checklist. When no `VOICE.md` or sample exists for a landing page, website page, blog post, or social post, triage applies the plain-word, direct, zero-slop copywriting baseline. Research posts use the hybrid route (`blog-website` plus `source-integrity` plus clarity fallback under a Level 2 statistics and citation lock).
 
 **Open-web similarity pre-check:** `similarity.py` performs offline shingling and winnowing against supplied sources and generates a prioritized query pack of 8 to 12 word phrases. A host agent with web search can check those phrases in quotes, record URLs and access dates, and feed findings back through `similarity.py ingest` or `integrity_check.py --web-findings`. No script makes network requests.
 

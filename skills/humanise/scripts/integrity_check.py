@@ -851,23 +851,6 @@ def _load_corpus_sources(paths: list[str]) -> dict[str, str]:
     return sources
 
 
-def _append_plugin_findings(result: dict, host) -> None:
-    if host is None or not hasattr(host, "lint_findings"):
-        return
-    draft = result.get("draft_text")
-    if not isinstance(draft, str):
-        return
-    for item in host.lint_findings(draft):
-        result["findings"].append({
-            "type": "plugin",
-            "check": item.get("rule_id", "plugin"),
-            "message": item.get("message", ""),
-            "line": item.get("line"),
-            "snippet": item.get("snippet", ""),
-        })
-    result["passed"] = not result["findings"]
-
-
 def main(argv: list[str] | None = None, host=None) -> int:
     parser = argparse.ArgumentParser(description="Deterministic Humanise patchwriting and citation auditor.")
     parser.add_argument("--draft", required=True, metavar="FILE", help="Draft file to audit")

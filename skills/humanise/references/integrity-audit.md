@@ -95,14 +95,9 @@ Run every applicable check on every passage:
 - **Contested claims:** a claim resting on one study or a contested finding is hedged ("one study suggests", "the evidence is mixed").
 - **Reference heading:** use "References" as the heading for the list if the writer controls it, spelled in full, so Turnitin's bibliography filter can find it.
 
-### Quote and citation mechanics in Turnitin-style similarity checks
+### Similarity-check formatting
 
-Settings vary by institution. Use these formatting rules for clarity, never to game a score.
-
-- Use straight double quotation marks; block quotes are excluded in .doc and .docx files.
-- Use a literal References, Bibliography, or Works Cited heading; the bibliography filter is optional.
-- In-line citations may be excluded, but a citation never protects copied wording. Quotation marks and a citation do.
-- An idea needs a citation even when fully reworded.
+Use straight double quotation marks for direct quotes, a literal References heading, and a citation even for fully reworded ideas. A citation never protects copied wording. Settings vary by institution.
 
 ---
 

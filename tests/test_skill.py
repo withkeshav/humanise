@@ -226,6 +226,19 @@ class SkillPackage(unittest.TestCase):
         self.assertIn("not audio", text.lower())
         self.assertNotIn("\u2014", text)
 
+    def test_copywriting_website_audit_and_research_post_routes(self):
+        copywriting = (SKILL_DIR / "references" / "specialists" / "copywriting.md").read_text(encoding="utf-8")
+        blog = (SKILL_DIR / "references" / "specialists" / "blog-website.md").read_text(encoding="utf-8")
+        social = (SKILL_DIR / "references" / "specialists" / "social-media.md").read_text(encoding="utf-8")
+        triage = (SKILL_DIR / "references" / "triage.md").read_text(encoding="utf-8")
+        self.assertIn("## Website and landing page audit checklist", copywriting)
+        self.assertIn("## Copywriting fundamentals", copywriting)
+        self.assertIn("website and landing page audit checklist", blog.lower())
+        self.assertIn("## Research post hybrid route", blog)
+        self.assertIn("No-`VOICE.md` clarity fallback", triage)
+        self.assertIn("Research post or research-backed blog", triage)
+        self.assertIn("no `voice.md` or writing sample", social.lower())
+
     def test_launch_version_is_0_1_6(self):
         frontmatter = self.skill_text.split("---", 2)[1]
         self.assertIn('version: "0.1.6"', frontmatter)

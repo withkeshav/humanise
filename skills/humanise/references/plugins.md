@@ -18,6 +18,9 @@ Use `--no-plugins` or `HUMANISE_NO_PLUGINS=1` to disable all pack discovery for 
 - `house_style.lint_config` or `lint_config`: default em dash mode, cap, and lint profile. Project `VOICE.md` and `.humaniserc.json` override these defaults.
 - `house_style.rules` or `lint_rules`: phrase or regular-expression lint checks with `warn` or `info` level.
 - `specialists`: Markdown overlays stored inside the pack and read with `plugin specialist ID`.
+- `profiles` or `page_modes`: named modes such as `landing-hero` or `about-page` with plain-word preferences, banned phrases, optional outcome and CTA cues, lint config, and Markdown guidance. Use `lint --plugin-profile pack-id:mode` or print the profile with `plugin profile pack-id:mode`.
+
+Core lint profiles include `copywriting` and `website` alongside `general`, `methods`, `social`, `legal`, and `technical`.
 
 Every pack declares `"humanise_api": "1"` and `schema_version` `1`. Optional marketplace metadata includes `author`, `license`, `homepage`, `repository`, `tags`, `tier`, `min_humanise_version`, and `compliance_scope`. Packs with unknown fields, escaping paths, executable files, duplicate JSON keys, or scanner-unsafe wording fail verification.
 

@@ -19,6 +19,8 @@ python skills/humanise/scripts/lint.py examples/legal-meaning-lock/after.md --fa
 python skills/humanise/scripts/lint.py examples/academic/after.md --before examples/academic/draft.md
 ```
 
+Declarative plugin examples live under [`plugins/`](plugins/): [`editorial-house-style`](plugins/editorial-house-style/) for a glossary and lint rules and [`copywriting-website-audit`](plugins/copywriting-website-audit/) for named page modes. They are data packs with no executable code.
+
 All names, studies, companies, statutes, numbers, and events in these examples are fictional and were written for this repository. They are not evidence about any real person, product, or paper.
 
 Run the commands from the repository root, or use the path to your installed skill folder. On the academic `--before` command, findings and exit code 1 under `--fail-on-findings` are expected because the draft contains planted errors and locked tokens; the clean `after.md` checks are the ones that must pass with no warnings.

@@ -91,6 +91,8 @@ Platform limits and formats change. Follow the current limit the writer or platf
 
 ### Voice notes
 
+When no `VOICE.md` or writing sample exists for a social post, apply `copywriting`'s plain-word, direct, zero-slop clarity baseline instead of generic neutral prose.
+
 Keep the sample's cadence, formality, punctuation, and vocabulary; change only what platform or integrity requires. Fragments or casual grammar are genuine only when the sample uses them. Never add typos, slang, forced lowercase, or emoji. Fake texture proves nothing.
 
 ### Integrity checks
@@ -152,7 +154,26 @@ Keep the offer, price, billing terms, proof, audience, brand voice, legal and ad
 10. Lead with the one real reason to care; shorten the benefit stack.
 11. Keep one clear call to action: direct verb, clear next step, no pressure or tricks.
 
+### Copywriting fundamentals
+
+- Prefer plain everyday words over jargon and abstract nominalisations.
+- Write direct sentences: actor, action, object. Cut filler, stacked hedges, and pitch-deck wrappers.
+- Replace vague benefit claims with supplied concrete outcomes, numbers, or proof.
+- Write zero AI slop: no staged openers, forced triads, neat verdicts, or template enthusiasm.
+- Keep one clear next step. Name the action and keep the supplied destination.
+
+### Website and landing page audit checklist
+
+1. **Hero clarity in the first line:** say what the product does and who it is for before adjectives.
+2. **Reader fit:** name the audience and the problem or job in specific terms.
+3. **Proof and outcome:** balance every claim with supplied evidence, a number, timing, price, or a concrete result.
+4. **Friction and filler:** cut vague labels, stacked benefits, wordy wrappers, fake urgency, and repeated calls to action.
+5. **CTA specificity:** use one direct verb and one clear next step; keep the supplied destination.
+6. **Regulated claims:** keep health, finance, comparative, privacy, employment, and AI claims under the matching meaning lock and flag review needs.
+
 ### Voice notes
+
+When no `VOICE.md`, brand guide, or writing sample exists for a landing page, website page, blog post, or social post, apply this plain-word, direct, zero-slop clarity baseline instead of generic neutral prose. Never invent a brand voice or personal detail.
 
 Let a supplied `VOICE.md` or brand guide set diction, person, punctuation, and formality, under claim integrity and house rules. Headlines and CTAs: short, verb-led, one idea each. Body copy carries the detail behind the claim and next step. Fragments are genuine when the brand voice uses them, a short sentence lands a point, or a label must be brief.
 
@@ -211,7 +232,21 @@ Keep the writer's argument, stance, real examples, facts, links, page goal, call
 9. Repeat the writer's key term; cut stock words, triads, negative contrast, and trailing significance clauses.
 10. In FAQs, answer in the first sentence; do not restate the question.
 
+### Website and landing page audit checklist
+
+- First line: hero clarity, what the page offers, and who it is for.
+- Proof: concrete outcomes, supplied figures, dates, or examples instead of empty adjectives.
+- Friction: remove filler, vague labels, wordy wrappers, repeated CTAs, and rhetorical headings.
+- CTA: one specific next step with the supplied destination.
+- Claims: keep regulated claims, statistics, quotations, and links under the matching lock and cite sources.
+
+### Research post hybrid route
+
+For a research post or research-backed blog, use `blog-website` as the primary genre, attach `source-integrity`, and add `copywriting` clarity when no `VOICE.md` or sample exists. Keep the Level 2 statistics, quotation, and citation lock across the whole post; clarity edits never change a figure, caveat, or attribution.
+
 ### Voice notes
+
+When no `VOICE.md`, brand guide, or writing sample exists for a landing page, website page, blog post, or social post, use the plain-word, direct, zero-slop clarity baseline in `copywriting` rather than generic neutral prose.
 
 Long-form copy takes the full rhythm: long sentences, asides, uneven paragraphs. Page copy is scanned on phones: shorter sentences, two or three per paragraph, few bullets. Open a page with what the visitor came for; open long-form with the subject, a supplied fact, or the real question, never "Have you ever wondered". Personality comes from the writer's examples and phrasing, never added jokes, memories, or quirks.
 

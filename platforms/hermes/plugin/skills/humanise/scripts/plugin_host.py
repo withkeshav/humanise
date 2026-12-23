@@ -29,7 +29,7 @@ PLUGIN_ID_RE = re.compile(r"^[a-z0-9][a-z0-9._-]{0,63}$")
 RULE_ID_RE = re.compile(r"^[a-z0-9][a-z0-9._-]{0,63}$")
 SEMVER_RE = re.compile(r"^\d+\.\d+\.\d+$")
 LINT_CONFIG_KEYS = ("em_dash", "em_dash_cap", "profile")
-LINT_PROFILES = ("general", "methods", "social", "legal", "technical")
+LINT_PROFILES = ("general", "methods", "social", "legal", "technical", "copywriting", "website")
 EM_DASH_MODES = ("ban", "cap", "allow")
 TIERS = ("declarative", "extension")
 COMPLIANCE_SCOPES = (
@@ -43,7 +43,9 @@ TOP_LEVEL_KEYS = {
 }
 CONTRIBUTES_KEYS = {
     "glossary", "defined_terms", "lint_config", "lint_rules", "house_style", "specialists",
+    "profiles", "page_modes",
 }
+PROFILE_EXTENDS = ("general", "methods", "social", "legal", "technical", "copywriting", "website")
 
 
 def _join(*parts: str) -> str:
@@ -390,9 +392,116 @@ def _parse_lint_config(raw, field: str = "contributes.lint_config") -> dict:
         raise PluginError(
             "lint_config.profile is not supported",
             field=f"{field}.profile", code="invalid_lint_config",
-            suggested_fix="Use general, methods, social, legal, or technical.",
+            suggested_fix="Use general, methods, social, legal, technical, copywriting, or website.",
         )
     return result
+
+
+def _parse_profile(item, idx: int, field_prefix: str, root: Path, text_files: list[Path]) -> dict:
+    field = f"{field_prefix}[{idx}]"
+    if not isinstance(item, dict):
+        raise PluginError(
+            f"profile {idx} must be an object", field=field, code="invalid_profile",
+            suggested_fix="Provide an object with id and optional extends, banned_phrases, cue lists, and guidance.",
+        )
+    allowed = {
+        "id", "title", "extends", "preferred_words", "banned_phrases", "required_outcome_cues",
+        "required_cta_cues", "guidance", "lint_config", "description",
+    }
+    unknown = sorted(set(item) - allowed)
+    if unknown:
+        raise PluginError(
+            f"unknown profile field: {unknown[0]}", field=f"{field}.{unknown[0]}", code="unknown_field",
+            suggested_fix=f"Remove unsupported profile field {unknown[0]}.",
+        )
+    profile_id = item.get("id")
+    if not isinstance(profile_id, str) or not RULE_ID_RE.fullmatch(profile_id):
+        raise PluginError(
+            "profile id must be lowercase letters, digits, dots, underscores, or hyphens",
+            field=f"{field}.id", code="invalid_profile_id",
+            suggested_fix='Use an id such as "landing-hero" or "about-page".',
+        )
+    extends = item.get("extends", "copywriting")
+    if not isinstance(extends, str) or extends not in PROFILE_EXTENDS:
+        raise PluginError(
+            f"profile extends must be one of {', '.join(PROFILE_EXTENDS)}",
+            field=f"{field}.extends", code="invalid_profile_extends",
+            suggested_fix=f'Set extends to one of: {", ".join(PROFILE_EXTENDS)}.',
+        )
+    title = item.get("title", profile_id.replace("-", " ").title())
+    description = item.get("description", "")
+    if not isinstance(title, str) or not title.strip() or not isinstance(description, str):
+        raise PluginError(
+            "profile title and description must be strings",
+            field=f"{field}.title", code="invalid_type",
+            suggested_fix="Use a non-empty title and a plain string description.",
+        )
+    preferred: list[dict] = []
+    raw_preferred = item.get("preferred_words", [])
+    if not isinstance(raw_preferred, list):
+        raise PluginError("preferred_words must be a list", field=f"{field}.preferred_words", code="invalid_type", suggested_fix="Use a list of {avoid, prefer, note} objects.")
+    for j, entry in enumerate(raw_preferred):
+        ef = f"{field}.preferred_words[{j}]"
+        if not isinstance(entry, dict):
+            raise PluginError("preferred word entry must be an object", field=ef, code="invalid_type", suggested_fix="Use {avoid, prefer, note}.")
+        avoid = entry.get("avoid")
+        prefer = entry.get("prefer")
+        note = entry.get("note", "")
+        if not isinstance(avoid, str) or not avoid.strip() or not isinstance(prefer, str) or not prefer.strip() or not isinstance(note, str):
+            raise PluginError("preferred word entry needs avoid and prefer strings", field=ef, code="missing_field", suggested_fix="Add non-empty avoid and prefer strings.")
+        preferred.append({"avoid": avoid.strip(), "prefer": prefer.strip(), "note": note.strip()})
+    banned: list[str] = []
+    raw_banned = item.get("banned_phrases", [])
+    if not isinstance(raw_banned, list) or not all(isinstance(x, str) and x.strip() for x in raw_banned):
+        raise PluginError("banned_phrases must be a list of non-empty strings", field=f"{field}.banned_phrases", code="invalid_type", suggested_fix="Use a list of phrases to flag.")
+    banned = [x.strip() for x in raw_banned]
+    cue_lists = {}
+    for key in ("required_outcome_cues", "required_cta_cues"):
+        raw_cues = item.get(key, [])
+        if not isinstance(raw_cues, list) or not all(isinstance(x, str) and x.strip() for x in raw_cues):
+            raise PluginError(f"{key} must be a list of non-empty strings", field=f"{field}.{key}", code="invalid_type", suggested_fix="Use a list of literal phrases or re: regexes.")
+        for cue in raw_cues:
+            if cue.startswith("re:"):
+                try:
+                    re.compile(cue[3:], re.IGNORECASE)
+                except re.error as exc:
+                    raise PluginError(
+                        f"invalid cue regex: {exc}", field=f"{field}.{key}", code="invalid_regex",
+                        suggested_fix="Fix the regular expression or use a literal phrase without the re: prefix.",
+                    ) from exc
+        cue_lists[key] = [x.strip() for x in raw_cues]
+    guidance = item.get("guidance", "")
+    guidance_path = None
+    if guidance:
+        target = _safe_relative(root, guidance, f"{field}.guidance", MAX_OVERLAY_BYTES)
+        text_files.append(target)
+        guidance_path = str(target)
+    lint_config = _parse_lint_config(item.get("lint_config"), f"{field}.lint_config")
+    if "profile" in lint_config and lint_config["profile"] != extends:
+        raise PluginError(
+            f"lint_config.profile ({lint_config['profile']}) conflicts with extends ({extends})",
+            field=f"{field}.lint_config.profile", code="profile_conflict",
+            suggested_fix="Set extends and lint_config.profile to the same core profile, or remove lint_config.profile.",
+        )
+    return {
+        "id": profile_id,
+        "title": title.strip(),
+        "description": description.strip(),
+        "extends": extends,
+        "preferred_words": preferred,
+        "banned_phrases": banned,
+        "required_outcome_cues": cue_lists["required_outcome_cues"],
+        "required_cta_cues": cue_lists["required_cta_cues"],
+        "guidance": guidance.replace("\\", "/") if guidance else "",
+        "guidance_path": guidance_path,
+        "lint_config": lint_config,
+    }
+
+
+def _cue_matches(cue: str, text: str) -> bool:
+    if cue.startswith("re:"):
+        return re.search(cue[3:], text, re.IGNORECASE) is not None
+    return cue.lower() in text.lower()
 
 
 def _validate_common_manifest(manifest: dict, root: Path) -> tuple[str, str]:
@@ -492,14 +601,11 @@ def _validate_common_manifest(manifest: dict, root: Path) -> tuple[str, str]:
                 field=field, code="invalid_type",
                 suggested_fix=f"Set {field} to a non-empty string or remove it.",
             )
-    root_resolved = root.resolve()
-    if isinstance(author, dict) and author.get("url"):
-        pass
     return plugin_id, tier
 
 
 class LoadedPlugin:
-    def __init__(self, root: Path, manifest: dict, glossary: list, rules: list, lint_config: dict, specialists: list):
+    def __init__(self, root: Path, manifest: dict, glossary: list, rules: list, lint_config: dict, specialists: list, profiles: list | None = None):
         self.root = root
         self.manifest = manifest
         self.id = manifest["id"]
@@ -510,6 +616,7 @@ class LoadedPlugin:
         self.rules = rules
         self.lint_config = lint_config
         self.specialists = specialists
+        self.profiles = profiles or []
 
     def summary(self) -> dict:
         return {
@@ -525,6 +632,7 @@ class LoadedPlugin:
             "glossary_terms": len(self.glossary),
             "lint_rules": [f"{self.id}.{rule['id']}" for rule in self.rules],
             "specialists": [item["id"] for item in self.specialists],
+            "profiles": [f"{self.id}:{item['id']}" for item in self.profiles],
             "defined_terms": len(self.manifest.get("_defined_terms", [])),
         }
 
@@ -722,11 +830,32 @@ def validate_pack(root: Path) -> LoadedPlugin:
             "absolute_path": str(overlay),
         })
 
+    profiles: list[dict] = []
+    seen_profiles: set[str] = set()
+    for key in ("profiles", "page_modes"):
+        raw_profiles = contributes.get(key, [])
+        if not isinstance(raw_profiles, list):
+            raise PluginError(
+                f"contributes.{key} must be a list",
+                field=f"contributes.{key}", code="invalid_type",
+                suggested_fix="Use a list of profile objects with id and optional cues and guidance.",
+            )
+        for idx, item in enumerate(raw_profiles):
+            profile = _parse_profile(item, idx, f"contributes.{key}", root, text_files)
+            if profile["id"] in seen_profiles:
+                raise PluginError(
+                    f"duplicate profile id: {profile['id']}",
+                    field=f"contributes.{key}[{idx}].id", code="duplicate_profile_id",
+                    suggested_fix="Give each profile a unique id.",
+                )
+            seen_profiles.add(profile["id"])
+            profiles.append(profile)
+
     _check_pack_files(root, text_files)
     manifest = dict(manifest)
     manifest["_defined_terms"] = defined_terms
     manifest["tier"] = "declarative"
-    return LoadedPlugin(root, manifest, glossary, rules, lint_config, specialists)
+    return LoadedPlugin(root, manifest, glossary, rules, lint_config, specialists, profiles)
 
 
 class PluginHost:
@@ -811,6 +940,91 @@ class PluginHost:
         findings.sort(key=lambda item: (item.get("line") or 0, item.get("rule_id") or "", item.get("message") or ""))
         return findings
 
+    def profile_index(self) -> list[dict]:
+        result = []
+        for plugin in self.loaded:
+            for item in plugin.profiles:
+                result.append({
+                    "key": f"{plugin.id}:{item['id']}",
+                    "plugin": plugin.id,
+                    "id": item["id"],
+                    "title": item["title"],
+                    "description": item["description"],
+                    "extends": item["extends"],
+                    "preferred_words": len(item["preferred_words"]),
+                    "banned_phrases": len(item["banned_phrases"]),
+                    "guidance": item["guidance"],
+                })
+        return result
+
+    def find_profile(self, spec: str) -> tuple[LoadedPlugin, dict] | None:
+        if ":" in spec:
+            plugin_id, profile_id = spec.split(":", 1)
+            for plugin in self.loaded:
+                if plugin.id == plugin_id:
+                    for item in plugin.profiles:
+                        if item["id"] == profile_id:
+                            return plugin, item
+            return None
+        matches = [(plugin, item) for plugin in self.loaded for item in plugin.profiles if item["id"] == spec]
+        if len(matches) == 1:
+            return matches[0]
+        return None
+
+    def profile_findings(self, raw: str, spec: str, allowed_terms=None) -> list[dict]:
+        found = self.find_profile(spec)
+        if found is None:
+            return []
+        plugin, profile = found
+        import lint  # local import avoids a hard import cycle at module load
+        raw_lines, _prose_lines, qm_lines = lint.prepare_lines(raw)
+        allowed = {term.strip().lower() for term in (allowed_terms or []) if term and term.strip()}
+        findings: list[dict] = []
+        for entry in profile["preferred_words"]:
+            if entry["avoid"].lower() in allowed:
+                continue
+            pattern = re.compile(r"(?<![A-Za-z0-9_])" + re.escape(entry["avoid"]) + r"(?![A-Za-z0-9_])", re.IGNORECASE)
+            for index, line in enumerate(qm_lines):
+                for match in pattern.finditer(line):
+                    message = f'Profile {profile["id"]}: prefer "{entry["prefer"]}" over "{match.group(0)}".'
+                    if entry.get("note"):
+                        message += f" {entry['note']}"
+                    findings.append({
+                        "level": "warn", "message": message,
+                        "rule_id": f"plugin.{plugin.id}.profile.{profile['id']}.preferred.",
+                        "line": index + 1,
+                        "snippet": raw_lines[index].strip()[:120] if index < len(raw_lines) else "",
+                        "plugin": plugin.id,
+                    })
+        for phrase in profile["banned_phrases"]:
+            pattern = re.compile(r"(?<![A-Za-z0-9_])" + re.escape(phrase) + r"(?![A-Za-z0-9_])", re.IGNORECASE)
+            for index, line in enumerate(qm_lines):
+                for match in pattern.finditer(line):
+                    findings.append({
+                        "level": "warn",
+                        "message": f'Profile {profile["id"]}: avoid "{match.group(0)}".',
+                        "rule_id": f"plugin.{plugin.id}.profile.{profile['id']}.banned",
+                        "line": index + 1,
+                        "snippet": raw_lines[index].strip()[:120] if index < len(raw_lines) else "",
+                        "plugin": plugin.id,
+                    })
+        for key, label in (
+            ("required_outcome_cues", "outcome cue"),
+            ("required_cta_cues", "CTA cue"),
+        ):
+            cues = profile.get(key) or []
+            if cues and not any(_cue_matches(cue, raw) for cue in cues):
+                findings.append({
+                    "level": "warn",
+                    "message": f'Profile {profile["id"]}: no {label} found. Add a concrete outcome or clear next step, or supply evidence.',
+                    "rule_id": f"plugin.{plugin.id}.profile.{profile['id']}.{key}",
+                    "line": None,
+                    "snippet": "",
+                    "plugin": plugin.id,
+                })
+        findings.sort(key=lambda item: (item.get("line") or 0, item.get("rule_id") or "", item.get("message") or ""))
+        return findings
+
     def specialist(self, spec_id: str) -> dict | None:
         for plugin in self.loaded:
             for item in plugin.specialists:
@@ -852,6 +1066,7 @@ class PluginHost:
             "skipped": list(self.skipped),
             "warnings": list(self.warnings),
             "specialists": self.specialist_index(),
+            "profiles": self.profile_index(),
         }
 
 
@@ -925,6 +1140,7 @@ def _verify_pack_report(root: Path) -> dict:
         "glossary_terms": len(plugin.glossary),
         "lint_rules": len(plugin.rules),
         "specialists": [item["id"] for item in plugin.specialists],
+        "profiles": [f"{plugin.id}:{item['id']}" for item in plugin.profiles],
         "errors": [],
         "warnings": [],
     }
@@ -981,6 +1197,7 @@ def list_report(host: PluginHost | None = None) -> dict:
                     "tier": "declarative", "tags": plugin.manifest.get("tags", []),
                     "glossary_terms": len(plugin.glossary), "lint_rules": len(plugin.rules),
                     "specialists": [item["id"] for item in plugin.specialists],
+                    "profiles": [f"{plugin.id}:{item['id']}" for item in plugin.profiles],
                 })
             elif key in extension_by_path:
                 item = extension_by_path[key]
@@ -1030,7 +1247,8 @@ def render_list_text(report: dict) -> str:
             if pack.get("status") == "loaded":
                 lines.append(
                     f"  - {label} {pack.get('version', '')} (loaded; glossary={pack.get('glossary_terms', 0)}, "
-                    f"rules={pack.get('lint_rules', 0)}, specialists={len(pack.get('specialists', []))})"
+                    f"rules={pack.get('lint_rules', 0)}, specialists={len(pack.get('specialists', []))}, "
+                    f"profiles={len(pack.get('profiles', []))})"
                 )
             elif pack.get("status") == "extension":
                 lines.append(f"  - {label} {pack.get('version', '')} (extension metadata; not loaded by public host)")
@@ -1186,20 +1404,66 @@ def _write_template(name: str, directory: Path, template: str) -> Path:
         )
         (target / "mcp_server.py").write_text(
             "#!/usr/bin/env python3\n"
-            '"""Starter unified MCP server composing public Humanise tools plus extension tools."""\n'
+            '"""Starter unified stdio MCP server: public Humanise tools plus one extension tool."""\n'
             "import json\nimport os\nimport sys\nfrom pathlib import Path\n\n"
+            "EXT_TOOL = {\n"
+            "    \"name\": \"humanise_ext_status\",\n"
+            "    \"description\": \"Return starter extension status and API version.\",\n"
+            "    \"inputSchema\": {\"type\": \"object\", \"properties\": {}, \"additionalProperties\": False},\n"
+            "}\n\n"
             "def load_public():\n"
             "    host = os.environ.get(\"HUMANISE_HOST_DIR\")\n"
             "    if not host:\n"
             "        raise SystemExit(\"Set HUMANISE_HOST_DIR to the Humanise repository or installed skill folder.\")\n"
-            "    scripts = Path(host, \"scripts\") if (Path(host, \"scripts\") / \"humanise_api.py\").is_file() else Path(host, \"skills\", \"humanise\", \"scripts\")\n"
+            "    root = Path(host)\n"
+            "    scripts = root / \"scripts\" if (root / \"scripts\" / \"humanise_api.py\").is_file() else root / \"skills\" / \"humanise\" / \"scripts\"\n"
             "    sys.path.insert(0, str(scripts))\n"
             "    import humanise_mcp\n"
             "    return humanise_mcp\n\n"
+            "def emit(payload):\n"
+            "    sys.stdout.write(json.dumps(payload, ensure_ascii=False) + \"\\n\")\n"
+            "    sys.stdout.flush()\n\n"
             "def main() -> int:\n"
             "    humanise_mcp = load_public()\n"
-            "    tools = humanise_mcp.get_tool_definitions()\n"
-            "    sys.stdout.write(json.dumps({\"tools\": tools}) + \"\\n\")\n"
+            "    tools = humanise_mcp.get_tool_definitions() + [EXT_TOOL]\n"
+            "    for line in sys.stdin:\n"
+            "        if not line.strip():\n"
+            "            continue\n"
+            "        try:\n"
+            "            msg = json.loads(line)\n"
+            "        except json.JSONDecodeError:\n"
+            "            emit({\"jsonrpc\": \"2.0\", \"id\": None, \"error\": {\"code\": -32700, \"message\": \"Parse error\"}})\n"
+            "            continue\n"
+            "        rid = msg.get(\"id\")\n"
+            "        method = msg.get(\"method\")\n"
+            "        if method == \"initialize\":\n"
+            "            result = {\"protocolVersion\": \"2025-11-25\", \"capabilities\": {\"tools\": {\"listChanged\": False}}, \"serverInfo\": {\"name\": \"humanise-ext-starter\", \"version\": \"1.0.0\"}}\n"
+            "        elif method in (\"notifications/initialized\", \"notifications/cancelled\"):\n"
+            "            continue\n"
+            "        elif method == \"ping\":\n"
+            "            result = {}\n"
+            "        elif method == \"tools/list\":\n"
+            "            result = {\"tools\": tools}\n"
+            "        elif method == \"tools/call\":\n"
+            "            params = msg.get(\"params\") or {}\n"
+            "            name = params.get(\"name\")\n"
+            "            args = params.get(\"arguments\") or {}\n"
+            "            try:\n"
+            "                if name == \"humanise_ext_status\":\n"
+            "                    structured = {\"ok\": True, \"extension\": \"starter\", \"api_version\": \"1\"}\n"
+            "                else:\n"
+            "                    structured = humanise_mcp.dispatch_tool(name, args)\n"
+            "                result = {\"content\": [{\"type\": \"text\", \"text\": json.dumps(structured)}], \"structuredContent\": structured, \"isError\": False}\n"
+            "            except Exception as exc:\n"
+            "                if not isinstance(exc, (ValueError, KeyError)):\n"
+            "                    result = {\"content\": [{\"type\": \"text\", \"text\": f\"Tool failed: {exc}\"}], \"isError\": True}\n"
+            "                else:\n"
+            "                    result = {\"content\": [{\"type\": \"text\", \"text\": str(exc)}], \"isError\": True}\n"
+            "        else:\n"
+            "            emit({\"jsonrpc\": \"2.0\", \"id\": rid, \"error\": {\"code\": -32601, \"message\": \"Method not found\"}})\n"
+            "            continue\n"
+            "        if rid is not None:\n"
+            "            emit({\"jsonrpc\": \"2.0\", \"id\": rid, \"result\": result})\n"
             "    return 0\n\n"
             "if __name__ == \"__main__\":\n"
             "    raise SystemExit(main())\n",
@@ -1258,6 +1522,8 @@ def run_plugin_command(argv: list[str], host: PluginHost | None = None) -> int:
     p_doctor.add_argument("--json", action="store_true")
     p_spec = sub.add_parser("specialist", help="Print a specialist overlay from a loaded pack")
     p_spec.add_argument("id")
+    p_prof = sub.add_parser("profile", help="Print a named lint profile and its guidance")
+    p_prof.add_argument("key", help="Profile key as pack-id:mode")
     args = parser.parse_args(argv)
     if args.action == "list":
         report = list_report(host)
@@ -1284,6 +1550,29 @@ def run_plugin_command(argv: list[str], host: PluginHost | None = None) -> int:
             print(f"plugin specialist: not found: {args.id}", file=sys.stderr)
             return 1
         print(item["markdown"].rstrip())
+        return 0
+    if args.action == "profile":
+        active_host = host if host is not None else load_host()
+        found = active_host.find_profile(args.key)
+        if found is None:
+            print(f"plugin profile: not found: {args.key} (use pack-id:mode)", file=sys.stderr)
+            return 1
+        plugin, profile = found
+        print(f"Profile: {plugin.id}:{profile['id']} ({profile['title']})")
+        print(f"Extends: {profile['extends']}")
+        if profile.get("description"):
+            print(f"Description: {profile['description']}")
+        if profile.get("preferred_words"):
+            print("Preferred words: " + "; ".join(f"{x['avoid']} -> {x['prefer']}" for x in profile["preferred_words"]))
+        if profile.get("banned_phrases"):
+            print("Banned phrases: " + ", ".join(profile["banned_phrases"]))
+        if profile.get("required_outcome_cues"):
+            print("Outcome cues: " + ", ".join(profile["required_outcome_cues"]))
+        if profile.get("required_cta_cues"):
+            print("CTA cues: " + ", ".join(profile["required_cta_cues"]))
+        if profile.get("guidance_path"):
+            print("")
+            print(Path(profile["guidance_path"]).read_text(encoding="utf-8").rstrip())
         return 0
     if args.action == "doctor":
         active_host = host if host is not None else load_host()

@@ -278,7 +278,36 @@ ALLOWLIST_MAX_BYTES = 256_000
 RC_FILENAME = ".humaniserc.json"
 VOICE_FILENAME = "VOICE.md"
 EM_DASH_MODES = ("ban", "cap", "allow")
-LINT_PROFILES = ("general", "methods", "social", "legal", "technical")
+LINT_PROFILES = ("general", "methods", "social", "legal", "technical", "copywriting", "website")
+COPY_PROFILES = ("copywriting", "website")
+COPY_HYPE_TERMS = (
+    "revolutionary", "game-changing", "game changer", "seamless", "seamlessly", "cutting-edge",
+    "next-generation", "world-class", "best-in-class", "state-of-the-art", "disruptive", "innovative",
+    "synergy", "synergies", "ecosystem", "solution", "solutions", "leverage", "robust", "holistic",
+    "multifaceted", "transformative", "empower", "empowering", "unlock", "supercharge", "elevate",
+    "streamline", "scalable", "paradigm", "turnkey", "frictionless", "unparalleled", "unmatched",
+    "industry-leading", "market-leading", "all-in-one", "effortless", "effortlessly",
+)
+COPY_WORDY_WRAPPERS = (
+    ("in order to", "to"), ("at this point in time", "now"), ("due to the fact that", "because"),
+    ("in the event that", "if"), ("prior to", "before"), ("subsequent to", "after"),
+    ("with regard to", "about"), ("in relation to", "about"), ("a number of", "some or many"),
+    ("utilize", "use"), ("utilise", "use"), ("utilization", "use"), ("facilitate", "help"),
+    ("commence", "start"), ("endeavour", "try"), ("endeavor", "try"), ("make a decision", "decide"),
+    ("provide an overview of", "summarise"),
+)
+COPY_NOMINALISATIONS = (
+    "implementation", "optimization", "optimisation", "enablement", "empowerment", "transformation",
+    "streamlining", "utilisation", "facilitation", "leveraging", "innovation", "scalability",
+    "alignment", "ideation", "operationalization", "operationalisation",
+)
+COPY_VAGUE_BENEFIT_PATTERNS = (
+    re.compile(r"\bsav(?:e|es|ing)\s+(?:you\s+)?(?:time|money)\b", re.IGNORECASE),
+    re.compile(r"\b(?:boost|boosts|supercharge|unlock|maximize|maximise|transform|elevate)\s+(?:your\s+)?(?:business|productivity|growth|sales|revenue|potential|workflow|results|experience)\b", re.IGNORECASE),
+    re.compile(r"\btake\s+your\s+[\w'-]+\s+to\s+the\s+next\s+level\b", re.IGNORECASE),
+    re.compile(r"\b(?:helps?|allows?|enables?)\s+you\s+to\s+(?:save|grow|boost|increase|improve|achieve|unlock|transform|streamline)\b", re.IGNORECASE),
+)
+COPY_TRIAD_RE = re.compile(r"^\s*(?:#{1,6}\s*)?(?:[\w'-]+(?:\s+[\w'-]+){0,2}[.!]\s*){2}[\w'-]+(?:\s+[\w'-]+){0,2}[.!]?\s*$")
 DEFAULT_CONFIG = {"em_dash": "ban", "em_dash_cap": 1, "profile": "general"}
 
 
@@ -915,6 +944,81 @@ def _iter_matches(lines: list[str], pattern: re.Pattern, word_boundary: bool = T
             yield idx, m.group(0), m.start(), m.end()
 
 
+def _copy_profile_checks(profile: str, raw_lines, qm_lines, sentences) -> dict:
+    """Deterministic copywriting and website friction checks."""
+    checks = {
+        "profile": profile,
+        "hype_terms": [],
+        "wordy_wrappers": [],
+        "abstract_nominalisations": [],
+        "vague_benefit_claims": [],
+        "rhetorical_headings": [],
+        "triad_slogans": [],
+        "long_sentences": [],
+    }
+    hype_patterns = [
+        (term, re.compile(r"(?<![A-Za-z])" + re.escape(term) + r"(?![A-Za-z])", re.IGNORECASE))
+        for term in COPY_HYPE_TERMS
+    ]
+    wrapper_patterns = [
+        (phrase, replacement, re.compile(r"(?<![A-Za-z])" + re.escape(phrase) + r"(?![A-Za-z])", re.IGNORECASE))
+        for phrase, replacement in COPY_WORDY_WRAPPERS
+    ]
+    nominal_patterns = [
+        (term, re.compile(r"(?<![A-Za-z])" + re.escape(term) + r"(?![A-Za-z])", re.IGNORECASE))
+        for term in COPY_NOMINALISATIONS
+    ]
+    for index, line in enumerate(qm_lines):
+        raw_line = raw_lines[index] if index < len(raw_lines) else line
+        for term, pattern in hype_patterns:
+            for match in pattern.finditer(line):
+                checks["hype_terms"].append({
+                    "line": index + 1, "text": match.group(0), "term": term,
+                    "message": f"Hype or buzzword '{match.group(0)}'; replace it with a concrete, verifiable claim.",
+                })
+        for phrase, replacement, pattern in wrapper_patterns:
+            for match in pattern.finditer(line):
+                checks["wordy_wrappers"].append({
+                    "line": index + 1, "text": match.group(0), "replacement": replacement,
+                    "message": f"Wordy wrapper '{match.group(0)}'; use '{replacement}'.",
+                })
+        for term, pattern in nominal_patterns:
+            for match in pattern.finditer(line):
+                checks["abstract_nominalisations"].append({
+                    "line": index + 1, "text": match.group(0), "term": term,
+                    "message": f"Abstract nominalisation '{match.group(0)}'; prefer a direct verb or name the actor and action.",
+                })
+        for pattern in COPY_VAGUE_BENEFIT_PATTERNS:
+            for match in pattern.finditer(line):
+                checks["vague_benefit_claims"].append({
+                    "line": index + 1, "text": match.group(0),
+                    "message": f"Vague benefit claim '{match.group(0)}'; tie it to a concrete outcome, number, or supplied proof.",
+                })
+        stripped = raw_line.strip()
+        if COPY_TRIAD_RE.match(raw_line) and len(stripped) <= 100:
+            checks["triad_slogans"].append({
+                "line": index + 1, "text": stripped,
+                "message": "Triad slogan pattern; keep one concrete claim or the real count.",
+            })
+        heading_match = re.match(r"^\s{0,3}#{1,6}\s+(.*)$", raw_line)
+        heading_text = heading_match.group(1).strip() if heading_match else ""
+        if heading_text and heading_text.endswith("?") and re.search(
+            r"\b(?:tired|ready|struggling|wondering|why|what if|have you|want|need|looking)\b", heading_text, re.IGNORECASE
+        ):
+            checks["rhetorical_headings"].append({
+                "line": index + 1, "text": heading_text,
+                "message": "Rhetorical-question heading; state the product, problem, or outcome directly.",
+            })
+    limit = 25 if profile == "website" else 28
+    for sentence in sentences:
+        if sentence["words"] > limit:
+            checks["long_sentences"].append({
+                "words": sentence["words"], "text": sentence["text"][:160],
+                "message": f"Long sentence ({sentence['words']} words) over the {limit}-word friction limit; split or tighten.",
+            })
+    return checks
+
+
 def analyse(
     raw: str,
     source: str = "<text>",
@@ -929,10 +1033,10 @@ def analyse(
         cfg.update(config)
     if profile is not None:
         if profile not in LINT_PROFILES:
-            raise ValueError("profile must be one of general, methods, social, legal, technical")
+            raise ValueError("profile must be one of general, methods, social, legal, technical, copywriting, website")
         cfg["profile"] = profile
     if cfg.get("profile", "general") not in LINT_PROFILES:
-        raise ValueError("profile must be one of general, methods, social, legal, technical")
+        raise ValueError("profile must be one of general, methods, social, legal, technical, copywriting, website")
     em_dash_mode = cfg.get("em_dash", "ban")
     em_dash_cap = int(cfg.get("em_dash_cap", 1))
     allowed = {term.strip().lower() for term in (allowed_terms or []) if term and term.strip()}
@@ -1197,6 +1301,23 @@ def analyse(
         add("info", f"Placeholders: {len(result['placeholders'])} to resolve before returning.")
     if result["curly_quotes"]:
         add("info", f"Curly quotes: {result['curly_quotes']}. Format convention only; not a fault on its own.")
+    if cfg.get("profile") in COPY_PROFILES:
+        checks = _copy_profile_checks(cfg["profile"], raw_lines, qm_lines, sentences)
+        result["copywriting_checks"] = checks
+        if checks["hype_terms"]:
+            add("warn", f"Hype or buzzword terms: {len(checks['hype_terms'])} hit(s). Replace with concrete claims.")
+        if checks["wordy_wrappers"]:
+            add("warn", f"Wordy wrappers: {len(checks['wordy_wrappers'])} hit(s). Prefer the direct word.")
+        if checks["abstract_nominalisations"]:
+            add("warn", f"Abstract nominalisations: {len(checks['abstract_nominalisations'])} hit(s). Name the action or actor.")
+        if checks["vague_benefit_claims"]:
+            add("warn", f"Vague benefit claims: {len(checks['vague_benefit_claims'])} hit(s). Tie them to concrete outcomes or proof.")
+        if checks["rhetorical_headings"]:
+            add("warn", f"Rhetorical-question headings: {len(checks['rhetorical_headings'])} hit(s). State the claim directly.")
+        if checks["triad_slogans"]:
+            add("warn", f"Triad slogans: {len(checks['triad_slogans'])} hit(s). Keep one concrete claim.")
+        if checks["long_sentences"]:
+            add("warn", f"Long sentences over {25 if cfg['profile'] == 'website' else 28} words: {len(checks['long_sentences'])} hit(s).")
     return result
 
 
@@ -1288,6 +1409,29 @@ def render_text(r: dict, config: dict | None = None) -> str:
     else:
         out.append("  Trailing -ing clauses: 0")
     out.append(f"  Curly quotes: {r['curly_quotes']} (format convention only)")
+
+    checks = r.get("copywriting_checks")
+    if checks:
+        out.append("")
+        out.append(f"COPYWRITING AND WEBSITE CHECKS ({checks['profile']})")
+        for key, label in (
+            ("hype_terms", "Hype and buzzwords"),
+            ("wordy_wrappers", "Wordy wrappers"),
+            ("abstract_nominalisations", "Abstract nominalisations"),
+            ("vague_benefit_claims", "Vague benefit claims"),
+            ("rhetorical_headings", "Rhetorical headings"),
+            ("triad_slogans", "Triad slogans"),
+        ):
+            items = checks.get(key, [])
+            if items:
+                out.append(f"  [!] {label}: {len(items)}")
+                for item in items[:8]:
+                    location = f"line {item['line']}: " if item.get("line") else ""
+                    out.append(f"      {location}{item['text'][:100]} -> {item['message']}")
+        if checks.get("long_sentences"):
+            out.append(f"  [!] Long sentences: {len(checks['long_sentences'])}")
+            for item in checks["long_sentences"][:5]:
+                out.append(f"      {item['words']} words: {item['text'][:100]}")
 
     out.append("")
     out.append("PLACEHOLDERS")
@@ -1410,7 +1554,7 @@ def parse_voice_config(path: Path) -> dict:
     cap_match = re.search(r"^\s*(?:[-*]\s*)?em[ _-]?dash[ _-]?cap\s*:\s*(\d+)\b", text, re.IGNORECASE | re.MULTILINE)
     if cap_match:
         cfg["em_dash_cap"] = int(cap_match.group(1))
-    profile_match = re.search(r"^\s*(?:[-*]\s*)?profile\s*:\s*(general|methods|social|legal|technical)\b", text, re.IGNORECASE | re.MULTILINE)
+    profile_match = re.search(r"^\s*(?:[-*]\s*)?profile\s*:\s*(general|methods|social|legal|technical|copywriting|website)\b", text, re.IGNORECASE | re.MULTILINE)
     if profile_match:
         cfg["profile"] = profile_match.group(1).lower()
     return cfg
@@ -1439,7 +1583,7 @@ def parse_lint_config(path: Path) -> dict:
     if "profile" in data:
         profile = data["profile"]
         if not isinstance(profile, str) or profile not in LINT_PROFILES:
-            raise ValueError("profile must be one of general, methods, social, legal, technical")
+            raise ValueError("profile must be one of general, methods, social, legal, technical, copywriting, website")
         cfg["profile"] = profile
     return cfg
 
@@ -1563,7 +1707,13 @@ def main(argv: list[str] | None = None, host=None) -> int:
         "--profile",
         choices=LINT_PROFILES,
         default=None,
-        help="Genre profile: general (default), methods, social, legal, or technical",
+        help="Genre profile: general (default), methods, social, legal, technical, copywriting, or website",
+    )
+    parser.add_argument(
+        "--plugin-profile",
+        metavar="PACK:MODE",
+        default=None,
+        help="Named declarative plugin lint profile, for example copywriting-website-audit:landing-hero",
     )
     parser.add_argument(
         "--fail-on-findings",
@@ -1647,6 +1797,25 @@ def main(argv: list[str] | None = None, host=None) -> int:
             print(f"lint.py: config not found: {args.config}", file=sys.stderr)
             return 2
 
+    plugin_profile = None
+    if args.plugin_profile:
+        if host is None:
+            try:
+                import plugin_host  # noqa: PLC0415
+                host = plugin_host.load_host()
+            except Exception as exc:
+                print(f"lint.py: cannot load plugin host: {exc}", file=sys.stderr)
+                return 2
+        found = host.find_profile(args.plugin_profile) if hasattr(host, "find_profile") else None
+        if found is None:
+            print(
+                f"lint.py: plugin profile not found: {args.plugin_profile} "
+                "(use PACK:MODE and check `humanise.py plugin list --json`)",
+                file=sys.stderr,
+            )
+            return 2
+        plugin_profile = found[1]
+
     warn_printed: set[str] = set()
     exit_code = 0
     results = []
@@ -1676,16 +1845,20 @@ def main(argv: list[str] | None = None, host=None) -> int:
                     "Allowlisting silences those literal stock-word checks; they will not be reported.",
                     file=sys.stderr,
                 )
-        plugin_config = host.lint_config() if host is not None and hasattr(host, "lint_config") else None
+        plugin_config = dict(host.lint_config()) if host is not None and hasattr(host, "lint_config") else {}
+        if plugin_profile and plugin_profile.get("lint_config"):
+            plugin_config.update(plugin_profile["lint_config"])
         try:
             config = load_lint_config(
-                path, explicit_config_path, no_config=args.no_config, base_config=plugin_config
+                path, explicit_config_path, no_config=args.no_config, base_config=plugin_config or None
             )
         except ValueError as exc:
             print(f"lint.py: config error: {exc}", file=sys.stderr)
             return 2
         if args.profile is not None:
             config["profile"] = args.profile
+        elif plugin_profile is not None:
+            config["profile"] = plugin_profile["extends"]
         allowed_terms = list(args.allow_term) + file_terms
         raw = read_text(path)
         protected_terms = host.protected_terms() if host is not None and hasattr(host, "protected_terms") else None
@@ -1706,6 +1879,10 @@ def main(argv: list[str] | None = None, host=None) -> int:
             plugin_findings = host.lint_findings(raw, allowed_terms=allowed_terms)
             if plugin_findings:
                 r["findings"].extend(plugin_findings)
+        if plugin_profile is not None and host is not None and hasattr(host, "profile_findings"):
+            profile_findings = host.profile_findings(raw, args.plugin_profile, allowed_terms=allowed_terms)
+            if profile_findings:
+                r["findings"].extend(profile_findings)
         results.append(r)
         result_configs.append(config)
         if args.fail_on_findings and any(f["level"] == "warn" for f in r["findings"]):

@@ -70,6 +70,7 @@ A hybrid keeps a primary genre, adds a secondary genre or overlay for the other 
 | Contract, terms, policy, legal memo, regulatory correspondence | legal-writing (lock specialist) | source-integrity if sources are cited |
 | Financial report, earnings text, investor memo, research note, finance policy | finance-writing (lock specialist) | source-integrity |
 | Blog, newsletter, personal essay, About page, service page | blog-website (genre) | email-workplace when sent by email; voice-rhythm |
+| Research post or research-backed blog | blog-website (genre) | source-integrity; copywriting clarity fallback when no `VOICE.md` or sample exists; Level 2 citation and statistics lock |
 | Ad, landing page, sales email, product copy | copywriting (genre) | legal-writing or finance-writing for regulated claims; social-media for a social ad |
 | LinkedIn, X, Instagram, Threads, short video script | social-media (genre) | copywriting for a paid or promotional post |
 | Email, memo, update, notes | email-workplace (genre) | source-integrity for claims about others |
@@ -78,18 +79,18 @@ A hybrid keeps a primary genre, adds a secondary genre or overlay for the other 
 | Voice profile or rhythm diagnosis | voice-rhythm (overlay, standalone) | none |
 | Citation audit only | source-integrity (overlay, standalone) | none |
 
+**No-`VOICE.md` clarity fallback:** when editing or auditing a landing page, website page, blog post, or social post and no `VOICE.md` or writing sample exists, apply `copywriting`'s plain-word, direct, zero-slop clarity baseline instead of generic neutral prose. Keep the lock and integrity rules unchanged.
+
 Common hybrids:
 
+- **Research post or research-backed blog:** blog-website primary; source-integrity overlay; copywriting clarity fallback when no `VOICE.md` exists; Level 2 statistics, quotation, and citation lock throughout.
 - **Law review article:** academic-writing primary; legal-writing lock on statutes, cases, and legal propositions; source-integrity. Level 2 overall, with a Level 3 lock scoped to legal authorities and propositions.
 - **LinkedIn ad:** social-media primary; copywriting secondary; Level 1, with price, offer, and disclosure preservation.
-- **Newsletter sent by email:** blog-website primary; email-workplace for subject line, preview text, thread position, and sign-off; source-integrity for claims. A newsletter published only on a website stays blog-website.
-- **Grant proposal:** academic-writing primary; copywriting secondary for aims and impact; source-integrity. Level 2 overall, with a Level 3 lock scoped to budget figures, rates, and deadlines.
 - **Finance research paper:** academic-writing primary; finance-writing lock on figures, basis of preparation, and forecasts; source-integrity.
 - **Law firm blog post:** blog-website primary; legal-writing lock on legal statements.
 - **Marketing email for a financial product:** copywriting primary; email-workplace for the message frame; finance-writing lock on figures and disclosures; legal review flags where needed.
-- **Memoir with real events:** fiction-narrative primary; source-integrity; keep the fiction consistency lock for POV, tense, names, and plot facts.
 
-### Fallback map for uncovered genres
+## Fallback map for uncovered genres
 
 Do not add new specialist files. For genres outside the eleven, use the nearest specialist in the table above, add the overlays and lock below, and say so in the routing note.
 
@@ -109,7 +110,7 @@ Do not add new specialist files. For genres outside the eleven, use the nearest 
 - Do not send a questionnaire. Ask one short question only if it changes the edit; otherwise state the assumption in one line under Questions in full mode or under `Needs your input:` in quick mode. In full mode, an academic draft that does not state its field or venue may need the single question: "Which field and journal or university style guide should I follow?"
 - A genre label or user request never overrides the rules that override everything in `SKILL.md`: no invention, no fake human texture, no em dashes, no detector promises or evasion, and no stripping provenance, watermarks, or AI-use records.
 - At every stakes level, code literals, commands, flags, paths, identifiers, URLs, version strings, defined terms, and quoted text stay exact. Flag a suspected typo; never silently fix it.
-- Level 0 fiction gets an internal consistency lock: keep plot facts, continuity, POV, tense, character names, and world rules.
+- Level 0 fiction gets the fiction consistency lock: keep plot facts, continuity, POV, tense, character names, and world rules.
 
 ## Step 5: Record the routing
 

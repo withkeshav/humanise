@@ -792,7 +792,10 @@ def _compact_specialist_playbook(spec_id: str) -> str:
     playbook = _specialist_playbook(spec_id)
     compact = _drop_markdown_sections(
         playbook,
-        {"When to use", "When not to use", "Worked example", "Output notes", "Subagent brief"},
+        {
+            "When to use", "When not to use", "Worked example", "Output notes", "Subagent brief",
+            "Copywriting fundamentals", "Website and landing page audit checklist", "Research post hybrid route",
+        },
     )
     if "## Subagent brief" in compact or "**Before:**" in compact:
         raise ValueError(f"Humanise build: compact specialist retained removed sections: {spec_id}")
@@ -982,7 +985,7 @@ def build_gemini_skill_md() -> str:
     triage_body = _adapt_for_single_file(
         _drop_markdown_sections(
             _strip_title(triage_text, "references/triage.md"),
-            {"Subagent brief", "Three-pass editorial workflow"},
+            {"Subagent brief", "Three-pass editorial workflow", "Fallback map for uncovered genres"},
         )
     )
     formatting_body = _adapt_for_single_file(_strip_title(formatting_text, "references/formatting.md"))

@@ -12,7 +12,7 @@ You can build a declarative Humanise plugin by describing your house style or do
 
    Templates: `glossary`, `lint-rules`, `specialist-overlay`, and `extension` (standalone inverted-control Python CLI plus MCP skeleton, kept outside the public repository).
 
-2. **Customize** `plugin.json` and any Markdown overlay files. Keep `humanise_api` at `"1"`. Fill marketplace metadata such as `author`, `license`, `tags`, `tier`, and `compliance_scope`.
+2. **Customize** `plugin.json` and any Markdown overlay files. Keep `humanise_api` at `"1"`. Fill marketplace metadata such as `author`, `license`, `tags`, `tier`, and `compliance_scope`. Packs can add named `profiles` or `page_modes` (`landing-hero`, `about-page`, `founder-post`, `product-page`) with preferred words, banned phrases, optional outcome and CTA cues, and Markdown guidance. Run them with `humanise.py lint draft.md --plugin-profile pack-id:mode`.
 
 3. **Verify and self-repair** with machine-readable diagnostics:
 
@@ -44,7 +44,11 @@ Replace the bracketed text with your domain details.
 
    > Scaffold a Humanise plugin for our `[publishing workflow]` with a glossary, protected defined terms, and lint rules for house punctuation and terminology. Add marketplace fields and a `compliance_scope` of `editorial-integrity` and `formatting-hygiene`. Verify and test on `[sample file]`.
 
-5. **Tier 2 extension scaffold**
+5. **Page-specific voice modes**
+
+   > Add a declarative Humanise pack for my website with `profiles` for `landing-hero`, `about-page`, and `product-page`. Each profile should extend `website` or `copywriting`, list preferred plain words, banned hype phrases, required outcome and CTA cues, and a Markdown guidance file. Verify with `plugin verify --json` until it passes, then test `lint --plugin-profile pack-id:mode` on a sample page.
+
+6. **Tier 2 extension scaffold**
 
    > Create a Humanise extension project with `plugin init --template extension` in `[external directory]`. Keep it outside the public skill folder. Wire `humanise_ext.py` and `mcp_server.py` to import `humanise_api` and `humanise_mcp` from `HUMANISE_HOST_DIR`. Add a sample unified MCP tool that calls `humanise_api.meaning_diff.compare_meaning` and returns structured output. Verify the metadata with `plugin verify --json`.
 

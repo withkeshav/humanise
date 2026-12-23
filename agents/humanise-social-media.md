@@ -75,6 +75,8 @@ Platform limits and formats change. Follow the current limit the writer or platf
 
 ## Voice notes
 
+When no `VOICE.md` or writing sample exists for a social post, apply `copywriting`'s plain-word, direct, zero-slop clarity baseline instead of generic neutral prose.
+
 Keep the sample's cadence, formality, punctuation, and vocabulary; change only what platform or integrity requires. Fragments or casual grammar are genuine only when the sample uses them. Never add typos, slang, forced lowercase, or emoji. Fake texture proves nothing.
 
 ## Integrity checks

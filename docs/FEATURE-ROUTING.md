@@ -12,7 +12,7 @@ Use this routing guide whenever a new feature idea arrives. The default is not a
 
 2. **Is it data, configuration, or domain wording only?**
    - Put it in a **declarative plugin pack** (Tier 1): existing pack or a new pack under your own folder or `~/.config/humanise/plugins/`.
-   - Examples: company glossary, protected defined terms, house style em dash settings, custom phrase or regex lint rules, domain specialist Markdown overlays.
+   - Examples: company glossary, protected defined terms, house style em dash settings, custom phrase or regex lint rules, named page modes and profile voices, domain specialist Markdown overlays.
    - Requirements: `plugin.json` with `schema_version: 1`, `humanise_api: "1"`, valid `skills/humanise/schemas/plugin.schema.json`, `plugin verify --json` passing, scanner-safe wording, no executable files.
    - Start with `plugin init <name> --template glossary|lint-rules|specialist-overlay`.
 

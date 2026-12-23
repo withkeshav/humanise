@@ -53,11 +53,11 @@ def mcp_server():
     return humanise_mcp
 
 
-def get_tool_definitions():
+def get_tool_definitions(host=None):
     """Return the public MCP tool definitions."""
-    return mcp_server().get_tool_definitions()
+    return mcp_server().get_tool_definitions(host=host)
 
 
-def dispatch_tool(name: str, arguments: dict):
+def dispatch_tool(name: str, arguments: dict, host=None):
     """Dispatch a public MCP tool call."""
-    return mcp_server().dispatch_tool(name, arguments)
+    return mcp_server().dispatch_tool(name, arguments, host=host)

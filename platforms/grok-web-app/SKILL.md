@@ -526,14 +526,9 @@ Run every applicable check on every passage:
 - **Contested claims:** a claim resting on one study or a contested finding is hedged ("one study suggests", "the evidence is mixed").
 - **Reference heading:** use "References" as the heading for the list if the writer controls it, spelled in full, so Turnitin's bibliography filter can find it.
 
-### Quote and citation mechanics in Turnitin-style similarity checks
+### Similarity-check formatting
 
-Settings vary by institution. Use these formatting rules for clarity, never to game a score.
-
-- Use straight double quotation marks; block quotes are excluded in .doc and .docx files.
-- Use a literal References, Bibliography, or Works Cited heading; the bibliography filter is optional.
-- In-line citations may be excluded, but a citation never protects copied wording. Quotation marks and a citation do.
-- An idea needs a citation even when fully reworded.
+Use straight double quotation marks for direct quotes, a literal References heading, and a citation even for fully reworded ideas. A citation never protects copied wording. Settings vary by institution.
 
 ---
 
@@ -777,6 +772,7 @@ A hybrid keeps a primary genre, adds a secondary genre or overlay for the other 
 | Contract, terms, policy, legal memo, regulatory correspondence | legal-writing (lock specialist) | source-integrity if sources are cited |
 | Financial report, earnings text, investor memo, research note, finance policy | finance-writing (lock specialist) | source-integrity |
 | Blog, newsletter, personal essay, About page, service page | blog-website (genre) | email-workplace when sent by email; voice-rhythm |
+| Research post or research-backed blog | blog-website (genre) | source-integrity; copywriting clarity fallback when no `VOICE.md` or sample exists; Level 2 citation and statistics lock |
 | Ad, landing page, sales email, product copy | copywriting (genre) | legal-writing or finance-writing for regulated claims; social-media for a social ad |
 | LinkedIn, X, Instagram, Threads, short video script | social-media (genre) | copywriting for a paid or promotional post |
 | Email, memo, update, notes | email-workplace (genre) | source-integrity for claims about others |
@@ -785,30 +781,16 @@ A hybrid keeps a primary genre, adds a secondary genre or overlay for the other 
 | Voice profile or rhythm diagnosis | voice-rhythm (overlay, standalone) | none |
 | Citation audit only | source-integrity (overlay, standalone) | none |
 
+**No-`VOICE.md` clarity fallback:** when editing or auditing a landing page, website page, blog post, or social post and no `VOICE.md` or writing sample exists, apply `copywriting`'s plain-word, direct, zero-slop clarity baseline instead of generic neutral prose. Keep the lock and integrity rules unchanged.
+
 Common hybrids:
 
+- **Research post or research-backed blog:** blog-website primary; source-integrity overlay; copywriting clarity fallback when no `VOICE.md` exists; Level 2 statistics, quotation, and citation lock throughout.
 - **Law review article:** academic-writing primary; legal-writing lock on statutes, cases, and legal propositions; source-integrity. Level 2 overall, with a Level 3 lock scoped to legal authorities and propositions.
 - **LinkedIn ad:** social-media primary; copywriting secondary; Level 1, with price, offer, and disclosure preservation.
-- **Newsletter sent by email:** blog-website primary; email-workplace for subject line, preview text, thread position, and sign-off; source-integrity for claims. A newsletter published only on a website stays blog-website.
-- **Grant proposal:** academic-writing primary; copywriting secondary for aims and impact; source-integrity. Level 2 overall, with a Level 3 lock scoped to budget figures, rates, and deadlines.
 - **Finance research paper:** academic-writing primary; finance-writing lock on figures, basis of preparation, and forecasts; source-integrity.
 - **Law firm blog post:** blog-website primary; legal-writing lock on legal statements.
 - **Marketing email for a financial product:** copywriting primary; email-workplace for the message frame; finance-writing lock on figures and disclosures; legal review flags where needed.
-- **Memoir with real events:** fiction-narrative primary; source-integrity; keep the fiction consistency lock for POV, tense, names, and plot facts.
-
-### Fallback map for uncovered genres
-
-Do not add new specialist files. For genres outside the eleven, use the nearest specialist in the table above, add the overlays and lock below, and say so in the routing note.
-
-| Uncovered genre | Nearest specialist | Overlays or secondary | Lock and scope |
-|---|---|---|---|
-| Journalism, news analysis, features | blog-website (long-form public prose) or academic-writing for research-heavy explainers | source-integrity; voice-rhythm | Level 2 for reported facts, quotes, statistics, and attribution; Level 1 for opinion columns, with legal-writing lock on defamation or contempt risk |
-| Medical, patient, or safety writing | technical-docs for instructions and procedures; academic-writing for clinical research | source-integrity; legal-writing for regulated medical claims | Level 3 for instructions, dosing, warnings, and safety steps; flag `[CITATION NEEDED: ...]` or a question for clinical claims you cannot verify; never simplify away a warning |
-| Tax and investment text | finance-writing | source-integrity | Level 3 meaning lock; output is not tax, investment, or accounting advice |
-| Resumes and cover letters | email-workplace | source-integrity; voice-rhythm | Level 2 for job titles, dates, employers, qualifications, and metrics; invent no experience, numbers, or credentials |
-| UX microcopy (buttons, errors, onboarding, empty states) | technical-docs for product and error language; copywriting for onboarding and conversion copy | source-integrity for claims | Level 1; keep literal labels, error codes, keyboard shortcuts, and repeated UI strings identical; do not add a claim a control cannot support |
-| Grant proposals | academic-writing | copywriting for aims and impact; source-integrity | Level 2 overall; Level 3 lock on budget figures, rates, deadlines, and eligibility rules |
-| Poetry | voice-rhythm with the general rules; fiction-narrative only for narrative elements | source-integrity for claims about real people | Level 0 for poetic form; real facts, quotes, and citations still need sources; invent no memories or biographical detail |
 
 ## Step 4: Resolve ambiguity
 
@@ -816,7 +798,7 @@ Do not add new specialist files. For genres outside the eleven, use the nearest 
 - Do not send a questionnaire. Ask one short question only if it changes the edit; otherwise state the assumption in one line under Questions in full mode or under `Needs your input:` in quick mode. In full mode, an academic draft that does not state its field or venue may need the single question: "Which field and journal or university style guide should I follow?"
 - A genre label or user request never overrides the rules that override everything in the main instructions at the top of this file: no invention, no fake human texture, no em dashes, no detector promises or evasion, and no stripping provenance, watermarks, or AI-use records.
 - At every stakes level, code literals, commands, flags, paths, identifiers, URLs, version strings, defined terms, and quoted text stay exact. Flag a suspected typo; never silently fix it.
-- Level 0 fiction gets an internal consistency lock: keep plot facts, continuity, POV, tense, character names, and world rules.
+- Level 0 fiction gets the fiction consistency lock: keep plot facts, continuity, POV, tense, character names, and world rules.
 
 ## Step 5: Record the routing
 
@@ -976,6 +958,8 @@ Platform limits and formats change. Follow the current limit the writer or platf
 
 ### Voice notes
 
+When no `VOICE.md` or writing sample exists for a social post, apply `copywriting`'s plain-word, direct, zero-slop clarity baseline instead of generic neutral prose.
+
 Keep the sample's cadence, formality, punctuation, and vocabulary; change only what platform or integrity requires. Fragments or casual grammar are genuine only when the sample uses them. Never add typos, slang, forced lowercase, or emoji. Fake texture proves nothing.
 
 ### Integrity checks
@@ -1015,6 +999,8 @@ Keep the offer, price, billing terms, proof, audience, brand voice, legal and ad
 
 ### Voice notes
 
+When no `VOICE.md`, brand guide, or writing sample exists for a landing page, website page, blog post, or social post, apply this plain-word, direct, zero-slop clarity baseline instead of generic neutral prose. Never invent a brand voice or personal detail.
+
 Let a supplied `VOICE.md` or brand guide set diction, person, punctuation, and formality, under claim integrity and house rules. Headlines and CTAs: short, verb-led, one idea each. Body copy carries the detail behind the claim and next step. Fragments are genuine when the brand voice uses them, a short sentence lands a point, or a label must be brief.
 
 ### Integrity checks
@@ -1045,6 +1031,8 @@ Keep the writer's argument, stance, real examples, facts, links, page goal, call
 10. In FAQs, answer in the first sentence; do not restate the question.
 
 ### Voice notes
+
+When no `VOICE.md`, brand guide, or writing sample exists for a landing page, website page, blog post, or social post, use the plain-word, direct, zero-slop clarity baseline in `copywriting` rather than generic neutral prose.
 
 Long-form copy takes the full rhythm: long sentences, asides, uneven paragraphs. Page copy is scanned on phones: shorter sentences, two or three per paragraph, few bullets. Open a page with what the visitor came for; open long-form with the subject, a supplied fact, or the real question, never "Have you ever wondered". Personality comes from the writer's examples and phrasing, never added jokes, memories, or quirks.
 

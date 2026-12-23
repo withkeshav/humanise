@@ -52,7 +52,7 @@ TOOLS = [
             "properties": {
                 "text": {"type": "string", "description": "Draft text to lint."},
                 "profile": {
-                    "description": "Optional genre profile (general, methods, social, legal, technical), VOICE.md style rule text, or an object of lint config overrides.",
+                    "description": "Optional genre profile (general, methods, social, legal, technical, copywriting, website), VOICE.md style rule text, or an object of lint config overrides.",
                     "oneOf": [
                         {"type": "string"},
                         {"type": "object"},
@@ -67,6 +67,10 @@ TOOLS = [
                         "profile": {"type": "string", "enum": list(lint.LINT_PROFILES)},
                     },
                     "additionalProperties": True,
+                },
+                "plugin_profile": {
+                    "type": "string",
+                    "description": "Optional named declarative plugin profile as pack-id:mode, for example copywriting-website-audit:landing-hero.",
                 },
             },
             "required": ["text"],
@@ -102,7 +106,7 @@ TOOLS = [
                 "verify_dois": {
                     "type": "boolean",
                     "default": False,
-                    "description": "Optionally check extracted DOIs against Crossref. Sends only DOIs.",
+                    "description": "Deprecated offline option. Public scripts make no network requests and report a warning instead of contacting Crossref.",
                 },
                 "level": {"type": "integer", "enum": [0, 1, 2, 3], "description": "Optional meaning-lock level for scoped patchwriting."},
                 "domain": {
@@ -306,7 +310,7 @@ def _profile_to_config(profile) -> dict:
         cap = re.search(r"^\s*(?:[-*]\s*)?em[ _-]?dash[ _-]?cap\s*:\s*(\d+)\b", profile, re.IGNORECASE | re.MULTILINE)
         if cap:
             cfg["em_dash_cap"] = int(cap.group(1))
-        preset = re.search(r"^\s*(?:[-*]\s*)?profile\s*:\s*(general|methods|social|legal|technical)\b", profile, re.IGNORECASE | re.MULTILINE)
+        preset = re.search(r"^\s*(?:[-*]\s*)?profile\s*:\s*(general|methods|social|legal|technical|copywriting|website)\b", profile, re.IGNORECASE | re.MULTILINE)
         if preset:
             cfg["profile"] = preset.group(1).lower()
         return cfg
@@ -328,7 +332,7 @@ def _lint_config(profile, config) -> dict:
         raise ToolInputError("em_dash_cap must be a non-negative integer")
     profile_name = merged.get("profile", "general")
     if profile_name not in lint.LINT_PROFILES:
-        raise ToolInputError("profile must be one of general, methods, social, legal, technical")
+        raise ToolInputError("profile must be one of general, methods, social, legal, technical, copywriting, website")
     merged["em_dash_cap"] = cap
     merged["profile"] = profile_name
     return merged
@@ -356,19 +360,59 @@ def _normalise_sources(sources) -> list[dict]:
 
 def _call_tool(name: str, arguments: dict, host=None) -> dict:
     if name == "humanise_lint":
+        allowed_args = {"text", "profile", "config", "plugin_profile"}
+        unknown_args = sorted(set(arguments) - allowed_args)
+        if unknown_args:
+            raise ToolInputError("unknown humanise_lint argument(s): " + ", ".join(unknown_args))
         text = arguments.get("text")
         if not isinstance(text, str):
             raise ToolInputError("text is required and must be a string")
-        config = _lint_config(arguments.get("profile"), arguments.get("config"))
+        plugin_profile_key = arguments.get("plugin_profile")
+        if plugin_profile_key is not None and not isinstance(plugin_profile_key, str):
+            raise ToolInputError("plugin_profile must be a string")
+        profile_obj = None
+        if plugin_profile_key:
+            if host is None:
+                try:
+                    import plugin_host  # noqa: PLC0415
+                    host = plugin_host.load_host()
+                except Exception as exc:
+                    raise ToolInputError(f"cannot load plugin host: {exc}") from exc
+            found = host.find_profile(plugin_profile_key) if hasattr(host, "find_profile") else None
+            if found is None:
+                raise ToolInputError(f"plugin profile not found: {plugin_profile_key} (use pack-id:mode)")
+            profile_obj = found[1]
+        base_config = {}
         if host is not None and hasattr(host, "lint_config"):
-            merged = dict(host.lint_config())
-            merged.update(config)
-            config = merged
+            base_config.update(host.lint_config())
+        if profile_obj is not None:
+            base_config.update(profile_obj.get("lint_config") or {})
+            base_config["profile"] = profile_obj["extends"]
+        profile_arg = arguments.get("profile")
+        if profile_arg is not None:
+            if not isinstance(profile_arg, (str, dict)):
+                raise ToolInputError("profile must be a string or object")
+            if isinstance(profile_arg, str) and profile_arg.strip().lower() in lint.LINT_PROFILES:
+                base_config["profile"] = profile_arg.strip().lower()
+            else:
+                base_config.update(_profile_to_config(profile_arg))
+        explicit_config = arguments.get("config")
+        if explicit_config is not None:
+            if not isinstance(explicit_config, dict):
+                raise ToolInputError("config must be an object")
+            for key in ("em_dash", "em_dash_cap", "profile"):
+                if key in explicit_config:
+                    base_config[key] = explicit_config[key]
+        config = _lint_config(None, base_config)
         result = lint.analyse(text, config=config)
         if host is not None and hasattr(host, "lint_findings"):
             plugin_findings = host.lint_findings(text)
             if plugin_findings:
                 result["findings"] = list(result.get("findings", [])) + plugin_findings
+        if profile_obj is not None and host is not None and hasattr(host, "profile_findings"):
+            profile_findings = host.profile_findings(text, plugin_profile_key)
+            if profile_findings:
+                result["findings"] = list(result.get("findings", [])) + profile_findings
         return result
     if name == "humanise_meaning_diff":
         before = arguments.get("before")
@@ -597,7 +641,7 @@ def handle_message(message, host=None) -> dict | None:
     if method == "ping":
         return {"jsonrpc": "2.0", "id": request_id, "result": {}} if has_id else None
     if method == "tools/list":
-        return {"jsonrpc": "2.0", "id": request_id, "result": {"tools": TOOLS}} if has_id else None
+        return {"jsonrpc": "2.0", "id": request_id, "result": {"tools": copy.deepcopy(TOOLS)}} if has_id else None
     if method == "tools/call":
         if not has_id:
             return None
