@@ -39,4 +39,4 @@ python scripts/humanise.py --no-plugins lint draft.md
 
 ## External code
 
-Code extensions use inverted control. Import `scripts/humanise_api.py` or individual public modules from an external package or MCP server; do not place executable code in a public skill folder. Public MCP composition uses `humanise_mcp.get_tool_definitions()` and `humanise_mcp.dispatch_tool(name, arguments)`. Full developer documentation is in `PLUGINS.md` at the repository root.
+Code extensions use inverted control. Import `scripts/humanise_api.py` or individual public modules from an external package or MCP server; do not place executable code in a public skill folder. Public MCP composition uses `humanise_mcp.get_tool_definitions()` and `humanise_mcp.dispatch_tool(name, arguments)`. Full developer documentation is in `docs/PLUGINS.md`.

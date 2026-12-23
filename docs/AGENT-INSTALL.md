@@ -78,6 +78,6 @@ With `npx`, add `-g` only if the user approves a user-wide install; without it t
 
 ## 4. If something goes wrong
 
-- Do not invent paths or installed tool names. Read `platforms/README.md` and `INSTALL.md` for exact current platform steps and the claims register.
+- Do not invent paths or installed tool names. Read `platforms/README.md` and `docs/INSTALL.md` for exact current platform steps and the claims register.
 - Do not collect analytics or ask for a draft before installation.
 - Do not help hide AI involvement or remove AI-use records. If the user asks for that, say no and point them to clear prose and honest disclosure instead.

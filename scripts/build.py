@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Build, verify, and hash Humanise artifacts from humanise.json.
+"""Build, verify, and hash Humanise artifacts from config/humanise.json.
 
 Use:
     python -B scripts/build.py --check
     python -B scripts/build.py --write-manifest
 
 --check builds every generated artifact in a temporary directory and compares
-it with the working tree and release-manifest.json without changing the tree.
+it with the working tree and config/release-manifest.json without changing the tree.
 --write-manifest records hashes for a clean, up-to-date tree. Run
 `python scripts/install.py --gemini --zip` first after editing source files,
 including the generated Hermes Agent Plugins 1.0.0 compatibility package. The
@@ -61,7 +61,7 @@ def source_tree_files() -> dict[str, bytes]:
             continue
         files[path.relative_to(ROOT).as_posix()] = path.read_bytes()
     for rel in (
-        "humanise.json",
+        "config/humanise.json",
         "plugin.json",
         ".claude-plugin/plugin.json",
         ".claude-plugin/icon.png",
@@ -186,7 +186,7 @@ def write_release_manifest(expected: dict[str, bytes]) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Build-verify and hash Humanise artifacts from humanise.json.")
+    parser = argparse.ArgumentParser(description="Build-verify and hash Humanise artifacts from config/humanise.json.")
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--check", action="store_true", help="Compare a fresh temporary build with the working tree and release manifest")
     mode.add_argument("--write-manifest", action="store_true", help="Write release-manifest.json for an up-to-date working tree")
@@ -212,7 +212,7 @@ def main(argv: list[str] | None = None) -> int:
             print(f"[build] ... and {len(issues) - 30} more", file=sys.stderr)
         print("[build] FAIL", file=sys.stderr)
         return 1
-    print(f"[build] PASS: {len(expected)} generated artifacts match source and release-manifest.json")
+    print(f"[build] PASS: {len(expected)} generated artifacts match source and config/release-manifest.json")
     return 0
 
 

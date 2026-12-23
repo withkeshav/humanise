@@ -24,11 +24,11 @@ Thanks for helping improve Humanise. This project stays small on purpose: one sk
 - Keep `name: humanise` equal to the `skills/humanise/` folder name and the description at 500 characters or fewer.
 - Do not add web addresses or scripts to the single-file web edition; it is generated automatically.
 - Any version change, tag, release, or marketplace submission needs the maintainer's explicit approval of the exact version number first.
-- Route new features with [docs/FEATURE-ROUTING.md](docs/FEATURE-ROUTING.md): universal deterministic guarantees and composition APIs go in public core; domain data and wording go in declarative packs; executable code, optional dependencies, local endpoints, and private data go in an external extension plugin. Prefer updating an existing plugin over creating a duplicate.
+- Route new features with [docs/FEATURE-ROUTING.md](../docs/FEATURE-ROUTING.md): universal deterministic guarantees and composition APIs go in public core; domain data and wording go in declarative packs; executable code, optional dependencies, local endpoints, and private data go in an external extension plugin. Prefer updating an existing plugin over creating a duplicate.
 
 ## Development
 
-Requirements: Python 3.9 or newer for the installer, linter, size check, benchmark analysis, and tests. The one-line shell and PowerShell installers need only tools built into macOS, Linux, and Windows. Source metadata, specialists, platform targets, and budgets live in `humanise.json`.
+Requirements: Python 3.9 or newer for the installer, linter, size check, benchmark analysis, and tests. The one-line shell and PowerShell installers need only tools built into macOS, Linux, and Windows. Source metadata, specialists, platform targets, and budgets live in `config/humanise.json`.
 
 ```bash
 python -B scripts/build.py --check
@@ -38,11 +38,11 @@ python -B skills/humanise/scripts/humanise.py doctor --json
 python -B scripts/sarif_smoke.py
 python -B scripts/install.py --gemini --zip
 ```
-python skills/humanise/scripts/lint.py README.md AGENT-INSTALL.md INSTALL.md CHANGELOG.md CONTRIBUTING.md SECURITY.md examples/README.md benchmark/README.md benchmark/HUMAN-STUDY.md benchmark/DATASET-DESIGN.md benchmark/RATING-PROTOCOL.md benchmark/evidence-base.md benchmark/results/TEMPLATE.md benchmark/rater-pack/README.md benchmark/rater-pack/instructions.md benchmark/rater-pack/consent-and-privacy.md benchmark/rater-pack/recruitment.md benchmark/rater-pack/training-example.md platforms/README.md platforms/*/README.md
+python skills/humanise/scripts/lint.py README.md docs/INSTALL.md docs/AGENT-INSTALL.md CHANGELOG.md .github/CONTRIBUTING.md .github/SECURITY.md examples/README.md benchmark/README.md benchmark/HUMAN-STUDY.md benchmark/DATASET-DESIGN.md benchmark/RATING-PROTOCOL.md benchmark/evidence-base.md benchmark/results/TEMPLATE.md benchmark/rater-pack/README.md benchmark/rater-pack/instructions.md benchmark/rater-pack/consent-and-privacy.md benchmark/rater-pack/recruitment.md benchmark/rater-pack/training-example.md platforms/README.md platforms/*/README.md
 python skills/humanise/scripts/lint.py examples/academic/after.md examples/social/after.md examples/legal-meaning-lock/after.md --fail-on-findings
 ```
 
-`scripts/build.py --check` builds every generated artifact into a temporary directory and compares file hashes with the working tree and `release-manifest.json` without changing files. After editing source metadata, specialists, platform targets, or skill content, update `humanise.json` if needed, rebuild with `scripts/install.py`, then run `python -B scripts/build.py --write-manifest` and commit the refreshed manifest.
+`scripts/build.py --check` builds every generated artifact into a temporary directory and compares file hashes with the working tree and `config/release-manifest.json` without changing files. After editing source metadata, specialists, platform targets, or skill content, update `config/humanise.json` if needed, rebuild with `scripts/install.py`, then run `python -B scripts/build.py --write-manifest` and commit the refreshed manifest.
 
 `scripts/release_check.py` is the single local gate before closing a release or installing a new version. It checks version-field agreement, size budgets, build freshness and hashes, runs the test suite, lints example after-texts, and scans packages for private paths. Add `--check-installed` to compare all existing installed skill copies with `skills/humanise/`.
 
@@ -57,7 +57,7 @@ Generated files must not be edited by hand:
 - `dist/humanise.zip`, `dist/humanise.tar.gz`, `dist/humanise-plugin.zip`
 - `platforms/gemini-web-app/SKILL.md`, `platforms/grok-web-app/SKILL.md`, `platforms/claude-desktop/humanise-plugin.zip`, `platforms/hermes/plugin/`
 
-The `platforms/README.md`, `platforms/<app>/README.md`, `INSTALL.md` claims register, and root docs are hand-written. When a packaging change affects an app, edit the platform README, the register in `INSTALL.md`, the root docs, and the tests together.
+The `platforms/README.md`, `platforms/<app>/README.md`, `docs/INSTALL.md` claims register, and project docs are hand-written. When a packaging change affects an app, edit the platform README, the register in `docs/INSTALL.md`, the docs, and the tests together.
 
 ## Contributing a benchmark passage
 
@@ -78,12 +78,12 @@ Examples live under `examples/<name>/` and need `input-notes.md`, `draft.md`, `a
 
 Platform behaviour changes often. A claim check should record:
 
-- the exact claim and where it appears (`README.md`, `INSTALL.md`, `platforms/<app>/README.md`);
+- the exact claim and where it appears (`README.md`, `docs/INSTALL.md`, `platforms/<app>/README.md`);
 - the official vendor URL, page title, and the date checked;
 - whether the page confirms, contradicts, or does not document the claim;
 - what changed in the docs, claims register, and tests.
 
-Add or update a row in the `INSTALL.md` Platform claims register. Add a test only for stable facts such as required arguments, documented paths, or limits. Do not cite third-party blog posts as vendor confirmation.
+Add or update a row in the `docs/INSTALL.md` Platform claims register. Add a test only for stable facts such as required arguments, documented paths, or limits. Do not cite third-party blog posts as vendor confirmation.
 
 ## Pull requests
 

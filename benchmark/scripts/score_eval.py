@@ -52,7 +52,7 @@ DEV_PATH = ROOT / "benchmark" / "data" / "dev-passages.json"
 GUARDRAIL_PATH = ROOT / "benchmark" / "data" / "guardrail-cases.json"
 RATER_PACK_DIR = ROOT / "benchmark" / "rater-pack"
 TEMPLATE_DIR = ROOT / "benchmark" / "templates"
-HUMANISE_CONFIG = ROOT / "humanise.json"
+HUMANISE_CONFIG = ROOT / "config" / "humanise.json"
 
 ARMS = (
     ("arm-generic", "arm-generic.json", "Arm A (generic)"),

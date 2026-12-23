@@ -306,7 +306,7 @@ class SkillPackage(unittest.TestCase):
         self.assertTrue((ROOT / "skills" / "humanise" / "SKILL.md").is_file())
 
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
-        install = (ROOT / "INSTALL.md").read_text(encoding="utf-8")
+        install = (ROOT / "docs" / "INSTALL.md").read_text(encoding="utf-8")
         self.assertIn("github.com/withkeshav/humanise", readme)
         self.assertIn("npx skills add withkeshav/humanise", readme)
         self.assertIn("/plugin marketplace add withkeshav/humanise", readme)

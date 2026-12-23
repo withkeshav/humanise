@@ -131,7 +131,7 @@ class AgentPluginsPackageTests(unittest.TestCase):
     def test_root_plugin_json_strict_1_1_0(self):
         data = check_plugin_manifest(ROOT / "plugin.json", "1.1.0", PLUGIN_KEYS_11, ROOT)
         self.assertEqual(data["name"], "humanise")
-        self.assertEqual(data["version"], load_json(ROOT / "humanise.json")["version"])
+        self.assertEqual(data["version"], load_json(ROOT / "config" / "humanise.json")["version"])
         self.assertEqual(data["license"], "MIT")
 
     def test_root_mcp_json_strict_1_1_0(self):
@@ -188,7 +188,7 @@ class AgentPluginsPackageTests(unittest.TestCase):
         self.assertEqual(manifest.get("name"), "humanise")
         self.assertIn("author", manifest)
         self.assertEqual(manifest["author"].get("name"), "Keshav Maheshwari")
-        self.assertEqual(manifest.get("version"), load_json(ROOT / "humanise.json")["version"])
+        self.assertEqual(manifest.get("version"), load_json(ROOT / "config" / "humanise.json")["version"])
 
         mcp = load_json(ROOT / ".mcp.json")
         self.assertIn("mcpServers", mcp)
@@ -220,7 +220,7 @@ class AgentPluginsPackageTests(unittest.TestCase):
         }
         self.assertTrue(set(manifest).issubset(allowed), set(manifest) - allowed)
         self.assertEqual(manifest.get("name"), "humanise")
-        self.assertEqual(manifest.get("version"), load_json(ROOT / "humanise.json")["version"])
+        self.assertEqual(manifest.get("version"), load_json(ROOT / "config" / "humanise.json")["version"])
         self.assertIsInstance(manifest.get("author"), dict)
         self.assertIn("name", manifest["author"])
         self.assertEqual(manifest.get("mcpServers"), "./.cursor-plugin/mcp.json")
@@ -237,7 +237,7 @@ class AgentPluginsPackageTests(unittest.TestCase):
         self.assertTrue((HERMES_DIR / "plugin.json").is_file(), "run scripts/install.py --platforms")
         plugin = check_plugin_manifest(HERMES_DIR / "plugin.json", "1.0.0", PLUGIN_KEYS_10, HERMES_DIR)
         self.assertEqual(plugin["name"], "humanise")
-        self.assertEqual(plugin["version"], load_json(ROOT / "humanise.json")["version"])
+        self.assertEqual(plugin["version"], load_json(ROOT / "config" / "humanise.json")["version"])
         self.assertNotIn("displayName", plugin)
         mcp = check_mcp_manifest(HERMES_DIR / "mcp.json", "1.0.0", STDIO_KEYS_10, HERMES_DIR)
         self.assertIn("${PLUGIN_ROOT}/mcp/humanise_mcp.py", mcp["mcpServers"]["humanise"]["args"])

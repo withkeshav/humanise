@@ -18,9 +18,9 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065  # v5
         with:
           python-version: "3.12"
-      - name: Check tag matches humanise.json version
+      - name: Check tag matches config/humanise.json version
         run: |
-          python -B -c "import json, os, sys; version = json.load(open('humanise.json', encoding='utf-8'))['version']; tag = os.environ['GITHUB_REF_NAME']; print(f'manifest={version} tag={tag}'); sys.exit(0 if tag == 'v' + version else 1)"
+          python -B -c "import json, os, sys; version = json.load(open('config/humanise.json', encoding='utf-8'))['version']; tag = os.environ['GITHUB_REF_NAME']; print(f'manifest={version} tag={tag}'); sys.exit(0 if tag == 'v' + version else 1)"
       - name: Run release gate
         run: python -B scripts/release_check.py
       - name: Stage release assets
@@ -36,7 +36,7 @@ jobs:
           cp dist/packs/academic-research.md release-assets/humanise-pack-academic-research.md
           cp dist/packs/legal-finance.md release-assets/humanise-pack-legal-finance.md
           cp dist/packs/comms-content.md release-assets/humanise-pack-comms-content.md
-          cp release-manifest.json release-assets/release-manifest.json
+          cp config/release-manifest.json release-assets/release-manifest.json
       - name: Create checksums and publish release assets
         working-directory: release-assets
         env:

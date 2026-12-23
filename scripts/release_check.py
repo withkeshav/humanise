@@ -20,7 +20,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-MANIFEST = json.loads((ROOT / "humanise.json").read_text(encoding="utf-8"))
+MANIFEST = json.loads((ROOT / "config" / "humanise.json").read_text(encoding="utf-8"))
 SKILL = ROOT / MANIFEST["skill_path"]
 WEB_SKILL = ROOT / "dist" / "gemini" / "humanise" / "SKILL.md"
 FORBIDDEN_ZIP = re.compile(r"(^|/)(AGENTS\.md|\.progress/|benchmark/|examples/|tests/|\.git/)")
@@ -38,7 +38,7 @@ def versions() -> dict[str, str]:
     if not skill_match or not cite_match:
         raise ValueError("could not read one or more version fields")
     return {
-        "humanise.json": str(MANIFEST.get("version", "")),
+        "config/humanise.json": str(MANIFEST.get("version", "")),
         "skills/humanise/SKILL.md": skill_match.group(1),
         ".claude-plugin/plugin.json": str(plugin.get("version", "")),
         ".cursor-plugin/plugin.json": str(cursor_plugin.get("version", "")),

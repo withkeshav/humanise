@@ -6,9 +6,9 @@ The public package never imports or executes plugin code.
 
 ## Tier 1: declarative data packs
 
-A pack is a directory containing `plugin.json` and optional Markdown overlays. The published schema is at [`schemas/plugin.schema.json`](schemas/plugin.schema.json), with an identical installed copy at `skills/humanise/schemas/plugin.schema.json`. Marketplace-ready optional fields include `author`, `license`, `homepage`, `repository`, `tags`, `tier`, `min_humanise_version`, and `compliance_scope`.
+A pack is a directory containing `plugin.json` and optional Markdown overlays. The published schema is at [`schemas/plugin.schema.json`](../schemas/plugin.schema.json), with an identical installed copy at `skills/humanise/schemas/plugin.schema.json`. Marketplace-ready optional fields include `author`, `license`, `homepage`, `repository`, `tags`, `tier`, `min_humanise_version`, and `compliance_scope`.
 
-For an AI-assisted four-step authoring loop and copy-paste prompts, see [`docs/PLUGIN-AUTHORING.md`](docs/PLUGIN-AUTHORING.md). For the static registry format and trust rules, see [`docs/MARKETPLACE-SPEC.md`](docs/MARKETPLACE-SPEC.md) and [`schemas/registry.schema.json`](schemas/registry.schema.json). To decide whether a future feature belongs in public core, a declarative pack, or an extension plugin, follow [`docs/FEATURE-ROUTING.md`](docs/FEATURE-ROUTING.md).
+For an AI-assisted four-step authoring loop and copy-paste prompts, see [PLUGIN-AUTHORING.md](PLUGIN-AUTHORING.md). For the static registry format and trust rules, see [MARKETPLACE-SPEC.md](MARKETPLACE-SPEC.md) and [`schemas/registry.schema.json`](../schemas/registry.schema.json). To decide whether a future feature belongs in public core, a declarative pack, or an extension plugin, follow [FEATURE-ROUTING.md](FEATURE-ROUTING.md).
 
 ### Discovery and safe mode
 
@@ -103,11 +103,11 @@ HUMANISE_PLUGIN_DIR=examples/plugins python -B skills/humanise/scripts/humanise.
 2. Edit `plugin.json` and add Markdown overlays under the pack directory.
 3. Run `plugin verify` and `plugin doctor`.
 4. Give the pack a stable `id`, a `version`, and `"humanise_api": "1"`.
-5. Share the folder or publish it in your own repository. Humanise does not download packs. A future static registry format is specified in [`docs/MARKETPLACE-SPEC.md`](docs/MARKETPLACE-SPEC.md); existing manifests already carry the optional discovery fields.
+5. Share the folder or publish it in your own repository. Humanise does not download packs. A future static registry format is specified in [MARKETPLACE-SPEC.md](MARKETPLACE-SPEC.md); existing manifests already carry the optional discovery fields.
 
 ## Tier 2: inverted-control Python and MCP extensions
 
-External code can import the public skill modules instead of copying them. Add `skills/humanise/scripts` (from a checkout or installed skill) to `sys.path`, then import [`humanise_api.py`](skills/humanise/scripts/humanise_api.py) or individual modules.
+External code can import the public skill modules instead of copying them. Add `skills/humanise/scripts` (from a checkout or installed skill) to `sys.path`, then import [`humanise_api.py`](../skills/humanise/scripts/humanise_api.py) or individual modules.
 
 ```python
 import sys

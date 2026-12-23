@@ -74,8 +74,8 @@ class ExamplesAndBenchmarkDocs(unittest.TestCase):
         self.assertLess(readme.index("## Install it"), readme.index("## See it work"))
         self.assertLess(readme.index("## See it work"), readme.index("## Use it"))
         self.assertIn("Copy this line and paste it into the chat", readme)
-        self.assertIn("https://raw.githubusercontent.com/withkeshav/humanise/main/AGENT-INSTALL.md", readme)
-        self.assertIn("[AGENT-INSTALL.md](AGENT-INSTALL.md)", readme)
+        self.assertIn("https://raw.githubusercontent.com/withkeshav/humanise/main/docs/AGENT-INSTALL.md", readme)
+        self.assertIn("[AGENT-INSTALL.md](docs/AGENT-INSTALL.md)", readme)
         self.assertIn("fictional and illustrative, not measured results", readme)
         self.assertIn("| Context and supplied notes | Before (AI draft) | After Humanise |", readme)
         for snippet in ("In today's fast-paced world", "We changed delivery routes for 12 shops in Pune", "After Humanise"):
@@ -86,16 +86,36 @@ class ExamplesAndBenchmarkDocs(unittest.TestCase):
         self.assertIn("Voice consent", readme)
         self.assertIn("Confidentiality and privacy", readme)
         self.assertIn("Language scope", readme)
-        for phrase in ("Fits:", "--target DIR", "examples/README.md", "plugin.json", "Portable Agent Plugins 1.1.0 clients"):
+        for phrase in ("Fits:", "examples/README.md", "plugin.json", "Portable Agent Plugins 1.1.0 clients", "docs/INSTALL.md"):
             self.assertIn(phrase, readme)
+        install = (ROOT / "docs" / "INSTALL.md").read_text(encoding="utf-8")
+        self.assertIn("--target DIR", install)
+
+    def test_repository_root_keeps_only_required_files(self):
+        for rel in (
+            "PLUGINS.md", "INSTALL.md", "AGENT-INSTALL.md", "CONTRIBUTING.md",
+            "SECURITY.md", "humanise.json", "release-manifest.json",
+            "human-writing-and-integrity-protocol.pdf",
+        ):
+            self.assertFalse((ROOT / rel).exists(), f"{rel} should live in a subfolder")
+        for rel in (
+            "docs/INSTALL.md", "docs/AGENT-INSTALL.md", "docs/PLUGINS.md",
+            "docs/PLUGIN-AUTHORING.md", "docs/MARKETPLACE-SPEC.md",
+            "docs/FEATURE-ROUTING.md", "docs/COMPARISON.md", "docs/COMPLIANCE.md",
+            "docs/human-writing-and-integrity-protocol.pdf",
+            ".github/CONTRIBUTING.md", ".github/SECURITY.md",
+            "config/humanise.json", "config/release-manifest.json",
+        ):
+            self.assertTrue((ROOT / rel).is_file(), f"missing moved file: {rel}")
 
     def test_public_front_docs_stay_quiet_on_detector_topics(self):
         banned = ("detector", "evasion", "evade", "turnitin", "undetect")
         fronts = [
             "README.md",
-            "AGENT-INSTALL.md",
-            "INSTALL.md",
-            "CONTRIBUTING.md",
+            "docs/AGENT-INSTALL.md",
+            "docs/INSTALL.md",
+            ".github/CONTRIBUTING.md",
+            ".github/SECURITY.md",
             "benchmark/README.md",
             "platforms/README.md",
             "examples/README.md",
@@ -109,7 +129,7 @@ class ExamplesAndBenchmarkDocs(unittest.TestCase):
             self.assertNotIn(term, changelog, f"CHANGELOG should stay quiet on {term}")
 
     def test_agent_install_file_is_a_complete_decision_guide(self):
-        guide = (ROOT / "AGENT-INSTALL.md").read_text(encoding="utf-8")
+        guide = (ROOT / "docs" / "AGENT-INSTALL.md").read_text(encoding="utf-8")
         self.assertIn("SHA256SUMS.txt", guide)
         self.assertIn("latest release asset", guide)
         for needle in (
@@ -137,11 +157,17 @@ class ExamplesAndBenchmarkDocs(unittest.TestCase):
     def test_links_in_public_docs_resolve(self):
         docs = [
             "README.md",
-            "AGENT-INSTALL.md",
-            "INSTALL.md",
-            "CONTRIBUTING.md",
-            "SECURITY.md",
+            "docs/AGENT-INSTALL.md",
+            "docs/INSTALL.md",
+            ".github/CONTRIBUTING.md",
+            ".github/SECURITY.md",
             "CHANGELOG.md",
+            "docs/PLUGINS.md",
+            "docs/PLUGIN-AUTHORING.md",
+            "docs/MARKETPLACE-SPEC.md",
+            "docs/FEATURE-ROUTING.md",
+            "docs/COMPARISON.md",
+            "docs/COMPLIANCE.md",
             "platforms/README.md",
             "examples/README.md",
             "benchmark/README.md",
@@ -168,8 +194,8 @@ class ExamplesAndBenchmarkDocs(unittest.TestCase):
         self.assertEqual(missing, [], f"broken relative links: {missing}")
 
     def test_skill_and_docs_cover_unified_cli_and_install_simplicity(self):
-        install = (ROOT / "INSTALL.md").read_text(encoding="utf-8")
-        agent_install = (ROOT / "AGENT-INSTALL.md").read_text(encoding="utf-8")
+        install = (ROOT / "docs" / "INSTALL.md").read_text(encoding="utf-8")
+        agent_install = (ROOT / "docs" / "AGENT-INSTALL.md").read_text(encoding="utf-8")
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
         self.assertIn("## Choose Your 30-Second Setup", install)
         for persona in ("Web Chat", "Coding Agent", "CLI/Word Writer", "Team CI"):
@@ -190,19 +216,26 @@ class ExamplesAndBenchmarkDocs(unittest.TestCase):
         self.assertIn("dist/core/SKILL.md", readme)
         self.assertIn("dist/packs/academic-research.md", readme)
         for needle in (
-            "## 30-second quickstarts",
-            "## Comparison: generic prompt vs prompt-only rewriting skill vs Humanise",
-            "## Measured deterministic benchmark",
-            "benchmark/results/deterministic-baseline.md",
-            "python -B benchmark/scripts/run_deterministic_eval.py",
-            "## Platform compatibility and Track Changes",
+            "### Fast routes",
+            "docs/PLUGINS.md",
+            "docs/COMPARISON.md",
+            "docs/COMPLIANCE.md",
+            "docs/INSTALL.md",
             "74+ compatible agents",
             "npx skills add withkeshav/humanise",
             "python scripts/install.py --print-mcp-config opencode",
-            "GitHub Actions SARIF",
-            "EU AI Act Article 50",
         ):
             self.assertIn(needle, readme, needle)
+        comparison = (ROOT / "docs" / "COMPARISON.md").read_text(encoding="utf-8")
+        for needle in (
+            "## Measured deterministic benchmark",
+            "benchmark/results/deterministic-baseline.md",
+            "python -B benchmark/scripts/run_deterministic_eval.py",
+        ):
+            self.assertIn(needle, comparison, needle)
+        compliance = (ROOT / "docs" / "COMPLIANCE.md").read_text(encoding="utf-8")
+        for needle in ("EU AI Act Article 50", "not legal advice", "self-attested"):
+            self.assertIn(needle, compliance, needle)
         platforms = (ROOT / "platforms" / "README.md").read_text(encoding="utf-8")
         for needle in (
             "## Compatibility matrix",
@@ -246,7 +279,7 @@ class ExamplesAndBenchmarkDocs(unittest.TestCase):
         self.assertGreater(len(checked), 40)
 
     def test_platform_claims_register_and_scope_warning(self):
-        install = (ROOT / "INSTALL.md").read_text(encoding="utf-8")
+        install = (ROOT / "docs" / "INSTALL.md").read_text(encoding="utf-8")
         self.assertIn("Platform claims register", install)
         self.assertIn("2026-12-21", install)
         self.assertIn("Confirm install scope with the user", install)

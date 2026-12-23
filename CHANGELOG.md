@@ -4,7 +4,11 @@ All notable changes to Humanise are recorded here. The format follows [Keep a Ch
 
 ## [Unreleased]
 
-No unreleased changes yet.
+### Changed
+
+- Reorganized the repository root so only required entry points and platform files stay there: `README.md`, `LICENSE`, `CHANGELOG.md`, `CITATION.cff`, `plugin.json`, `mcp.json`, `hooks.json`, `.mcp.json`, and the installers. Moved project configuration to `config/`, detailed docs to `docs/`, and GitHub community files to `.github/`.
+- Simplified `README.md` into a shorter front door and moved capability comparison, benchmark tables, and compliance detail to `docs/COMPARISON.md` and `docs/COMPLIANCE.md`.
+- Simplified the public wiki pages and updated links to the new documentation paths.
 
 ## [0.1.6] - 2026-12-23
 

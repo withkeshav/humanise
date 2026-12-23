@@ -317,12 +317,12 @@ class Installer(unittest.TestCase):
             self.assertEqual((codex_dir / "custom.toml").read_text(encoding="utf-8"), "keep me")
 
     def test_manifest_drives_build_and_release_hashes(self):
-        manifest = json.loads((ROOT / "humanise.json").read_text(encoding="utf-8"))
+        manifest = json.loads((ROOT / "config" / "humanise.json").read_text(encoding="utf-8"))
         self.assertEqual(manifest["name"], "humanise")
         self.assertEqual(manifest["version"], "0.1.6")
         self.assertEqual(len(manifest["specialists"]), 11)
         self.assertEqual(manifest["skill_path"], "skills/humanise")
-        release = json.loads((ROOT / "release-manifest.json").read_text(encoding="utf-8"))
+        release = json.loads((ROOT / "config" / "release-manifest.json").read_text(encoding="utf-8"))
         self.assertEqual(release["version"], manifest["version"])
         self.assertIn("dist/humanise.zip", release["artifacts"])
         self.assertIn("dist/humanise.tar.gz", release["artifacts"])
@@ -340,7 +340,7 @@ class Installer(unittest.TestCase):
         self.assertIn("[build] PASS", proc.stdout)
 
     def test_portable_agent_plugin_manifest(self):
-        manifest = json.loads((ROOT / "humanise.json").read_text(encoding="utf-8"))
+        manifest = json.loads((ROOT / "config" / "humanise.json").read_text(encoding="utf-8"))
         portable = json.loads((ROOT / "plugin.json").read_text(encoding="utf-8"))
         allowed = {
             "$schema", "name", "version", "displayName", "description", "author",
@@ -765,7 +765,7 @@ class Installer(unittest.TestCase):
 
     def test_public_docs_have_no_em_dashes(self):
         files = [
-            "README.md", "INSTALL.md", "CHANGELOG.md", "CONTRIBUTING.md", "SECURITY.md", "CITATION.cff",
+            "README.md", "docs/INSTALL.md", "CHANGELOG.md", ".github/CONTRIBUTING.md", ".github/SECURITY.md", "CITATION.cff",
             "LICENSE", "install.sh", "install.ps1", ".gitignore", ".gitattributes",
             ".github/PULL_REQUEST_TEMPLATE.md", ".claude-plugin/plugin.json", ".claude-plugin/marketplace.json",
         ]
@@ -1152,7 +1152,7 @@ class InstallerFrictionPoints(unittest.TestCase):
 
 class InstallerTrust(unittest.TestCase):
     def test_installer_trust_and_scope_documented(self):
-        install = (ROOT / "INSTALL.md").read_text(encoding="utf-8")
+        install = (ROOT / "docs" / "INSTALL.md").read_text(encoding="utf-8")
         for needle in (
             "Confirm install scope with the user before writing outside the current project",
             "What is not verified",

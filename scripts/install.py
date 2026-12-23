@@ -77,7 +77,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-MANIFEST_PATH = ROOT / "humanise.json"
+MANIFEST_PATH = ROOT / "config" / "humanise.json"
 
 
 def load_manifest() -> dict:
@@ -139,7 +139,7 @@ FRONTMATTER_RE = re.compile(r"^---\n(.*?)\n---\n", re.DOTALL | re.MULTILINE)
 URL_RE = re.compile(r"https?://[^\s)\]>\"'`]*|(?<![A-Za-z])www\.[^\s)\]>\"'`]*", re.IGNORECASE)
 MAX_GEMINI_CHARS = int(MANIFEST["budgets"]["single_file_char_cap"])
 
-# Per-app bundles and specialists are defined in humanise.json so every generator and test reads one registry.
+# Per-app bundles and specialists are defined in config/humanise.json so every generator and test reads one registry.
 PLATFORM_LOCAL_DIRS = [tuple(item) for item in MANIFEST["platforms"]["local"]]
 PLATFORM_WEB_APPS = list(MANIFEST["platforms"]["web"])
 SPECIALISTS = MANIFEST["specialists"]

@@ -769,7 +769,7 @@ class GuardrailsAndScoreEval(unittest.TestCase):
             self.assertEqual(proc.returncode, 0, proc.stderr)
             summary = json.loads((run_dir / "summary.json").read_text(encoding="utf-8"))
             metadata = summary["metadata"]
-            configured_version = json.loads((ROOT / "humanise.json").read_text(encoding="utf-8"))["version"]
+            configured_version = json.loads((ROOT / "config" / "humanise.json").read_text(encoding="utf-8"))["version"]
             self.assertEqual(metadata["humanise_version"], configured_version)
             self.assertEqual(metadata["model"], "test-model")
             self.assertEqual(metadata["git_sha"], self.score_eval._git_sha())

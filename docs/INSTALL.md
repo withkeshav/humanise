@@ -1,8 +1,8 @@
 # Install Humanise
 
-Humanise is a writing and language voice and integrity skill by Keshav Maheshwari. It never invents facts, names, numbers, or citations. See [README](README.md) for what it does and what it refuses to do.
+Humanise is a writing and language voice and integrity skill by Keshav Maheshwari. It never invents facts, names, numbers, or citations. See [README](../README.md) for what it does and what it refuses to do.
 
-Every supported local app and several web apps have a folder under [`platforms/`](platforms/) with the exact file or folder to use and a short README. ChatGPT on the web and chats without skill support use the shared packages under `dist/`. Open [`platforms/README.md`](platforms/README.md) to pick your app. The claims register at the end of this file records each install claim, its official source, and the date checked.
+Every supported local app and several web apps have a folder under [`platforms/`](../platforms/) with the exact file or folder to use and a short README. ChatGPT on the web and chats without skill support use the shared packages under `dist/`. Open [`platforms/README.md`](../platforms/README.md) to pick your app. The claims register at the end of this file records each install claim, its official source, and the date checked.
 
 ## Choose Your 30-Second Setup
 
@@ -137,7 +137,7 @@ python skills/humanise/scripts/humanise.py mcp
 
 ### Plugins and Tier 2 extensions
 
-Public Humanise loads declarative plugins from `HUMANISE_PLUGIN_DIR` or `~/.config/humanise/plugins` (Windows `%USERPROFILE%\.config\humanise\plugins`). A pack is a folder with `plugin.json` and optional Markdown overlays; it adds glossaries, protected defined terms, house-style lint settings, phrase or regex lint rules, and specialist overlays. It never runs code. Use `humanise.py plugin init`, `plugin verify --json`, `plugin list`, `plugin profile`, and `plugin doctor`, or `--no-plugins` for deterministic runs. See [PLUGINS.md](PLUGINS.md), [docs/PLUGIN-AUTHORING.md](docs/PLUGIN-AUTHORING.md), and [docs/FEATURE-ROUTING.md](docs/FEATURE-ROUTING.md).
+Public Humanise loads declarative plugins from `HUMANISE_PLUGIN_DIR` or `~/.config/humanise/plugins` (Windows `%USERPROFILE%\.config\humanise\plugins`). A pack is a folder with `plugin.json` and optional Markdown overlays; it adds glossaries, protected defined terms, house-style lint settings, phrase or regex lint rules, and specialist overlays. It never runs code. Use `humanise.py plugin init`, `plugin verify --json`, `plugin list`, `plugin profile`, and `plugin doctor`, or `--no-plugins` for deterministic runs. See [PLUGINS.md](PLUGINS.md), [PLUGIN-AUTHORING.md](PLUGIN-AUTHORING.md), and [FEATURE-ROUTING.md](FEATURE-ROUTING.md).
 
 Code-level extensions use inverted control outside the public skill folder: import `humanise_api.py` or compose public MCP tools with `humanise_mcp.get_tool_definitions()` and `dispatch_tool()`. They keep their own CLI or MCP server, dependencies, and private data. Humanise does not download or auto-install plugins.
 
@@ -147,7 +147,7 @@ Static Agent Plugins 1.1.0 manifests use the single command token `python`, beca
 
 ## Installer behaviour and trust
 
-- **Version pinning:** `install.sh` accepts `--ref REF`; `install.ps1` accepts `-Ref REF`. Both also read `HUMANISE_REF`. The default is `latest`, which downloads the published release asset from GitHub Releases (`humanise.tar.gz` for shell, `humanise.zip` for PowerShell). Pass a release tag such as `v0.1.4` to pin a release, or `main`, a branch, or a commit hash to use the source archive. The `irm ... | iex` form cannot take script flags; set `HUMANISE_REF` and `HUMANISE_SHA256` in the environment before running it.
+- **Version pinning:** `install.sh` accepts `--ref REF`; `install.ps1` accepts `-Ref REF`. Both also read `HUMANISE_REF`. The default is `latest`, which downloads the published release asset from GitHub Releases (`humanise.tar.gz` for shell, `humanise.zip` for PowerShell). Pass a release tag such as `v0.1.6` to pin a release, or `main`, a branch, or a commit hash to use the source archive. The `irm ... | iex` form cannot take script flags; set `HUMANISE_REF` and `HUMANISE_SHA256` in the environment before running it.
 - **Checksum verification:** release downloads verify against the release `SHA256SUMS.txt` by default before extraction. Pass `--sha256 HASH` to `install.sh`, `-Sha256 HASH` to `install.ps1`, or set `HUMANISE_SHA256` to verify a specific digest instead. Shell installs use `sha256sum`, `shasum`, or `openssl`; Windows uses `Get-FileHash`. A mismatch stops the install after download and before extraction. The two release assets have different digests. Source archives from branches or commits verify only when a SHA-256 digest is supplied. Release asset download failures now fail closed instead of silently using an unverified source archive. For an old release that lacks installer assets, pass `--allow-source-fallback` (or `-AllowSourceFallback`) or set `HUMANISE_ALLOW_SOURCE_FALLBACK=1` to opt in explicitly; the installer prints a warning before using the unverified source archive.
 - **What is not verified and when downloads happen:** there is no GPG signature, signed release attestation, or pinned TLS certificate check. `SHA256SUMS.txt` comes from the same GitHub release, so it detects corrupted or mismatched downloads but does not provide an independent trust anchor beyond GitHub TLS. Branch archives and the `main` fallback can change between runs. `--source` local installs skip the download and checksum. Running a copy of `install.sh` or `install.ps1` from a repository checkout also auto-detects the adjacent `skills/humanise/` folder and installs from it without downloading, so `--ref`/`-Ref` and `--sha256`/`-Sha256` do not apply in that case; run the script from another folder or use the one-line pipe to force the download. The Python installer works from a local checkout, makes no network requests, and downloads nothing. Always read a piped installer before running it.
 - **Updates and local edits:** each run replaces the installed `humanise` folder in every selected target and replaces only matching `humanise_*.toml` Codex custom agents in selected Codex agent folders. Local edits inside an installed copy are overwritten and not merged; keep custom changes in a fork or source checkout. Add `--backup` to `install.sh`, `-Backup` to `install.ps1`, or `--backup` to `scripts/install.py` to copy the previous installed folder to `HUMANISE_BACKUP_DIR` or `~/.humanise/backups/` before replacing it, and to save existing `humanise_*.toml` Codex agents under `humanise-codex-agents-<timestamp>/`. Backup folders use a UTC timestamp.
@@ -160,7 +160,7 @@ Static Agent Plugins 1.1.0 manifests use the single command token `python`, beca
 
 ### Claude Desktop, claude.ai, and Cowork
 
-The recommended route installs the authored plugin from this repository and enables updates from GitHub. See [`platforms/claude-desktop/README.md`](platforms/claude-desktop/README.md).
+The recommended route installs the authored plugin from this repository and enables updates from GitHub. See [`platforms/claude-desktop/README.md`](../platforms/claude-desktop/README.md).
 
 1. Open **Plugins** in the sidebar, or go to [claude.ai/customize/plugins](https://claude.ai/customize/plugins). If the sidebar shows **Customize**, open **Customize > Plugins**.
 2. Select **Add > Add marketplace** and enter `withkeshav/humanise` or `https://github.com/withkeshav/humanise`. On Team and Enterprise plans, an Owner may need to allow personal marketplaces.
@@ -193,11 +193,11 @@ Claude Duet runs on your Claude account. Memory, skills, and connectors set up i
 2. Make sure the plugin is turned on for your account.
 3. Open Claude Duet or go to `claude.ai/duet` and ask for Humanise in a task or thread.
 
-See [`platforms/claude-duet/README.md`](platforms/claude-duet/README.md).
+See [`platforms/claude-duet/README.md`](../platforms/claude-duet/README.md).
 
 ### Claude Code
 
-See [`platforms/claude-code/README.md`](platforms/claude-code/README.md).
+See [`platforms/claude-code/README.md`](../platforms/claude-code/README.md).
 
 Plugin marketplace (includes the skill and eleven subagents):
 
@@ -221,7 +221,7 @@ For one project, copy `skills/humanise` to `<project>/.claude/skills/humanise` a
 
 ### Codex
 
-See [`platforms/codex/README.md`](platforms/codex/README.md).
+See [`platforms/codex/README.md`](../platforms/codex/README.md).
 
 Codex CLI and the IDE extension read `.agents/skills` in the current folder and each parent up to the repository root, plus `~/.agents/skills` for the current user. Copy `skills/humanise` to `~/.agents/skills/humanise` or a project's `.agents/skills/humanise`.
 
@@ -231,7 +231,7 @@ Invoke with `$humanise` in Codex CLI or the IDE extension, or run `/skills` and 
 
 ### Cursor and Grok Build Agents Window
 
-See [`platforms/cursor/README.md`](platforms/cursor/README.md).
+See [`platforms/cursor/README.md`](../platforms/cursor/README.md).
 
 Copy `skills/humanise` to `~/.cursor/skills/humanise` or a project's `.cursor/skills/humanise`. In a monorepo, a nested `.cursor/skills/` folder is scoped to files inside that subfolder. Both Cursor and the Grok Build Agents Window also read `.agents/skills/` and `~/.agents/skills/`, and both read `.claude/skills/` and `.codex/skills/` compatibility folders.
 
@@ -239,19 +239,19 @@ Personal skills in `~/.cursor/skills/` stay local until you turn on **Sync Skill
 
 ### Grok CLI (Grok Build Terminal UI)
 
-See [`platforms/grok-cli/README.md`](platforms/grok-cli/README.md).
+See [`platforms/grok-cli/README.md`](../platforms/grok-cli/README.md).
 
 Copy `skills/humanise` to `~/.grok/skills/humanise` or a project's `.grok/skills/humanise`. The Terminal UI discovers `./.grok/skills/` by walking up to the repository root, plus `~/.grok/skills/` and the shared `~/.agents/skills/` folder. The repository installer writes both the shared copy and `.grok/skills` when Grok is detected. Use `/humanise`, or open `/skills` to inspect loaded skills.
 
 ### OpenCode
 
-See [`platforms/opencode/README.md`](platforms/opencode/README.md).
+See [`platforms/opencode/README.md`](../platforms/opencode/README.md).
 
 Copy `skills/humanise` to `~/.config/opencode/skills/humanise` or a project's `.opencode/skills/humanise`. OpenCode also reads `.claude/skills/`, `.agents/skills/`, `~/.claude/skills/`, and `~/.agents/skills/` for compatibility. Ask for the Humanise skill by name or mention it as a skill where supported. The optional linter can run with `python .../scripts/lint.py <file>`.
 
 ### Hermes Agent
 
-See [`platforms/hermes/README.md`](platforms/hermes/README.md).
+See [`platforms/hermes/README.md`](../platforms/hermes/README.md).
 
 Hermes keeps all skills in `$HERMES_HOME/skills/`. When `HERMES_HOME` is unset, the default is `~/.hermes/skills/` on POSIX and `$HOME\AppData\Local\hermes\skills\` on Windows; the repository installer, `humanise.py doctor`, `scripts/release_check.py --check-installed`, `install.py --uninstall`, and `--print-mcp-config hermes` all honour it. Copy `skills/humanise` there, or use the repository installer. For a project, copy the skill to `<project>/.hermes/skills/humanise` or `<project>/.agents/skills/humanise`, then run `hermes skills trust` once from inside the repository. Hermes does not load project skills from a clone until the repository is trusted.
 
@@ -259,7 +259,7 @@ Verify with `hermes skills list` or `/skills`. Invoke `/humanise Your task...`. 
 
 ### Gemini web app
 
-See [`platforms/gemini-web-app/README.md`](platforms/gemini-web-app/README.md). Gemini does not document a repository URL import. Download and upload the exact file `platforms/gemini-web-app/SKILL.md`.
+See [`platforms/gemini-web-app/README.md`](../platforms/gemini-web-app/README.md). Gemini does not document a repository URL import. Download and upload the exact file `platforms/gemini-web-app/SKILL.md`.
 
 1. Go to [gemini.google.com](https://gemini.google.com) and sign in.
 2. Open **Customise > Skills** (Google's docs use **Customize**). If it is hidden, open **More** first.
@@ -271,7 +271,7 @@ The compact web edition keeps the skill instructions, integrity audit, submissio
 
 ### Grok web app
 
-See [`platforms/grok-web-app/README.md`](platforms/grok-web-app/README.md).
+See [`platforms/grok-web-app/README.md`](../platforms/grok-web-app/README.md).
 
 1. Go to [grok.com](https://grok.com) or open the Grok app and sign in.
 2. Open **Skills** under **Settings** or **Customise**; labels vary by build and no official web help page documents the exact menu.
@@ -283,7 +283,7 @@ Grok web has no documented GitHub sync for personal skills. Update the skill by 
 
 ### Antigravity
 
-See [`platforms/antigravity/README.md`](platforms/antigravity/README.md).
+See [`platforms/antigravity/README.md`](../platforms/antigravity/README.md).
 
 Antigravity defaults to `.agents/skills` and still reads the legacy `.agent/skills` folder. Copy `skills/humanise` to a project's `.agents/skills/humanise`, or copy the folder to `~/.gemini/config/skills/humanise` for user-wide use. Antigravity also reads `~/.agents/skills/`; `~/.gemini/config/skills/` takes precedence for user installs. The repository installer writes the shared `~/.agents/skills/humanise` copy and adds `~/.gemini/config/skills/humanise` when Antigravity is detected. Invoke `/humanise` where supported, or ask for the Humanise skill.
 

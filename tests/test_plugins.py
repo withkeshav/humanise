@@ -432,7 +432,7 @@ class PluginHostTests(unittest.TestCase):
             with tarfile.open(ROOT / "dist" / "humanise.tar.gz") as handle:
                 tar_names = handle.getnames()
             self.assertFalse(any("private-sentinel" in name for name in tar_names))
-            manifest = (ROOT / "release-manifest.json").read_text(encoding="utf-8")
+            manifest = (ROOT / "config" / "release-manifest.json").read_text(encoding="utf-8")
             self.assertNotIn("private-sentinel", manifest)
             self.assertNotIn(str(sentinel), manifest)
 

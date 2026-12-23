@@ -274,7 +274,7 @@ class FreshUserUsabilityTests(unittest.TestCase):
 
     def test_minimum_python_version_is_consistent(self):
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
-        install = (ROOT / "INSTALL.md").read_text(encoding="utf-8")
+        install = (ROOT / "docs" / "INSTALL.md").read_text(encoding="utf-8")
         ci = (ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
         self.assertIn("Python 3.9 or newer", readme)
         self.assertIn("Python 3.9 or newer", install)

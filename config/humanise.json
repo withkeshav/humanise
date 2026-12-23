@@ -152,5 +152,5 @@
     "core_edition_bytes": 24000,
     "pack_bytes": 64000
   },
-  "release_manifest": "release-manifest.json"
+  "release_manifest": "config/release-manifest.json"
 }

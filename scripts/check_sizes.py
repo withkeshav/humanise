@@ -14,7 +14,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-MANIFEST = json.loads((ROOT / "humanise.json").read_text(encoding="utf-8"))
+MANIFEST = json.loads((ROOT / "config" / "humanise.json").read_text(encoding="utf-8"))
 SKILL = ROOT / MANIFEST["skill_path"] / "SKILL.md"
 WEB_SKILL = ROOT / "dist" / "gemini" / "humanise" / "SKILL.md"
 
