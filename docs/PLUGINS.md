@@ -35,7 +35,7 @@ Use the global `--no-plugins` flag, or set `HUMANISE_NO_PLUGINS=1`, for determin
   "license": "MIT",
   "tags": ["glossary", "house-style"],
   "tier": "declarative",
-  "min_humanise_version": "0.1.6",
+  "min_humanise_version": "0.1.7",
   "compliance_scope": ["domain-glossary", "house-style"],
   "contributes": {
     "glossary": [

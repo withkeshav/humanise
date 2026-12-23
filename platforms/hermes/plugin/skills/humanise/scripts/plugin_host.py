@@ -827,9 +827,9 @@ def _validate_common_manifest(manifest: dict, root: Path) -> tuple[str, str]:
     min_version = manifest.get("min_humanise_version")
     if min_version is not None and (not isinstance(min_version, str) or not SEMVER_RE.fullmatch(min_version)):
         raise PluginError(
-            "min_humanise_version must look like 0.1.6",
+            "min_humanise_version must look like 0.1.7",
             field="min_humanise_version", code="invalid_version",
-            suggested_fix='Use a three-part semantic version string such as "0.1.6".',
+            suggested_fix='Use a three-part semantic version string such as "0.1.7".',
         )
     scopes = manifest.get("compliance_scope")
     if scopes is not None:
@@ -1592,7 +1592,7 @@ def _base_manifest(name: str, description: str, **extra) -> dict:
         "license": "MIT",
         "tags": [],
         "tier": "declarative",
-        "min_humanise_version": "0.1.6",
+        "min_humanise_version": "0.1.7",
         "compliance_scope": [],
         "contributes": {},
     }

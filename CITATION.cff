@@ -6,7 +6,7 @@ type: software
 authors:
   - family-names: Maheshwari
     given-names: Keshav
-version: 0.1.6
+version: 0.1.7
 date-released: 2026-12-23
 license: MIT
 url: "https://github.com/withkeshav/humanise"

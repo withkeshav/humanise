@@ -1,6 +1,6 @@
 # Humanise static plugin registry specification
 
-Version `0.1.6` reserves marketplace-ready metadata and a static registry format so a community plugin marketplace can launch later without breaking existing packs. Humanise itself performs no plugin downloads, network requests, or automatic updates.
+Version `0.1.7` reserves marketplace-ready metadata and a static registry format so a community plugin marketplace can launch later without breaking existing packs. Humanise itself performs no plugin downloads, network requests, or automatic updates.
 
 ## Registry schema
 
@@ -25,11 +25,11 @@ The registry is a static JSON document validated by [`schemas/registry.schema.js
       "repository": "https://example.com/acme/editorial-style",
       "tags": ["glossary", "house-style"],
       "compliance_scope": ["domain-glossary", "house-style"],
-      "min_humanise_version": "0.1.6",
+      "min_humanise_version": "0.1.7",
       "path": "packs/com.acme.editorial-style",
       "manifest_url": "https://example.com/registry/packs/com.acme.editorial-style/plugin.json",
       "tier_scope": "domain-glossary, house-style",
-      "verified_with": "Humanise 0.1.6; plugin verify PASS; Hermes wording gate safe",
+      "verified_with": "Humanise 0.1.7; plugin verify PASS; Hermes wording gate safe",
       "hermes_wording_gate": "safe",
       "maintainer": "ACME Editorial",
       "deprecated": false

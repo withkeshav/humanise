@@ -40,7 +40,7 @@ import metadata_check  # noqa: E402
 import similarity  # noqa: E402
 
 SERVER_NAME = "humanise"
-SERVER_VERSION = "0.1.6"
+SERVER_VERSION = "0.1.7"
 DEFAULT_PROTOCOL_VERSION = "2025-11-25"
 SUPPORTED_PROTOCOL_VERSIONS = ("2024-11-05", "2025-03-26", "2025-06-18", "2025-11-25")
 

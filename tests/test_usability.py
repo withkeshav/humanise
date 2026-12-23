@@ -150,7 +150,7 @@ class FreshUserUsabilityTests(unittest.TestCase):
                 item for item in report["installed_copies"]
                 if Path(item["path"]).resolve() == hermes_copy.resolve()
             )
-            self.assertEqual(hermes_entry["version"], "0.1.6")
+            self.assertEqual(hermes_entry["version"], "0.1.7")
             self.assertEqual(report["codex_agents"]["detected"], True)
             self.assertTrue(report["codex_agents"]["healthy"])
             self.assertEqual(len(report["codex_agents"]["present"]), 11)
@@ -192,7 +192,7 @@ class FreshUserUsabilityTests(unittest.TestCase):
             shutil.copytree(HUMANISE_CLI_PATH.parent.parent, older)
             skill_md = older / "SKILL.md"
             skill_md.write_text(
-                skill_md.read_text(encoding="utf-8").replace('version: "0.1.6"', 'version: "0.1.5"'),
+                skill_md.read_text(encoding="utf-8").replace('version: "0.1.7"', 'version: "0.1.5"'),
                 encoding="utf-8",
             )
             symlink_checked = False

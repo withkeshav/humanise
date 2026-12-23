@@ -4,6 +4,8 @@ All notable changes to Humanise are recorded here. The format follows [Keep a Ch
 
 ## [Unreleased]
 
+## [0.1.7] - 2026-12-23
+
 ### Changed
 
 - Reorganized the repository root so only required entry points and platform files stay there: `README.md`, `LICENSE`, `CHANGELOG.md`, `CITATION.cff`, `plugin.json`, `mcp.json`, `hooks.json`, `.mcp.json`, and the installers. Moved project configuration to `config/`, detailed docs to `docs/`, and GitHub community files to `.github/`.
@@ -18,7 +20,7 @@ All notable changes to Humanise are recorded here. The format follows [Keep a Ch
 - Expanded `lint.py` with curly apostrophes in negations, past-tense stock words, zero-width-split slop detection, dash-variant detection, curly-quote masking, fenced-code triad exclusion, the `academic` profile, and relative URI-encoded SARIF paths. Made `README.md` lint-clean.
 - Removed clause-wide masking from Level 3 legal and finance patchwriting checks so verbatim copies stay visible, fixed APA narrative `&` author parsing and secondary `as cited in` citation checking, and corrected the offline DOI docstring.
 - Fixed `disclosure.py` so invisible characters cannot bypass unsupported-claim checks and negated statements are not rejected.
-- Fixed `hygiene.py --clean --in-place` to refuse symlinks and non-UTF-8 input, write atomically without predictable temporary names, preserve file mode, and leave protected `U+2028`/`U+2029` unchanged. Tightened tag-sequence and variation-selector/ZWJ handling.
+- Fixed `hygiene.py --clean --in-place` to refuse symlinks and non-UTF-8 input, write atomically without predictable temporary names, preserve file mode, and leave protected `U+2028`/`U+2029` unchanged. Tightened tag-sequence and variation-selector/ZWJ handling, including a crash on a leading variation selector.
 - Hardened `plugin_host.py` regex-risk checks against optional-repetition and possessive/chained quantifiers, decoded JSON escape scanning for blocked characters and wording, whitespace-normalised wording checks, extension pack file and symlink hygiene, merged lint config without weakening stricter em dash rules, and fixed the extension template for `HUMANISE_HOST_DIR=.../scripts` and clean exit code `2` on startup failure.
 - Updated the plugin schema with the `academic` profile and valid `compliance_scope` values.
 - Confined `hook_runner.py` to files under the hook working folder with a size limit.
@@ -231,7 +233,8 @@ All notable changes to Humanise are recorded here. The format follows [Keep a Ch
 - Python installer with automatic user-wide folder detection and `--all`, `--project`, `--target`, `--gemini`/`--web`, and `--zip`.
 - Unit tests, GitHub Actions CI, MIT licence, README, contributing guide, security policy, citation file, issue and pull request templates, and GitHub wiki.
 
-[Unreleased]: https://github.com/withkeshav/humanise/compare/v0.1.6...HEAD
+[Unreleased]: https://github.com/withkeshav/humanise/compare/v0.1.7...HEAD
+[0.1.7]: https://github.com/withkeshav/humanise/releases/tag/v0.1.7
 [0.1.6]: https://github.com/withkeshav/humanise/releases/tag/v0.1.6
 [0.1.5]: https://github.com/withkeshav/humanise/releases/tag/v0.1.5
 [0.1.4]: https://github.com/withkeshav/humanise/releases/tag/v0.1.4

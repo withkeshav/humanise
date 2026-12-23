@@ -24,7 +24,7 @@ sys.dont_write_bytecode = True
 
 SCHEMA_VERSION = 1
 TOOL_NAME = "humanise-hygiene"
-VERSION = "0.1.6"
+VERSION = "0.1.7"
 MAX_INPUT_BYTES = 4_000_000
 
 BIDI_OVERRIDES = {0x202A, 0x202B, 0x202C, 0x202D, 0x202E, 0x2066, 0x2067, 0x2068, 0x2069}

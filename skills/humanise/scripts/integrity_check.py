@@ -31,7 +31,7 @@ sys.dont_write_bytecode = True
 FORMATS = ("text", "json", "sarif")
 LEVELS = (0, 1, 2, 3)
 DOMAINS = ("general", "academic", "legal", "finance", "technical")
-USER_AGENT = "Humanise/0.1.6 (+https://github.com/withkeshav/humanise)"
+USER_AGENT = "Humanise/0.1.7 (+https://github.com/withkeshav/humanise)"
 DOI_RE = re.compile(r"\b10\.\d{4,9}/[-._;()/:A-Za-z0-9]+", re.IGNORECASE)
 YEAR_RE = re.compile(r"\b((?:19|20)\d{2}[a-z]?)\b", re.IGNORECASE)
 TOKEN_RE = re.compile(r"[^\W\d_]+(?:[-'’][^\W\d_]+)*", re.UNICODE)
@@ -836,7 +836,7 @@ def to_sarif(result: dict, draft_name: str = "<text>") -> dict:
                 "tool": {
                     "driver": {
                         "name": "Humanise Integrity Check",
-                        "version": "0.1.6",
+                        "version": "0.1.7",
                         "informationUri": "https://github.com/withkeshav/humanise",
                         "rules": [rules[key] for key in sorted(rules)],
                     }
