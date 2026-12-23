@@ -1,5 +1,6 @@
 import json
 import os
+import random
 import stat
 import subprocess
 import sys
@@ -172,6 +173,13 @@ class HygieneCliTests(unittest.TestCase):
 
 
 class HygieneSafetyRegressionTests(unittest.TestCase):
+    def test_variation_selector_at_start_does_not_crash_analysis(self):
+        for sample in ("\ufe0ftext", "\ufe0f", "\u200dtext", "\u2764\ufe0f\ufe0f"):
+            with self.subTest(sample=repr(sample)):
+                report = hygiene.analyse(sample)
+                self.assertIn("findings", report)
+                hygiene.clean(sample)
+
     def test_clean_preserves_protected_line_separators_and_tag_security(self):
         text = 'Quote "keep\u2028here" outside\u2028broken\n'
         cleaned = hygiene.clean(text)["text"]
@@ -206,6 +214,24 @@ class HygieneSafetyRegressionTests(unittest.TestCase):
             refused = run_cli(str(utf16), "--clean", "--in-place")
             self.assertEqual(refused.returncode, 2)
             self.assertEqual(utf16.read_bytes(), raw)
+
+
+class HygieneFuzzRegressionTests(unittest.TestCase):
+    def test_random_unicode_mixes_do_not_crash_analysis_or_cleaning(self):
+        random.seed(20261223)
+        pool = [
+            "a", " ", "\n", "`c\u200b`", '"q\u200b"', "https://x.test/a\u200b",
+            "\u200b", "\u200c", "\u200d", "\u2060", "\u00ad", "\ufeff", "\u202e",
+            "\u2028", "\u2029", "\u2764", "\ufe0f", "\ufe0e", "\U0001F468", "\U0001F3F4",
+            "\U000E0061", "\U000E0067", "\U000E0062", "\U000E0065", "\U000E006E", "\U000E007F",
+            "\u0915", "\u094d", "\u0301", "\ue000", "\ufffd", "1", "#", "*", "\u20e3",
+        ]
+        for _ in range(120):
+            sample = "".join(random.choice(pool) for _ in range(random.randint(0, 28)))
+            report = hygiene.analyse(sample)
+            self.assertIn("findings", report)
+            cleaned = hygiene.clean(sample)
+            self.assertIn("text", cleaned)
 
 
 if __name__ == "__main__":

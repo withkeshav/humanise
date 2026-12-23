@@ -391,7 +391,8 @@ def _analyse(text: str, source: str = "<text>", config: dict | None = None) -> d
             )
             keycap_selector = (
                 cp == 0xFE0F
-                and (chr(prev_cp) in "0123456789#*")
+                and prev_cp >= 0
+                and chr(prev_cp) in "0123456789#*"
                 and idx + 1 < len(text)
                 and ord(text[idx + 1]) == 0x20E3
             )
