@@ -396,6 +396,22 @@ class HookRunnerTests(unittest.TestCase):
         self.assertEqual(proc.returncode, 0, proc.stderr)
         self.assertEqual(proc.stdout, "")
 
+    def test_paths_outside_cwd_and_oversized_files_are_ignored(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            outside = Path(tmp) / "outside.md"
+            outside.write_text("In today's fast-paced world, we delve into robust tooling.", encoding="utf-8")
+            payload = self.claude_payload(outside)
+            proc = self.run_hook("claude-code", payload)
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            self.assertEqual(proc.stdout, "")
+            huge = self.root / "huge.md"
+            huge.write_text("In today's fast-paced world, we delve into robust tooling.\n" * 20000, encoding="utf-8")
+            self.assertGreater(huge.stat().st_size, 1_000_000)
+            payload2 = self.claude_payload(huge)
+            proc2 = self.run_hook("claude-code", payload2)
+            self.assertEqual(proc2.returncode, 0, proc2.stderr)
+            self.assertEqual(proc2.stdout, "")
+
     def test_invalid_protocol_argument_rejected(self):
         proc = subprocess.run(
             [sys.executable, str(HOOK_RUNNER_PATH), "--protocol", "unknown"],

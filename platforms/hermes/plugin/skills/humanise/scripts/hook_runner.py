@@ -25,6 +25,7 @@ sys.dont_write_bytecode = True
 import lint  # noqa: E402
 
 PROSE_SUFFIXES = {".md", ".txt", ".tex", ".rst", ".mdx"}
+MAX_FILE_BYTES = 1_000_000
 SKIP_NAMES = {"changelog.md"}
 SKIP_LOCKFILES = {
     "package-lock.json", "yarn.lock", "pnpm-lock.yaml", "cargo.lock", "poetry.lock",
@@ -94,9 +95,16 @@ def _read_text(path: Path) -> str:
         return path.read_text(encoding="cp1252", errors="replace")
 
 
+def _within(base: Path, path: Path) -> bool:
+    return path == base or base in path.parents
+
+
 def lint_payload(payload: dict) -> str:
     cwd_value = payload.get("cwd")
-    base = Path(cwd_value) if isinstance(cwd_value, str) and cwd_value.strip() else Path.cwd()
+    try:
+        base = Path(cwd_value).expanduser().resolve() if isinstance(cwd_value, str) and cwd_value.strip() else Path.cwd().resolve()
+    except OSError:
+        base = Path.cwd().resolve()
     files: list[tuple[Path, list[str]]] = []
     for raw_path in extract_paths(payload):
         path = Path(raw_path).expanduser()
@@ -106,11 +114,13 @@ def lint_payload(payload: dict) -> str:
             path = path.resolve()
         except OSError:
             continue
-        if not path.is_file() or not is_prose_file(path):
+        if not _within(base, path) or not path.is_file() or not is_prose_file(path):
             continue
         try:
+            if path.stat().st_size > MAX_FILE_BYTES:
+                continue
             config = lint.load_lint_config(path)
-        except ValueError:
+        except (OSError, ValueError):
             config = dict(lint.DEFAULT_CONFIG)
         try:
             result = lint.analyse(_read_text(path), source=str(path), config=config)

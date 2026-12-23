@@ -662,5 +662,51 @@ class DocxRedlineTests(unittest.TestCase):
             self.assertIn("timestamp", bad_ts.stderr)
 
 
+class DocxRedlineSafetyRegressionTests(unittest.TestCase):
+    def test_xml_illegal_control_characters_are_rejected_without_output(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            original = root / "original.docx"
+            revised = root / "revised.md"
+            output = root / "out.docx"
+            make_docx(original, para("Clean text."))
+            revised.write_text("Bad\x0btext.\n", encoding="utf-8")
+            proc = run_cli("--original", str(original), "--revised", str(revised), "--out", str(output))
+            self.assertEqual(proc.returncode, 2, proc.stdout + proc.stderr)
+            self.assertIn("XML-illegal character", proc.stderr)
+            self.assertFalse(output.exists())
+            self.assertEqual(list(root.glob(".humanise-redline-*")), [])
+
+    def test_unsafe_zip_entry_and_dtd_are_rejected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            good = root / "good.docx"
+            make_docx(good, para("Some text."))
+            revised = root / "revised.md"
+            revised.write_text("Some text.\n", encoding="utf-8")
+            traversal = root / "traversal.docx"
+            with zipfile.ZipFile(good, "r") as source, zipfile.ZipFile(traversal, "w") as target:
+                for info in source.infolist():
+                    target.writestr(info, source.read(info.filename))
+                target.writestr("../evil.txt", "bad")
+            proc = run_cli("--original", str(traversal), "--revised", str(revised), "--out", str(root / "out1.docx"))
+            self.assertEqual(proc.returncode, 2)
+            self.assertIn("unsafe ZIP entry path", proc.stderr)
+            doctype = root / "doctype.docx"
+            with zipfile.ZipFile(good, "r") as source, zipfile.ZipFile(doctype, "w") as target:
+                for info in source.infolist():
+                    data = source.read(info.filename)
+                    if info.filename == "word/document.xml":
+                        data = data.replace(
+                            b"<w:document",
+                            b'<!DOCTYPE x [<!ENTITY e "a">]><w:document',
+                            1,
+                        )
+                    target.writestr(info, data)
+            proc2 = run_cli("--original", str(doctype), "--revised", str(revised), "--out", str(root / "out2.docx"))
+            self.assertEqual(proc2.returncode, 2)
+            self.assertIn("DOCTYPE or ENTITY", proc2.stderr)
+
+
 if __name__ == "__main__":
     unittest.main()

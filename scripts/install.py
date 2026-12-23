@@ -71,6 +71,7 @@ import struct
 import subprocess
 import sys
 import tarfile
+import tempfile
 import zipfile
 import zlib
 from datetime import datetime, timezone
@@ -119,20 +120,70 @@ def _remove_installed_path(path: Path) -> None:
         shutil.rmtree(path)
 
 
-def _copy_skill_tree(source: Path, destination: Path) -> None:
-    """Copy a skill tree with LF-normalized text files; replacement is atomic enough for local builds."""
+def _atomic_write_bytes(path: Path, data: bytes) -> None:
+    path = Path(path).resolve()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd, temp_name = tempfile.mkstemp(prefix=f".{path.name[:24]}-", suffix=".tmp", dir=str(path.parent))
+    temp_path = Path(temp_name)
+    try:
+        with os.fdopen(fd, "wb") as handle:
+            handle.write(data)
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(temp_path, path)
+    except Exception:
+        try:
+            temp_path.unlink()
+        except OSError:
+            pass
+        raise
+
+
+def _replace_path(staged: Path, destination: Path) -> None:
+    """Move staged onto destination, restoring the old path if the swap fails."""
+    destination = Path(destination)
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    backup: Path | None = None
     if destination.is_symlink() or destination.exists():
-        _remove_installed_path(destination)
-    for path in sorted(source.rglob("*")):
-        if any(part in {"__pycache__", ".DS_Store"} for part in path.relative_to(source).parts):
-            continue
-        if path.is_dir():
-            continue
-        if path.suffix == ".pyc":
-            continue
-        target = destination / path.relative_to(source)
-        target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_bytes(_normalized_bytes(path))
+        fd, backup_name = tempfile.mkstemp(prefix=f".{destination.name}-old-", dir=str(destination.parent))
+        os.close(fd)
+        os.unlink(backup_name)
+        backup = Path(backup_name)
+        os.replace(destination, backup)
+    try:
+        os.replace(staged, destination)
+    except Exception:
+        if backup is not None and (backup.is_symlink() or backup.exists()):
+            try:
+                os.replace(backup, destination)
+            except OSError:
+                pass
+        raise
+    if backup is not None and (backup.is_symlink() or backup.exists()):
+        _remove_installed_path(backup)
+
+
+def _copy_skill_tree(source: Path, destination: Path) -> None:
+    """Copy a skill tree with LF-normalized text files into a sibling staging folder, then swap it in."""
+    destination = Path(destination)
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    staging = Path(tempfile.mkdtemp(prefix=f".{destination.name}-", dir=str(destination.parent)))
+    try:
+        for path in sorted(source.rglob("*")):
+            if any(part in {"__pycache__", ".DS_Store"} for part in path.relative_to(source).parts):
+                continue
+            if path.is_dir():
+                continue
+            if path.suffix == ".pyc":
+                continue
+            target = staging / path.relative_to(source)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(_normalized_bytes(path))
+        _replace_path(staging, destination)
+    except Exception:
+        if staging.exists():
+            shutil.rmtree(staging, ignore_errors=True)
+        raise
 
 NAME_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 FRONTMATTER_RE = re.compile(r"^---\n(.*?)\n---\n", re.DOTALL | re.MULTILINE)
@@ -373,11 +424,11 @@ def install_codex_agents(agents_root: Path, backup: bool = False, dry_run: bool 
         print(f"  backed up previous Codex custom agents to {backup_path}")
     agents_root.mkdir(parents=True, exist_ok=True)
     expected = set(names)
+    for name in names:
+        _atomic_write_bytes(agents_root / name, _normalized_bytes(source_dir / name))
     for path in existing:
         if path.name not in expected:
             path.unlink()
-    for name in names:
-        shutil.copy2(source_dir / name, agents_root / name)
     print(f"  + Codex custom agents in {agents_root} ({len(names)} files)")
     return destination_files
 
@@ -448,16 +499,21 @@ def install_to(
     if destination.is_symlink() or destination.exists():
         if backup:
             backup_existing(destination, backup_dir_from_env())
-        _remove_installed_path(destination)
     destination.parent.mkdir(parents=True, exist_ok=True)
     if use_link and canonical is not None and canonical.is_dir():
+        staging = Path(tempfile.mkdtemp(prefix=f".{destination.name}-link-", dir=str(destination.parent)))
+        link_path = staging / destination.name
         try:
             relative_target = os.path.relpath(canonical, destination.parent)
-            destination.symlink_to(relative_target, target_is_directory=True)
+            link_path.symlink_to(relative_target, target_is_directory=True)
+            _replace_path(link_path, destination)
             print(f"  + {destination} -> {relative_target}{suffix}")
             return destination
         except OSError:
             pass
+        finally:
+            if staging.exists():
+                shutil.rmtree(staging, ignore_errors=True)
     _copy_skill_tree(SOURCE, destination)
     print(f"  + {destination}{suffix}")
     return destination
@@ -489,14 +545,25 @@ def _write_reproducible_zip(zip_path: Path, entries: list[tuple[str, bytes]]) ->
     """Write stored ZIP entries under a single humanise/ top-level folder, reproducibly."""
     zip_path = zip_path.resolve()
     zip_path.parent.mkdir(parents=True, exist_ok=True)
-    with zipfile.ZipFile(zip_path, "w", compression=zipfile.ZIP_STORED) as zf:
-        for relative, data in sorted(entries, key=lambda item: item[0]):
-            arcname = f"{SKILL_NAME}/{relative}"
-            info = zipfile.ZipInfo(arcname, date_time=FIXED_ZIP_TIME)
-            info.compress_type = zipfile.ZIP_STORED
-            info.create_system = 3
-            info.external_attr = 0o644 << 16
-            zf.writestr(info, data, compress_type=zipfile.ZIP_STORED)
+    fd, temp_name = tempfile.mkstemp(prefix=f".{zip_path.name[:24]}-", suffix=".tmp", dir=str(zip_path.parent))
+    os.close(fd)
+    temp_path = Path(temp_name)
+    try:
+        with zipfile.ZipFile(temp_path, "w", compression=zipfile.ZIP_STORED) as zf:
+            for relative, data in sorted(entries, key=lambda item: item[0]):
+                arcname = f"{SKILL_NAME}/{relative}"
+                info = zipfile.ZipInfo(arcname, date_time=FIXED_ZIP_TIME)
+                info.compress_type = zipfile.ZIP_STORED
+                info.create_system = 3
+                info.external_attr = 0o644 << 16
+                zf.writestr(info, data, compress_type=zipfile.ZIP_STORED)
+        os.replace(temp_path, zip_path)
+    except Exception:
+        try:
+            temp_path.unlink()
+        except OSError:
+            pass
+        raise
     return len(entries)
 
 
@@ -551,8 +618,7 @@ def build_tar_gz(tar_path: Path, source: Path = SOURCE) -> Path:
             info.gname = ""
             archive.addfile(info, io.BytesIO(data))
     tar_path = tar_path.resolve()
-    tar_path.parent.mkdir(parents=True, exist_ok=True)
-    tar_path.write_bytes(_gzip_stored(buffer.getvalue()))
+    _atomic_write_bytes(tar_path, _gzip_stored(buffer.getvalue()))
     count = len(files)
     label = "file" if count == 1 else "files"
     print(f"  + {tar_path} ({count} {label}, top-level folder: {SKILL_NAME}/, deterministic tar.gz)")
@@ -692,8 +758,8 @@ def build_specialist_manifests(claude_dir: Path, codex_dir: Path, quiet: bool = 
             f"developer_instructions = {_toml_literal(codex_body, codex_name)}\n"
         )
 
-        claude_file.write_bytes(claude_text.encode("utf-8"))
-        codex_file.write_bytes(codex_text.encode("utf-8"))
+        _atomic_write_bytes(claude_file, claude_text.encode("utf-8"))
+        _atomic_write_bytes(codex_file, codex_text.encode("utf-8"))
         outputs.append({
             "id": spec["id"],
             "claude_path": claude_file,
@@ -926,7 +992,7 @@ def build_gemini_skill_md() -> str:
     )
     body = _replace_once(
         body,
-        "When shell scripts are available, run `scripts/humanise.py` (`lint`, `diff`, `audit`, `disclose`, `redline`, `hygiene`, `metadata`, `similarity`, `plugin`) or the matching standalone script instead of counting words, checking meaning locks, or auditing citations by eye. When MCP tools are available, use the public `humanise_*` tools for lint, meaning diff, citation and patchwriting audit, hygiene, metadata, similarity, query pack, web ingest, and disclosure. Tools inform review; they never replace reading for sense.",
+        "When shell scripts exist, run `scripts/humanise.py` (`lint`, `diff`, `audit`, `disclose`, `redline`, `hygiene`, `metadata`, `similarity`, `plugin`) or the matching standalone script instead of counting words, checking meaning locks, or auditing citations by eye. When MCP tools are available, use the public `humanise_*` tools for lint, meaning diff, citation and patchwriting audit, hygiene, metadata, similarity, query pack, web ingest, and disclosure. Tools inform review; they never replace reading for sense.",
         "When MCP tools are available, use the public `humanise_*` tools for lint, meaning diff, citation and patchwriting audit, hygiene, metadata, similarity, query pack, web ingest, and disclosure. This single-file edition has no shell scripts; do the other checks by reading the finished text. Tools inform review; they never replace reading for sense.",
         "deterministic tools paragraph",
     )
@@ -1340,7 +1406,7 @@ def build_core_package(dist_dir: Path) -> Path:
     core_dir.mkdir(parents=True, exist_ok=True)
     path = core_dir / "SKILL.md"
     text = build_core_skill_md()
-    path.write_bytes(text.encode("utf-8"))
+    _atomic_write_bytes(path, text.encode("utf-8"))
     print(f"  + {path} (core edition, {len(text.encode('utf-8')):,} bytes)")
     return path
 
@@ -1348,17 +1414,25 @@ def build_core_package(dist_dir: Path) -> Path:
 def build_domain_packs(dist_dir: Path) -> list[Path]:
     dist_dir = dist_dir.resolve()
     pack_dir = dist_dir / "packs"
-    if pack_dir.exists():
-        shutil.rmtree(pack_dir)
-    pack_dir.mkdir(parents=True, exist_ok=True)
+    dist_dir.mkdir(parents=True, exist_ok=True)
+    staging = Path(tempfile.mkdtemp(prefix=".packs-", dir=str(dist_dir)))
     outputs = []
-    for filename, spec in DOMAIN_PACKS.items():
-        path = pack_dir / filename
-        text = build_domain_pack_md(filename, spec)
-        path.write_bytes(text.encode("utf-8"))
-        outputs.append(path)
-        print(f"  + {path} (domain pack, {len(text.encode('utf-8')):,} bytes)")
-    return outputs
+    try:
+        for filename, spec in DOMAIN_PACKS.items():
+            path = staging / filename
+            text = build_domain_pack_md(filename, spec)
+            path.write_bytes(text.encode("utf-8"))
+            outputs.append(path)
+        _replace_path(staging, pack_dir)
+    except Exception:
+        if staging.exists():
+            shutil.rmtree(staging, ignore_errors=True)
+        raise
+    final_outputs = [pack_dir / path.name for path in outputs]
+    for path in final_outputs:
+        size = len(path.read_bytes())
+        print(f"  + {path} (domain pack, {size:,} bytes)")
+    return final_outputs
 
 
 def build_platform_bundles(
@@ -1380,14 +1454,12 @@ def build_platform_bundles(
     web_text = build_gemini_skill_md() if web_skill_md is None else web_skill_md
     for app_id in PLATFORM_WEB_APPS:
         dest_file = platforms_root / app_id / "SKILL.md"
-        dest_file.parent.mkdir(parents=True, exist_ok=True)
-        dest_file.write_bytes(web_text.encode("utf-8"))
+        _atomic_write_bytes(dest_file, web_text.encode("utf-8"))
         outputs.append(dest_file)
     plugin_source = plugin_zip_source if plugin_zip_source is not None else (ROOT / "dist" / f"{SKILL_NAME}-plugin.zip")
     if plugin_source.is_file():
         dest_zip = platforms_root / "claude-desktop" / f"{SKILL_NAME}-plugin.zip"
-        dest_zip.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(plugin_source, dest_zip)
+        _atomic_write_bytes(dest_zip, plugin_source.read_bytes())
         outputs.append(dest_zip)
     print(f"  + {len(outputs)} platform bundles synced under {platforms_root}")
     return outputs
@@ -1404,41 +1476,46 @@ def build_hermes_plugin(base_dir: Path = ROOT) -> Path:
     """
     base = base_dir.resolve()
     dest_root = base / "platforms" / "hermes" / "plugin"
-    if dest_root.is_symlink() or dest_root.exists():
-        _remove_installed_path(dest_root)
-    dest_root.mkdir(parents=True, exist_ok=True)
-    plugin_manifest = {
-        "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
-        "name": SKILL_NAME,
-        "version": MANIFEST["version"],
-        "description": MANIFEST["description"],
-        "author": MANIFEST["author"],
-        "homepage": MANIFEST["homepage"],
-        "repository": MANIFEST["repository"],
-        "license": MANIFEST["license"],
-        "keywords": MANIFEST["keywords"],
-    }
-    (dest_root / "plugin.json").write_bytes(
-        (json.dumps(plugin_manifest, indent=2, ensure_ascii=False) + "\n").encode("utf-8")
-    )
-    mcp_manifest = {
-        "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
-        "mcpServers": {
-            SKILL_NAME: {
-                "type": "stdio",
-                "command": "python",
-                "args": [f"${{PLUGIN_ROOT}}/mcp/humanise_mcp.py"],
-            }
-        },
-    }
-    (dest_root / "mcp.json").write_bytes(
-        (json.dumps(mcp_manifest, indent=2, ensure_ascii=False) + "\n").encode("utf-8")
-    )
-    _copy_skill_tree(SOURCE, dest_root / "skills" / SKILL_NAME)
-    mcp_dest = dest_root / "mcp" / "humanise_mcp.py"
-    mcp_dest.parent.mkdir(parents=True, exist_ok=True)
-    mcp_dest.write_bytes(_normalized_bytes(ROOT / "mcp" / "humanise_mcp.py"))
-    (dest_root / "LICENSE").write_bytes(_normalized_bytes(ROOT / "LICENSE"))
+    dest_root.parent.mkdir(parents=True, exist_ok=True)
+    staging = Path(tempfile.mkdtemp(prefix=".hermes-plugin-", dir=str(dest_root.parent)))
+    try:
+        plugin_manifest = {
+            "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+            "name": SKILL_NAME,
+            "version": MANIFEST["version"],
+            "description": MANIFEST["description"],
+            "author": MANIFEST["author"],
+            "homepage": MANIFEST["homepage"],
+            "repository": MANIFEST["repository"],
+            "license": MANIFEST["license"],
+            "keywords": MANIFEST["keywords"],
+        }
+        (staging / "plugin.json").write_bytes(
+            (json.dumps(plugin_manifest, indent=2, ensure_ascii=False) + "\n").encode("utf-8")
+        )
+        mcp_manifest = {
+            "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+            "mcpServers": {
+                SKILL_NAME: {
+                    "type": "stdio",
+                    "command": "python",
+                    "args": [f"${{PLUGIN_ROOT}}/mcp/humanise_mcp.py"],
+                }
+            },
+        }
+        (staging / "mcp.json").write_bytes(
+            (json.dumps(mcp_manifest, indent=2, ensure_ascii=False) + "\n").encode("utf-8")
+        )
+        _copy_skill_tree(SOURCE, staging / "skills" / SKILL_NAME)
+        mcp_dest = staging / "mcp" / "humanise_mcp.py"
+        mcp_dest.parent.mkdir(parents=True, exist_ok=True)
+        mcp_dest.write_bytes(_normalized_bytes(ROOT / "mcp" / "humanise_mcp.py"))
+        (staging / "LICENSE").write_bytes(_normalized_bytes(ROOT / "LICENSE"))
+        _replace_path(staging, dest_root)
+    except Exception:
+        if staging.exists():
+            shutil.rmtree(staging, ignore_errors=True)
+        raise
     print(f"  + {dest_root} (Hermes Agent Plugins 1.0.0 compatibility package)")
     return dest_root
 
@@ -1592,17 +1669,21 @@ def build_gemini_package(dist_dir: Path) -> tuple[Path, Path, Path]:
     gemini_root = dist_dir / "gemini"
     gemini_root.mkdir(parents=True, exist_ok=True)
     folder = gemini_root / SKILL_NAME
-    if folder.exists():
-        shutil.rmtree(folder)
-    folder.mkdir(parents=True, exist_ok=True)
-    skill_md = build_gemini_skill_md()
+    staging = Path(tempfile.mkdtemp(prefix=".gemini-skill-", dir=str(gemini_root)))
+    try:
+        skill_md = build_gemini_skill_md()
+        (staging / "SKILL.md").write_bytes(skill_md.encode("utf-8"))
+        _replace_path(staging, folder)
+    except Exception:
+        if staging.exists():
+            shutil.rmtree(staging, ignore_errors=True)
+        raise
     skill_path = folder / "SKILL.md"
-    skill_path.write_bytes(skill_md.encode("utf-8"))
     print(f"  + {skill_path} (compact web edition, {len(skill_md):,} characters)")
     zip_out = build_zip(gemini_root / f"{SKILL_NAME}.zip", source=folder)
     prompt_body = _split_frontmatter(skill_md, "web SKILL.md")[1].lstrip("\n")
     prompt_path = dist_dir / f"{SKILL_NAME}-prompt.md"
-    prompt_path.write_bytes(prompt_body.encode("utf-8"))
+    _atomic_write_bytes(prompt_path, prompt_body.encode("utf-8"))
     print(f"  + {prompt_path} (paste-ready prompt, {len(prompt_body):,} characters)")
     return folder, zip_out, prompt_path
 

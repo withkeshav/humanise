@@ -811,5 +811,28 @@ class CliTests(unittest.TestCase):
             self.assertEqual(run_cli(str(Path(tmp) / "missing.md")).returncode, 2)
 
 
+class MetadataSafetyRegressionTests(unittest.TestCase):
+    def test_inline_code_comment_marker_is_not_an_html_comment(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "note.md"
+            path.write_text("Use `<!-- not a comment -->` in the example.\n", encoding="utf-8")
+            result = metadata_check.inspect_markdown(path)
+            self.assertEqual(result["html_comments"]["count"], 0)
+
+    def test_utf16_xml_dtd_is_rejected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "utf16.docx"
+            parts = minimal_docx_parts()
+            parts["word/document.xml"] = (
+                '<?xml version="1.0" encoding="UTF-16"?><!DOCTYPE x [<!ENTITY e "a">]>'
+                '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body/></w:document>'
+            ).encode("utf-16")
+            with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as archive:
+                for name, value in parts.items():
+                    archive.writestr(name, value)
+            with self.assertRaisesRegex(ValueError, "DOCTYPE or ENTITY"):
+                metadata_check.inspect_docx(path)
+
+
 if __name__ == "__main__":
     unittest.main()

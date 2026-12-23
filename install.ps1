@@ -15,12 +15,12 @@ Options when run as a file:
   .\install.ps1 -Update       Refresh every currently detected installed copy and Codex custom agents.
   .\install.ps1 -Project      Install into .agents\skills, .claude\skills, .grok\skills, and .codex\agents in the current folder.
   .\install.ps1 -Source DIR   Use a local skill folder or repository checkout.
-  .\install.ps1 -Ref REF      Release tag to download, or main/branch/commit for a source archive (default: latest).
+  .\install.ps1 -Ref REF      Release tag to download, or main/branch/commit for a source archive (default: latest). Source archives require -Sha256 or -AllowSourceFallback.
   .\install.ps1 -Sha256 HASH  Verify the download against this SHA-256 digest (release assets verify SHA256SUMS.txt by default).
   .\install.ps1 -Backup       Save an existing installed copy under HUMANISE_BACKUP_DIR before replacing it.
   .\install.ps1 -Uninstall    Remove installed copies from the selected target folders.
   .\install.ps1 -DryRun       Print the target folders without copying, removing, or downloading.
-  .\install.ps1 -AllowSourceFallback  Permit an unverified source archive if a release asset download fails.
+  .\install.ps1 -AllowSourceFallback  Permit an unverified source archive if a release asset download fails or a branch ref is used without -Sha256.
 
 Environment overrides:
   HUMANISE_REF         Release tag, branch, commit, or latest to download (default: latest).
@@ -101,7 +101,7 @@ try {
           Invoke-WebRequest -Uri "$releaseBase/$assetName" -OutFile $zipPath -UseBasicParsing
         } catch {
           if (-not $AllowSourceFallback) {
-            throw "Could not download release asset $assetName for $Ref; refusing an unverified source-archive fallback. Pass -AllowSourceFallback to opt in, or use -Ref main for a source archive."
+            throw "Could not download release asset $assetName for $Ref; refusing an unverified source-archive fallback. Pass -AllowSourceFallback to opt in."
           }
           if ($Ref -eq "latest") {
             Write-Host "Warning: latest release asset unavailable; using the unverified main branch archive because -AllowSourceFallback was set."
@@ -123,6 +123,12 @@ try {
           if (-not $Hash) { throw "No SHA-256 entry for $assetName in release SHA256SUMS.txt" }
         }
       } else {
+        if (-not $Hash -and -not $AllowSourceFallback) {
+          throw "$Ref is a source archive without a pinned SHA-256; pass -Sha256 HASH or -AllowSourceFallback to opt in."
+        }
+        if (-not $Hash -and $AllowSourceFallback) {
+          Write-Host "Warning: downloading unverified source archive because -AllowSourceFallback was set."
+        }
         Write-Host "Downloading Humanise ($Ref archive)..."
         Invoke-WebRequest -Uri "https://github.com/$Repo/archive/$Ref.zip" -OutFile $zipPath -UseBasicParsing
       }
@@ -132,6 +138,21 @@ try {
         $actual = (Get-FileHash -LiteralPath $zipPath -Algorithm SHA256).Hash.ToLowerInvariant()
         if ($actual -ne $Hash.Trim().ToLowerInvariant()) { throw "SHA-256 mismatch for download" }
         Write-Host "Verified SHA-256."
+      }
+      Add-Type -AssemblyName System.IO.Compression.FileSystem
+      $archive = [System.IO.Compression.ZipFile]::OpenRead($zipPath)
+      try {
+        foreach ($entry in $archive.Entries) {
+          $memberName = $entry.FullName -replace '\\', '/'
+          if ($memberName.StartsWith('/') -or $memberName -match '^[A-Za-z]:' -or $memberName -match '(^|/)\.\.?(/|$)' -or $entry.FullName -match '\\') {
+            throw "Refusing archive with unsafe member path: $($entry.FullName)"
+          }
+          if (($entry.ExternalAttributes -band 0xF0000000) -eq 0xA0000000) {
+            throw "Refusing archive with symlink member: $($entry.FullName)"
+          }
+        }
+      } finally {
+        $archive.Dispose()
       }
       Expand-Archive -LiteralPath $zipPath -DestinationPath $TmpDir -Force
       $skillFile = Get-ChildItem -LiteralPath $TmpDir -Recurse -Filter "SKILL.md" |

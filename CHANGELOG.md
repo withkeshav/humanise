@@ -10,6 +10,22 @@ All notable changes to Humanise are recorded here. The format follows [Keep a Ch
 - Simplified `README.md` into a shorter front door and moved capability comparison, benchmark tables, and compliance detail to `docs/COMPARISON.md` and `docs/COMPLIANCE.md`.
 - Simplified the public wiki pages and updated links to the new documentation paths.
 
+### Fixed
+
+- Hardened the `.docx` redline exporter with shared ZIP and XML safety checks: entry count and decompression byte limits, unsafe path rejection, DTD and entity rejection across encodings, XML 1.0 control-character rejection, and atomic output writes.
+- Hardened `metadata_check.py` with encoding-independent XML DTD checks, cumulative actual-byte limits, and inline-code masking so code examples are not reported as HTML comments.
+- Restored Level 3 legal meaning-lock negation and modal checks, expanded contraction and lexical-negation locks, added number-word and unit locks, and kept Indian digit grouping together in `lint.py` and `meaning_diff.py`.
+- Expanded `lint.py` with curly apostrophes in negations, past-tense stock words, zero-width-split slop detection, dash-variant detection, curly-quote masking, fenced-code triad exclusion, the `academic` profile, and relative URI-encoded SARIF paths. Made `README.md` lint-clean.
+- Removed clause-wide masking from Level 3 legal and finance patchwriting checks so verbatim copies stay visible, fixed APA narrative `&` author parsing and secondary `as cited in` citation checking, and corrected the offline DOI docstring.
+- Fixed `disclosure.py` so invisible characters cannot bypass unsupported-claim checks and negated statements are not rejected.
+- Fixed `hygiene.py --clean --in-place` to refuse symlinks and non-UTF-8 input, write atomically without predictable temporary names, preserve file mode, and leave protected `U+2028`/`U+2029` unchanged. Tightened tag-sequence and variation-selector/ZWJ handling.
+- Hardened `plugin_host.py` regex-risk checks against optional-repetition and possessive/chained quantifiers, decoded JSON escape scanning for blocked characters and wording, whitespace-normalised wording checks, extension pack file and symlink hygiene, merged lint config without weakening stricter em dash rules, and fixed the extension template for `HUMANISE_HOST_DIR=.../scripts` and clean exit code `2` on startup failure.
+- Updated the plugin schema with the `academic` profile and valid `compliance_scope` values.
+- Confined `hook_runner.py` to files under the hook working folder with a size limit.
+- Made Python installers, package builds, and archive writes atomic, and made the shell and PowerShell installers fail closed on unverified branch `--ref` archives and unsafe archive members.
+- Added the raw `SKILL.md` file-size check to `scripts/check_sizes.py` and trimmed `SKILL.md` below the 24,000-byte platform cap.
+- Refreshed the deterministic benchmark baseline after the locked-token expansion.
+
 ## [0.1.6] - 2026-12-23
 
 ### Added

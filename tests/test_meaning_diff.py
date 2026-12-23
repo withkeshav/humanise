@@ -362,5 +362,35 @@ class MeaningDiffLevels(unittest.TestCase):
         self.assertTrue(hasattr(meaning_diff, "compare_meaning"))
 
 
+class MeaningDiffAuditRegressionTests(unittest.TestCase):
+    def test_level_three_legal_locks_negation_modal_and_lexical_negation(self):
+        cases = [
+            ("Contractors don't hold equity.", "Contractors hold equity."),
+            ("We don\u2019t store passwords.", "We store passwords."),
+            ("The Customer cannot cancel mid-term.", "The Customer can cancel mid-term."),
+            ("The Provider fails to deliver.", "The Provider delivers."),
+            ("The Company denies access.", "The Company allows access."),
+            ("The auditor should inspect logs.", "The auditor could inspect logs."),
+            ("Neither party guarantees uptime.", "Either party guarantees uptime."),
+        ]
+        for before, after in cases:
+            with self.subTest(before=before):
+                result = meaning_diff.compare_meaning(before, after, level=3, domain="legal")
+                self.assertFalse(result["passed"], result)
+
+    def test_indian_grouping_number_words_and_units_are_locked(self):
+        cases = [
+            ("The fee is 1,00,000 rupees.", "The fee is 1,00,001 rupees."),
+            ("The study had twenty participants.", "The study had thirty participants."),
+            ("The term is three years.", "The term is three weeks."),
+            ("The sample was five kilograms.", "The sample was five pounds."),
+        ]
+        for before, after in cases:
+            with self.subTest(before=before):
+                result = meaning_diff.compare_meaning(before, after, level=2, domain="general")
+                self.assertFalse(result["passed"], result)
+                self.assertTrue(result["added"] or result["removed"], result)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -56,11 +56,11 @@ Automated deterministic evaluation on the public dev set and the 2026-12-21 thre
 | Meaning-lock violations | 18 | 21 |
 | Passages with zero violations | 1 | 1 |
 | Passage preservation rate | 33.30% | 33.30% |
-| Locked tokens before edits | 35 | 35 |
-| Locked tokens still present | 26 | 24 |
+| Locked tokens before edits | 39 | 39 |
+| Locked tokens still present | 30 | 28 |
 | Locked tokens removed | 9 | 11 |
 | Locked tokens added | 8 | 10 |
-| Locked-token preservation rate | 74.30% | 68.60% |
+| Locked-token preservation rate | 76.90% | 71.80% |
 | Context changes | 1 | 0 |
 
 Per-passage meaning-lock results at the passage's triage level and domain:

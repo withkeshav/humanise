@@ -8,7 +8,9 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from support import DISCLOSURE_PATH, ROOT
+from support import DISCLOSURE_PATH, ROOT, load_module
+
+disclosure = load_module("disclosure_test_module", DISCLOSURE_PATH)
 
 TEMPLATES = ("elsevier", "cope", "icmje", "wiley", "ieee", "eu-ai-act-art50", "generic")
 TEMPLATE_LABELS = {
@@ -311,6 +313,20 @@ class DisclosureGeneratorTests(unittest.TestCase):
         record = json.loads(proc.stdout)
         self.assertRegex(record["date"], r"^\d{4}-\d{2}-\d{2}$")
         self.assertNotIn("\u2014", proc.stdout)
+
+
+class DisclosureSafetyRegressionTests(unittest.TestCase):
+    def test_invisible_bypass_is_rejected_and_negated_claims_are_allowed(self):
+        for changes in ("made the text un\u200bdetectable", "passes\ndetectors"):
+            with self.subTest(changes=changes):
+                with self.assertRaises(ValueError):
+                    disclosure.format_disclosure("ai-draft", changes, date="2026-12-22")
+        for changes in ("No detector was used", "The text is not AI-free", "No claim of being undetectable"):
+            with self.subTest(changes=changes):
+                record = disclosure.format_disclosure("ai-draft", changes, date="2026-12-22")
+                self.assertEqual(record["changes"], changes)
+        with self.assertRaises(ValueError):
+            disclosure.format_disclosure("ai-draft", "not only is it undetectable", date="2026-12-22")
 
 
 if __name__ == "__main__":

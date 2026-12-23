@@ -28,12 +28,16 @@ from pathlib import Path
 import xml.etree.ElementTree as ET
 
 sys.dont_write_bytecode = True
+SCRIPT_DIR = Path(__file__).resolve().parent
+if str(SCRIPT_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPT_DIR))
+import docx_safety  # noqa: E402
 
 SCHEMA_VERSION = 1
 
-MAX_ENTRIES = 2000
-MAX_PART_BYTES = 8 * 1024 * 1024
-MAX_TOTAL_BYTES = 64 * 1024 * 1024
+MAX_ENTRIES = docx_safety.MAX_ENTRIES
+MAX_PART_BYTES = docx_safety.MAX_PART_BYTES
+MAX_TOTAL_BYTES = docx_safety.MAX_TOTAL_BYTES
 MAX_LIST_ITEMS = 200
 MAX_TEXT_ITEMS = 200
 MAX_VALUE_CHARS = 500
@@ -171,7 +175,7 @@ BIDI_CONTROLS = {
 TOP_KEY_RE = re.compile(r"^([A-Za-z0-9_][A-Za-z0-9_.-]*)\s*:(.*)$")
 ANCHOR_TOKEN_RE = re.compile(r"(?:^|[\s\[,{])([&*][A-Za-z0-9_.-]+)")
 FENCE_RE = re.compile(r"^ {0,3}(`{3,}|~{3,})(.*)$")
-XML_DECLARATION_RE = re.compile(rb"<!\s*(?:DOCTYPE|ENTITY)\b", re.IGNORECASE)
+INLINE_CODE_RE = re.compile(r"(`+)([^`\n]*?)\1")
 
 
 def _escape_control(text: str) -> str:
@@ -299,6 +303,7 @@ class _DocxPackage:
         self._archive = None
         self._infos = {}
         self._cache = {}
+        self._actual_total = 0
         self._validate()
 
     def _validate(self) -> None:
@@ -308,33 +313,9 @@ class _DocxPackage:
             raise ValueError(f"not a valid .docx ZIP package: {exc}") from exc
         try:
             infos = archive.infolist()
-            if len(infos) > MAX_ENTRIES:
-                raise ValueError(f"docx has too many ZIP entries (limit {MAX_ENTRIES})")
-            seen = set()
-            total = 0
+            docx_safety.validate_zip_infos(infos)
             for info in infos:
-                name = info.filename
-                if not isinstance(name, str) or not name:
-                    raise ValueError("docx contains an empty ZIP entry name")
-                if name in seen:
-                    raise ValueError("docx contains duplicate ZIP entry names")
-                seen.add(name)
-                if "\\" in name or name.startswith("/") or re.match(r"^[A-Za-z]:", name) or "\x00" in name:
-                    raise ValueError("docx contains an unsafe ZIP entry path")
-                if any(ord(ch) < 0x20 or 0x7F <= ord(ch) <= 0x9F or ch in BIDI_CONTROLS for ch in name):
-                    raise ValueError("docx contains a ZIP entry name with control or bidi characters")
-                segments = name.split("/")
-                check_segments = segments[:-1] if name.endswith("/") and segments[-1] == "" else segments
-                if any(segment in ("", ".", "..") for segment in check_segments):
-                    raise ValueError("docx contains an unsafe ZIP entry path")
-                if info.flag_bits & 0x1 or info.flag_bits & 0x40:
-                    raise ValueError("encrypted ZIP entries are not supported")
-                if info.file_size > MAX_PART_BYTES:
-                    raise ValueError(f"docx ZIP entry exceeds the single-part limit: {_escape_control(name)}")
-                total += info.file_size
-                if total > MAX_TOTAL_BYTES:
-                    raise ValueError("docx ZIP contents exceed the total uncompressed limit")
-                self._infos[name] = info
+                self._infos[info.filename] = info
         except Exception:
             archive.close()
             raise
@@ -352,13 +333,10 @@ class _DocxPackage:
         info = self._infos.get(name)
         if info is None or name.endswith("/"):
             raise KeyError(name)
-        try:
-            with self._archive.open(info, "r") as handle:
-                data = handle.read(MAX_PART_BYTES + 1)
-        except (RuntimeError, NotImplementedError, zipfile.BadZipFile, EOFError, OSError, ValueError) as exc:
-            raise ValueError(f"cannot read ZIP entry {_escape_control(name)}: {exc}") from exc
-        if len(data) > MAX_PART_BYTES:
-            raise ValueError(f"docx ZIP entry exceeds the single-part limit: {_escape_control(name)}")
+        data = docx_safety.read_zip_entry(self._archive, info)
+        self._actual_total += len(data)
+        if self._actual_total > MAX_TOTAL_BYTES:
+            raise ValueError("docx ZIP contents exceed the total uncompressed limit")
         self._cache[name] = data
         return data
 
@@ -367,12 +345,7 @@ class _DocxPackage:
         if key in self._cache:
             return self._cache[key]
         data = self.read(name)
-        if XML_DECLARATION_RE.search(data):
-            raise ValueError(f"XML in {_escape_control(name)} contains a DOCTYPE or ENTITY declaration")
-        try:
-            root = ET.fromstring(data)
-        except ET.ParseError as exc:
-            raise ValueError(f"{_escape_control(name)} is not valid XML: {exc}") from exc
+        root = docx_safety.parse_xml(data, name)
         self._cache[key] = root
         return root
 
@@ -1455,6 +1428,11 @@ def _inspect_html_comments(text: str, frontmatter: dict, include_text: bool, red
                 fence_len = 0
 
     masked_text = "".join(masked)
+    # Inline code spans are not HTML comments either; blank them without moving offsets.
+    masked_text = INLINE_CODE_RE.sub(
+        lambda match: "".join("\n" if ch == "\n" else "\r" if ch == "\r" else " " for ch in match.group(0)),
+        masked_text,
+    )
     items = []
     count = 0
     unclosed_count = 0

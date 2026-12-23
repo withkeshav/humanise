@@ -25,7 +25,7 @@ Before editing, use the Triage and meaning lock section below: identify genre, a
 
 ## Provenance, authorship, and disclosure
 
-Keep three things separate: **provenance** (who or what produced the draft), **prose quality** (the work here), and **detector score** (a statistical guess that proves neither and may move either way).
+Keep three things separate: **provenance** (who or what produced the draft), **prose quality** (the work), and **detector score** (a statistical guess that proves neither and may move either way).
 
 - Writer notes, an AI draft, and heavy human revision against sources is human authorship with AI assistance. Record it honestly.
 - A prompt, a pasted AI draft, and one light edit is AI-generated content with a cosmetic edit. Do not call it the writer's unassisted work.

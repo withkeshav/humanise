@@ -533,5 +533,54 @@ class ProjectAllowlist(unittest.TestCase):
             self.assertIsNone(found)
 
 
+class LinterAuditRegressionTests(unittest.TestCase):
+    def test_past_tense_zwsp_and_dash_variants_are_detected(self):
+        for text in ("We delved into the archive.", "We util\u200bized the tool.", "We show\u200bcased it."):
+            with self.subTest(text=text):
+                data = lint.analyse(text)
+                self.assertTrue(data["stock_words"], data)
+        horizontal = "We \u2015 go."
+        spaced_en = "We \u2013 go."
+        numeric_en = "Pages 12\u201318."
+        self.assertTrue(lint.analyse(horizontal)["em_dashes"])
+        self.assertTrue(lint.analyse(spaced_en)["em_dashes"])
+        self.assertFalse(lint.analyse(numeric_en)["em_dashes"])
+
+    def test_curly_quotes_are_masked_and_code_fence_triads_are_ignored(self):
+        self.assertFalse(lint.analyse("We \u201cdelve\u201d into it.")["stock_words"])
+        self.assertFalse(lint.analyse("We \u2018delve\u2019 into it.")["stock_words"])
+        fenced = lint.analyse("```\nFaster. Smarter. Better.\n```\n", profile="website")
+        self.assertEqual(fenced["copywriting_checks"]["triad_slogans"], [])
+        prose = lint.analyse("Faster. Smarter. Better.\n", profile="website")
+        self.assertTrue(prose["copywriting_checks"]["triad_slogans"])
+
+    def test_academic_profile_and_curly_negation_lock(self):
+        result = lint.analyse("We delve into it.", profile="academic")
+        self.assertTrue(any(item["message"].startswith("Stock vocabulary:") for item in result["findings"]))
+        diff = lint.compare_locked_tokens("We don\u2019t store passwords.", "We store passwords.")
+        self.assertIn({"category": "negation", "text": "don\u2019t"}, diff["removed"])
+
+    def test_sarif_paths_are_relative_and_uri_encoded(self):
+        import os
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            draft = root / "draft with space.md"
+            draft.write_text("One \u2014 two.\n", encoding="utf-8")
+            proc = subprocess.run(
+                [sys.executable, "-B", str(LINT_PATH), str(draft), "--format", "sarif"],
+                cwd=str(root),
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                check=False,
+            )
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            data = json.loads(proc.stdout)
+            uri = data["runs"][0]["results"][0]["locations"][0]["physicalLocation"]["artifactLocation"]["uri"]
+            self.assertEqual(uri, "draft%20with%20space.md")
+            self.assertNotIn(":", uri)
+            self.assertNotIn("\\", uri)
+
+
 if __name__ == "__main__":
     unittest.main()

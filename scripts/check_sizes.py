@@ -37,11 +37,15 @@ def main() -> int:
     raw = SKILL.read_text(encoding="utf-8")
     body = FRONTMATTER_RE.sub("", raw, count=1)
     body_bytes = len(body.encode("utf-8"))
+    raw_bytes = len(raw.encode("utf-8"))
     lines = len(raw.splitlines())
     print(f"portable SKILL.md body: {body_bytes:,} bytes (budget {BODY_BUDGET_BYTES:,}; platform cap {PLATFORM_CAP_BYTES:,}; margin under cap {PLATFORM_CAP_BYTES - body_bytes:,} bytes)")
+    print(f"portable SKILL.md raw file: {raw_bytes:,} bytes (platform cap {PLATFORM_CAP_BYTES:,}; margin under cap {PLATFORM_CAP_BYTES - raw_bytes:,} bytes)")
     print(f"portable SKILL.md lines: {lines} (budget {SKILL_LINE_BUDGET})")
     if body_bytes > BODY_BUDGET_BYTES:
         errors.append(f"portable body {body_bytes} bytes exceeds the {BODY_BUDGET_BYTES}-byte budget")
+    if raw_bytes > PLATFORM_CAP_BYTES:
+        errors.append(f"portable SKILL.md raw file {raw_bytes} bytes exceeds the {PLATFORM_CAP_BYTES}-byte platform cap")
     if lines > SKILL_LINE_BUDGET:
         errors.append(f"portable SKILL.md has {lines} lines, over the {SKILL_LINE_BUDGET}-line budget")
     if WEB_SKILL.is_file():

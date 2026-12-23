@@ -16,7 +16,7 @@
 #   --backup         save an existing installed copy under HUMANISE_BACKUP_DIR before replacing it
 #   --uninstall      remove installed copies from the selected target folders
 #   --dry-run        print the target folders without copying, removing, or downloading
-#   --allow-source-fallback  permit an unverified source archive if a release asset download fails
+#   --allow-source-fallback  permit an unverified source archive if a release asset download fails or a branch ref is used without --sha256
 #   --help           show this help
 #
 # Environment overrides:
@@ -63,12 +63,12 @@ Options:
   --symlink, --link  Link tool-specific folders to the shared .agents copy (default; falls back to copy).
   --copy           Copy the skill into every target instead of linking.
   --source DIR     Use a local skill folder or repository checkout instead of downloading.
-  --ref REF        Release tag to download, or main/branch/commit for a source archive (default: latest).
+  --ref REF        Release tag to download, or main/branch/commit for a source archive (default: latest). Source archives require --sha256 or --allow-source-fallback.
   --sha256 HASH    Verify the download against this SHA-256 digest (release assets verify SHA256SUMS.txt by default).
   --backup         Save an existing installed copy under HUMANISE_BACKUP_DIR before replacing it.
   --uninstall      Remove installed copies from the selected target folders.
   --dry-run        Print the target folders without copying, removing, or downloading.
-  --allow-source-fallback  Permit an unverified source archive if a release asset download fails.
+  --allow-source-fallback  Permit an unverified source archive if a release asset download fails or a branch ref is used without --sha256.
   --help           Show this help.
 
 Environment:
@@ -189,12 +189,20 @@ if [ -z "$SRC" ] && [ "$DRY_RUN" -eq 0 ]; then
     esac
   fi
 
+  if [ "$USE_ARCHIVE" -eq 1 ] && [ -z "$HASH" ] && [ "$ALLOW_SOURCE_FALLBACK" -ne 1 ]; then
+    echo "install.sh: $REF is a source archive without a pinned SHA-256; pass --sha256 HASH or --allow-source-fallback to opt in." >&2
+    exit 1
+  fi
+  if [ "$USE_ARCHIVE" -eq 1 ] && [ -z "$HASH" ] && [ "$ALLOW_SOURCE_FALLBACK" -eq 1 ]; then
+    echo "install.sh: warning: downloading unverified source archive $ARCHIVE because --allow-source-fallback was set" >&2
+  fi
+
   if [ "$USE_ARCHIVE" -eq 0 ]; then
     ARCHIVE="$RELEASE_BASE/$DOWNLOAD_NAME"
     echo "Downloading Humanise ($REF release asset)..."
     if ! curl -fsSL "$ARCHIVE" -o "$DOWNLOAD_FILE"; then
       if [ "$ALLOW_SOURCE_FALLBACK" -ne 1 ]; then
-        echo "install.sh: could not download release asset $DOWNLOAD_NAME for $REF; refusing an unverified source-archive fallback. Pass --allow-source-fallback to opt in, or use --ref main for a source archive." >&2
+        echo "install.sh: could not download release asset $DOWNLOAD_NAME for $REF; refusing an unverified source-archive fallback. Pass --allow-source-fallback to opt in." >&2
         exit 1
       fi
       USE_ARCHIVE=1
@@ -251,6 +259,20 @@ if [ -z "$SRC" ] && [ "$DRY_RUN" -eq 0 ]; then
     echo "Verified SHA-256."
   fi
 
+  TAR_LIST=$(tar -tzf "$DOWNLOAD_FILE") || {
+    echo "install.sh: downloaded archive is not a readable tar.gz" >&2
+    exit 1
+  }
+  if printf '%s\n' "$TAR_LIST" | grep -Eq '(^/|(^|/)\.\.(/|$)|\\|(^|/)\.(/|$))'; then
+    echo "install.sh: refusing archive with unsafe member paths" >&2
+    exit 1
+  fi
+  if tar -tvzf "$DOWNLOAD_FILE" | awk 'BEGIN { bad=0 } { if (substr($1,1,1) != "-" && substr($1,1,1) != "d") bad=1 } END { exit bad ? 1 : 0 }'; then
+    :
+  else
+    echo "install.sh: refusing archive with links or special entries" >&2
+    exit 1
+  fi
   tar -xzf "$DOWNLOAD_FILE" -C "$TMP_DIR"
   SKILL_FILE=$(find "$TMP_DIR" -maxdepth 5 -type f \( -path "*/skills/$NAME/SKILL.md" -o -path "*/$NAME/SKILL.md" \) | head -n 1)
   if [ -z "$SKILL_FILE" ]; then

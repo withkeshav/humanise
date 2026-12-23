@@ -18,6 +18,7 @@ import os
 import re
 import subprocess
 import sys
+import unicodedata
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -71,6 +72,34 @@ def _validate_date(value: str) -> str:
     return text
 
 
+_INVISIBLE_RE = re.compile(r"[\u00ad\u061c\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff]")
+_NEGATIONS = {
+    "not", "no", "never", "without", "cannot", "can't", "isn't", "aren't", "wasn't", "weren't",
+    "don't", "doesn't", "didn't", "won't", "wouldn't", "shouldn't", "couldn't", "mustn't",
+    "needn't", "hardly", "barely", "scarcely",
+}
+
+
+def _normalise_claim_text(value) -> str:
+    text = unicodedata.normalize("NFKC", str(value))
+    text = _INVISIBLE_RE.sub("", text)
+    return re.sub(r"\s+", " ", text)
+
+
+def _is_negated(prefix: str) -> bool:
+    segment = re.split(r"[.!?;:\n]", prefix)[-1]
+    words = re.findall(r"[A-Za-z]+(?:['’][A-Za-z]+)?", segment.lower())
+    window = words[-5:]
+    for index, word in enumerate(window):
+        normalised = word.replace("’", "'")
+        if normalised not in _NEGATIONS:
+            continue
+        if normalised == "not" and index + 1 < len(window) and window[index + 1] == "only":
+            continue
+        return True
+    return False
+
+
 def _reject_unsupported_claims(label: str, value) -> None:
     if value is None:
         return
@@ -78,9 +107,11 @@ def _reject_unsupported_claims(label: str, value) -> None:
         for item in value:
             _reject_unsupported_claims(label, item)
         return
-    text = str(value)
+    text = _normalise_claim_text(value)
     for pattern in FORBIDDEN_CLAIMS:
-        if pattern.search(text):
+        for match in pattern.finditer(text):
+            if _is_negated(text[:match.start()]):
+                continue
             raise ValueError(
                 f"{label} contains a claim that Humanise cannot make or support; "
                 "record only the tool, model, origin, sources, and edits"

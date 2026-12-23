@@ -288,7 +288,8 @@ class McpServerTests(unittest.TestCase):
                     },
                 },
             )["result"]["structuredContent"]
-            self.assertTrue(scoped["passed"], scoped)
+            self.assertFalse(scoped["passed"], scoped)
+            self.assertGreaterEqual(scoped["count"], 1)
         finally:
             code, _stdout, _stderr = client.close()
         self.assertEqual(code, 0)

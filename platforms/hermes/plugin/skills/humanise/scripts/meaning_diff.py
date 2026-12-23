@@ -160,8 +160,6 @@ def _allowed_categories(level: int, domain: str) -> set[str]:
     if level >= 3:
         allowed |= LATE_CATEGORIES
         if domain == "legal":
-            allowed.discard("negation")
-            allowed.discard("modal")
             allowed.add("legal_term")
             allowed.add("defined_term")
         elif domain == "finance":
@@ -486,8 +484,9 @@ def to_sarif(result: dict) -> dict:
             "message": {"text": message},
             "locations": [],
         }
-        if uri:
-            physical = {"artifactLocation": {"uri": uri.replace("\\", "/")}}
+        safe_uri = _lint.sarif_artifact_uri(uri)
+        if safe_uri:
+            physical = {"artifactLocation": {"uri": safe_uri}}
             if line:
                 physical["region"] = {"startLine": line}
             entry["locations"].append({"physicalLocation": physical})

@@ -30,7 +30,8 @@ PLUGIN_ID_RE = re.compile(r"^[a-z0-9][a-z0-9._-]{0,63}$")
 RULE_ID_RE = re.compile(r"^[a-z0-9][a-z0-9._-]{0,63}$")
 SEMVER_RE = re.compile(r"^\d+\.\d+\.\d+$")
 LINT_CONFIG_KEYS = ("em_dash", "em_dash_cap", "profile")
-LINT_PROFILES = ("general", "methods", "social", "legal", "technical", "copywriting", "website")
+LINT_PROFILES = ("general", "academic", "methods", "social", "legal", "technical", "copywriting", "website")
+MAX_PACK_FILE_BYTES = 1_000_000
 EM_DASH_MODES = ("ban", "cap", "allow")
 TIERS = ("declarative", "extension")
 COMPLIANCE_SCOPES = (
@@ -46,7 +47,7 @@ CONTRIBUTES_KEYS = {
     "glossary", "defined_terms", "lint_config", "lint_rules", "house_style", "specialists",
     "profiles", "page_modes",
 }
-PROFILE_EXTENDS = ("general", "methods", "social", "legal", "technical", "copywriting", "website")
+PROFILE_EXTENDS = ("general", "academic", "methods", "social", "legal", "technical", "copywriting", "website")
 
 
 def _join(*parts: str) -> str:
@@ -86,6 +87,24 @@ EXECUTABLE_SUFFIXES = {
 }
 BLOCKED_CHARACTERS = {0xFEFF, 0x200B, 0x200C, 0x200D, 0x2060}
 BLOCKED_RANGES = ((0x202A, 0x202E), (0x2066, 0x2069))
+
+
+def merge_lint_config(base: dict, incoming: dict) -> dict:
+    """Merge lint config without letting a plugin or profile weaken a stricter em dash rule."""
+    result = dict(base)
+    for key, value in (incoming or {}).items():
+        if key == "em_dash":
+            rank = {"allow": 0, "cap": 1, "ban": 2}
+            current = result.get("em_dash")
+            if current is None or rank.get(value, 0) >= rank.get(current, 0):
+                result["em_dash"] = value
+        elif key == "em_dash_cap":
+            current = result.get("em_dash_cap")
+            if current is None or value < current:
+                result["em_dash_cap"] = value
+        else:
+            result[key] = value
+    return result
 
 
 def err_entry(field: str, code: str, message: str, suggested_fix: str) -> dict:
@@ -236,11 +255,53 @@ def _load_json_object(path: Path) -> dict:
             code="invalid_json_type",
             suggested_fix="Wrap the manifest in a JSON object with required fields.",
         )
+    _validate_json_strings(data)
     return data
+
+
+def _validate_json_strings(value, field: str = "") -> None:
+    """Scan decoded JSON keys and strings so \\uXXXX escapes cannot hide blocked text."""
+    if isinstance(value, dict):
+        for key, item in value.items():
+            key_field = f"{field}.{key}" if field else str(key)
+            if isinstance(key, str):
+                blocked = _blocked_character(key)
+                if blocked:
+                    raise PluginError(
+                        f"JSON key contains a blocked invisible or control character ({blocked})",
+                        field=key_field, code="blocked_character",
+                        suggested_fix="Remove invisible or control characters from plugin.json keys.",
+                    )
+                if unsafe_wording(key):
+                    raise PluginError(
+                        "JSON key contains scanner-unsafe wording",
+                        field=key_field, code="unsafe_wording",
+                        suggested_fix="Remove or rephrase the blocked wording in plugin.json.",
+                    )
+            _validate_json_strings(item, key_field)
+    elif isinstance(value, list):
+        for idx, item in enumerate(value):
+            _validate_json_strings(item, f"{field}[{idx}]")
+    elif isinstance(value, str):
+        blocked = _blocked_character(value)
+        if blocked:
+            raise PluginError(
+                f"JSON string contains a blocked invisible or control character ({blocked})",
+                field=field or MANIFEST_NAME, code="blocked_character",
+                suggested_fix="Remove invisible or control characters from plugin.json and run plugin verify --json.",
+            )
+        hits = unsafe_wording(value)
+        if hits:
+            raise PluginError(
+                f"JSON string contains scanner-unsafe wording ({len(hits)} phrase(s))",
+                field=field or MANIFEST_NAME, code="unsafe_wording",
+                suggested_fix="Remove or rephrase the blocked wording in plugin.json; run plugin verify --json after editing.",
+            )
 
 
 def unsafe_wording(text: str) -> list[str]:
     normalized = unicodedata.normalize("NFKC", text).casefold()
+    normalized = re.sub(r"\s+", " ", normalized)
     return [phrase for phrase in _FORBIDDEN if phrase in normalized]
 
 
@@ -259,79 +320,133 @@ def _blocked_character(text: str) -> str | None:
 def _regex_risk(pattern: str) -> str | None:
     if re.search(r"\\[1-9]|\\g<|\(\?P=", pattern):
         return "backreference"
-    stack = []
-    in_class = False
+    stack: list[dict] = []
     index = 0
 
     def quantifier_at(position: int):
         if position >= len(pattern):
-            return 0, False
+            return 0, False, False
         ch = pattern[position]
         if ch in "*+":
-            return 1, True
-        if ch == "?":
-            return 1, False
-        if ch == "{":
+            length, repeating = 1, True
+        elif ch == "?":
+            length, repeating = 1, False
+        elif ch == "{":
             match = re.match(r"\{\d*(?:,\d*)?\}", pattern[position:])
-            if match:
-                token = match.group(0)
-                inner = token[1:-1]
-                if "," in inner:
-                    low_text, high_text = inner.split(",", 1)
-                    repeating = high_text == "" or (high_text.isdigit() and int(high_text) > 1)
-                else:
-                    repeating = inner.isdigit() and int(inner) > 1
-                return len(token), repeating
-        return 0, False
+            if not match:
+                return 0, False, False
+            token = match.group(0)
+            inner = token[1:-1]
+            if "," in inner:
+                low_text, high_text = inner.split(",", 1)
+                high = None if high_text == "" else int(high_text) if high_text.isdigit() else 0
+                low = int(low_text) if low_text.isdigit() else 0
+                repeating = high is None or high > 1
+            else:
+                count = int(inner) if inner.isdigit() else 0
+                low = count
+                repeating = count > 1
+            length = len(token)
+        else:
+            return 0, False, False
+        suffix = pattern[position + length:position + length + 1]
+        possessive = suffix == "+"
+        if suffix in ("?", "+"):
+            length += 1  # lazy or possessive suffix belongs to the same quantifier
+        return length, repeating, possessive
+
+    def mark_quantifier(repeating: bool, possessive: bool) -> str | None:
+        if possessive:
+            return "possessive or chained quantifier"
+        if stack:
+            stack[-1]["quant"] = True
+            if repeating:
+                stack[-1]["repeat"] = True
+        return None
 
     while index < len(pattern):
         ch = pattern[index]
         if ch == "\\":
             index += 2
             continue
-        if in_class:
-            if ch == "]":
-                in_class = False
-            index += 1
-            continue
         if ch == "[":
-            in_class = True
             index += 1
+            if index < len(pattern) and pattern[index] == "^":
+                index += 1
+            if index < len(pattern) and pattern[index] == "]":
+                index += 1
+            while index < len(pattern):
+                if pattern[index] == "\\":
+                    index += 2
+                    continue
+                if pattern[index] == "]":
+                    index += 1
+                    break
+                index += 1
+            qlen, repeating, possessive = quantifier_at(index)
+            if qlen:
+                risk = mark_quantifier(repeating, possessive)
+                if risk:
+                    return risk
+                index += qlen
             continue
         if ch == "(":
-            stack.append({"quant": False, "alt": False, "wild": False})
+            stack.append({"quant": False, "repeat": False, "alt": False, "wild": False})
             index += 1
+            if index < len(pattern) and pattern[index] == "?":
+                # Skip group kind prefixes such as (?:, (?=, (?P<name>, (?>.
+                if pattern[index + 1:index + 2] == "P" and pattern[index + 2:index + 3] == "<":
+                    end = pattern.find(">", index + 3)
+                    index = len(pattern) if end == -1 else end + 1
+                elif pattern[index + 1:index + 2] == "<" and pattern[index + 2:index + 3] in ("=", "!"):
+                    index += 3
+                elif pattern[index + 1:index + 2] == "#":
+                    end = pattern.find(")", index + 2)
+                    index = len(pattern) if end == -1 else end + 1
+                    if stack:
+                        stack.pop()
+                else:
+                    index += 2
             continue
         if ch == ")":
             if stack:
                 info = stack.pop()
-                qlen, repeating = quantifier_at(index + 1)
-                if qlen and repeating and (info["quant"] or info["alt"] or info["wild"]):
-                    return "nested repetition"
+                qlen, repeating, possessive = quantifier_at(index + 1)
+                if qlen:
+                    if possessive:
+                        return "possessive or chained quantifier"
+                    if repeating and (info["quant"] or info["repeat"] or info["alt"] or info["wild"]):
+                        return "nested repetition"
+                    if repeating and info["repeat"]:
+                        return "nested repetition"
                 if stack:
                     if info["quant"] or (qlen and repeating):
                         stack[-1]["quant"] = True
+                    if info["repeat"] or (qlen and repeating):
+                        stack[-1]["repeat"] = True
                     if info["alt"]:
                         stack[-1]["alt"] = True
                     if info["wild"]:
                         stack[-1]["wild"] = True
-            index += 1
+                index += 1 + qlen
+            else:
+                index += 1
             continue
         if ch == "|":
             if stack:
                 stack[-1]["alt"] = True
             index += 1
             continue
-        if ch in "*+?{":
-            qlen, repeating = quantifier_at(index)
-            if qlen:
-                if stack and repeating:
-                    stack[-1]["quant"] = True
-                index += qlen
-                continue
         if ch == "." and index + 1 < len(pattern) and pattern[index + 1] in "*+":
             if stack:
                 stack[-1]["wild"] = True
+        qlen, repeating, possessive = quantifier_at(index)
+        if qlen:
+            risk = mark_quantifier(repeating, possessive)
+            if risk:
+                return risk
+            index += qlen
+            continue
         index += 1
     return None
 
@@ -402,8 +517,21 @@ def _check_pack_files(root: Path, files: list[Path], *, allow_code: bool = False
                 suggested_fix="Remove executable files from the declarative pack, or scaffold an extension template with --template extension.",
             )
         try:
+            size = path.stat().st_size
+            if size > MAX_PACK_FILE_BYTES:
+                raise PluginError(
+                    f"text file is too large in plugin pack: {path.name} (limit {MAX_PACK_FILE_BYTES} bytes)",
+                    field=rel, code="file_too_large",
+                    suggested_fix=f"Reduce {path.name} to at most {MAX_PACK_FILE_BYTES} bytes.",
+                )
             text = path.read_text(encoding="utf-8")
-        except (OSError, UnicodeDecodeError) as exc:
+        except OSError as exc:
+            raise PluginError(
+                f"cannot read UTF-8 text file {path.name}: {exc}",
+                field=rel, code="invalid_encoding",
+                suggested_fix=f"Re-save {path.name} as UTF-8 text.",
+            ) from exc
+        except UnicodeDecodeError as exc:
             raise PluginError(
                 f"cannot read UTF-8 text file {path.name}: {exc}",
                 field=rel, code="invalid_encoding",
@@ -783,6 +911,12 @@ class LoadedPlugin:
 
 def _read_manifest_only(root: Path) -> dict:
     manifest_path = root / MANIFEST_NAME
+    if manifest_path.is_symlink():
+        raise PluginError(
+            f"{MANIFEST_NAME} must be a regular file, not a symlink",
+            field="plugin.json", code="symlink_not_allowed",
+            suggested_fix="Replace the manifest symlink with a regular plugin.json file.",
+        )
     if not manifest_path.is_file():
         raise PluginError(
             f"missing {MANIFEST_NAME} in {root}",
@@ -793,8 +927,15 @@ def _read_manifest_only(root: Path) -> dict:
 
 
 def _verify_extension_pack(root: Path, manifest: dict) -> dict:
+    root_path = Path(root)
+    if root_path.is_symlink():
+        return {
+            "path": str(root), "ok": False,
+            "errors": [err_entry("path", "symlink_not_allowed", "plugin folder must not be a symlink", "Use a regular directory inside the plugin root.")],
+            "warnings": [],
+        }
     try:
-        _validate_common_manifest(manifest, root)
+        _validate_common_manifest(manifest, root_path)
     except PluginError as exc:
         return {"path": str(root), "ok": False, "errors": [exc.entry()], "warnings": []}
     errors: list[dict] = []
@@ -803,6 +944,10 @@ def _verify_extension_pack(root: Path, manifest: dict) -> dict:
         "Extension-tier projects are not loaded by the public declarative host.",
         "Run the extension's own CLI or MCP server; keep plugin.json as marketplace metadata only.",
     )]
+    try:
+        _check_pack_files(root_path, _iter_pack_files(root_path), allow_code=True)
+    except PluginError as exc:
+        errors.append(exc.entry())
     extension = manifest.get("extension")
     if not isinstance(extension, dict):
         errors.append(err_entry(
@@ -852,7 +997,14 @@ def _verify_extension_pack(root: Path, manifest: dict) -> dict:
 
 
 def validate_pack(root: Path) -> LoadedPlugin:
-    root = Path(root).resolve()
+    raw_root = Path(root)
+    if raw_root.is_symlink():
+        raise PluginError(
+            "plugin folder must not be a symlink",
+            field="path", code="symlink_not_allowed",
+            suggested_fix="Use a regular directory inside the plugin root.",
+        )
+    root = raw_root.resolve()
     manifest = _read_manifest_only(root)
     plugin_id, tier = _validate_common_manifest(manifest, root)
     if tier == "extension":
@@ -1033,8 +1185,11 @@ class PluginHost:
     def lint_config(self) -> dict:
         merged: dict = {}
         for plugin in self.loaded:
-            merged.update(plugin.lint_config)
+            merged = merge_lint_config(merged, plugin.lint_config)
         return merged
+
+    def merge_lint_config(self, base: dict, incoming: dict) -> dict:
+        return merge_lint_config(base, incoming)
 
     def lint_findings(self, raw: str, allowed_terms=None) -> list[dict]:
         if not self.loaded:
@@ -1528,17 +1683,26 @@ def _write_template(name: str, directory: Path, template: str) -> Path:
             "#!/usr/bin/env python3\n"
             '"""Starter inverted-control CLI. Set HUMANISE_HOST_DIR to the public skill scripts directory."""\n'
             "import argparse\nimport os\nimport sys\nfrom pathlib import Path\n\n"
-            "def main() -> int:\n"
+            "def find_scripts():\n"
             "    host = os.environ.get(\"HUMANISE_HOST_DIR\")\n"
-            "    if host and Path(host, \"skills\", \"humanise\", \"scripts\").is_dir():\n"
-            "        scripts = Path(host, \"skills\", \"humanise\", \"scripts\")\n"
-            "    elif host and Path(host, \"scripts\").is_dir():\n"
-            "        scripts = Path(host, \"scripts\")\n"
-            "    else:\n"
-            "        print(\"Set HUMANISE_HOST_DIR to the Humanise repository or installed skill folder.\", file=sys.stderr)\n"
+            "    if not host:\n"
+            "        return None\n"
+            "    root = Path(host)\n"
+            "    for candidate in (root, root / \"scripts\", root / \"skills\" / \"humanise\" / \"scripts\"):\n"
+            "        if (candidate / \"humanise_api.py\").is_file():\n"
+            "            return candidate\n"
+            "    return None\n\n"
+            "def main() -> int:\n"
+            "    scripts = find_scripts()\n"
+            "    if scripts is None:\n"
+            "        print(\"Set HUMANISE_HOST_DIR to the Humanise repository, installed skill folder, or scripts directory.\", file=sys.stderr)\n"
             "        return 2\n"
             "    sys.path.insert(0, str(scripts))\n"
-            "    import humanise_api\n"
+            "    try:\n"
+            "        import humanise_api\n"
+            "    except Exception as exc:\n"
+            "        print(f\"cannot import humanise_api from {scripts}: {exc}\", file=sys.stderr)\n"
+            "        return 2\n"
             "    parser = argparse.ArgumentParser(description=\"Starter Humanise extension CLI.\")\n"
             "    parser.add_argument(\"command\", choices=[\"doctor\"], nargs=\"?\", default=\"doctor\")\n"
             "    parser.parse_args()\n"
@@ -1560,17 +1724,26 @@ def _write_template(name: str, directory: Path, template: str) -> Path:
             "def load_public():\n"
             "    host = os.environ.get(\"HUMANISE_HOST_DIR\")\n"
             "    if not host:\n"
-            "        raise SystemExit(\"Set HUMANISE_HOST_DIR to the Humanise repository or installed skill folder.\")\n"
+            "        return None\n"
             "    root = Path(host)\n"
-            "    scripts = root / \"scripts\" if (root / \"scripts\" / \"humanise_api.py\").is_file() else root / \"skills\" / \"humanise\" / \"scripts\"\n"
-            "    sys.path.insert(0, str(scripts))\n"
-            "    import humanise_mcp\n"
-            "    return humanise_mcp\n\n"
+            "    for candidate in (root, root / \"scripts\", root / \"skills\" / \"humanise\" / \"scripts\"):\n"
+            "        if (candidate / \"humanise_api.py\").is_file():\n"
+            "            sys.path.insert(0, str(candidate))\n"
+            "            try:\n"
+            "                import humanise_mcp\n"
+            "            except Exception as exc:\n"
+            "                print(f\"cannot import humanise_mcp from {candidate}: {exc}\", file=sys.stderr)\n"
+            "                return None\n"
+            "            return humanise_mcp\n"
+            "    return None\n\n"
             "def emit(payload):\n"
             "    sys.stdout.write(json.dumps(payload, ensure_ascii=False) + \"\\n\")\n"
             "    sys.stdout.flush()\n\n"
             "def main() -> int:\n"
             "    humanise_mcp = load_public()\n"
+            "    if humanise_mcp is None:\n"
+            "        print(\"Set HUMANISE_HOST_DIR to the Humanise repository, installed skill folder, or scripts directory.\", file=sys.stderr)\n"
+            "        return 2\n"
             "    tools = humanise_mcp.get_tool_definitions() + [EXT_TOOL]\n"
             "    for line in sys.stdin:\n"
             "        if not line.strip():\n"

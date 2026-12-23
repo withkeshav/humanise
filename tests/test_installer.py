@@ -1184,6 +1184,12 @@ class InstallerTrust(unittest.TestCase):
         self.assertIn("releases/latest/download", ps)
         self.assertIn("SHA256SUMS.txt", ps)
         self.assertIn('else { "latest" }', ps)
+        self.assertIn("source archive without a pinned SHA-256", sh)
+        self.assertIn("unsafe member paths", sh)
+        self.assertIn("links or special entries", sh)
+        self.assertIn("source archive without a pinned SHA-256", ps)
+        self.assertIn("System.IO.Compression.ZipFile", ps)
+        self.assertIn("Refusing archive with unsafe member path", ps)
 
     @unittest.skipUnless(
         sys.platform != "win32" or (os.name == "nt" and shutil.which("sh")),

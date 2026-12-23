@@ -37,6 +37,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 from collections import Counter
 import re
 import statistics
@@ -99,6 +100,36 @@ STOCK_WORDS = {
     "paramount": "most important",
     "indelible": "lasting (or cut)",
     "cornerstone": "basis, foundation",
+    "delved": "examined, looked at",
+    "delves": "examines, looks at",
+    "leverages": "uses",
+    "leveraged": "used",
+    "underscored": "showed, stressed",
+    "showcases": "shows",
+    "showcased": "showed",
+    "fosters": "builds, encourages",
+    "fostered": "built, encouraged",
+    "navigates": "handles, works through",
+    "navigated": "handled, worked through",
+    "harnessed": "used",
+    "empowers": "lets, helps",
+    "empowered": "enabled, helped",
+    "streamlines": "simplifies",
+    "streamlined": "simplified",
+    "elevates": "raises, improves",
+    "elevated": "raised, improved",
+    "unlocks": "enables",
+    "unlocked": "enabled",
+    "utilized": "used",
+    "utilised": "used",
+    "utilises": "uses",
+    "utilising": "using",
+    "facilitated": "helped, made easier",
+    "facilitates": "helps, makes easier",
+    "embarked": "started",
+    "embarks": "starts",
+    "galvanized": "prompted, stirred",
+    "galvanised": "prompted, stirred",
 }
 
 STOCK_PHRASES = {
@@ -197,7 +228,9 @@ REF_HEADING_RE = re.compile(
 )
 INLINE_CODE_RE = re.compile(r"`[^`\n]*`")
 URL_RE = re.compile(r"(?:https?://|www\.)[^\s)>\]]+", re.IGNORECASE)
-QUOTE_RE = re.compile(r'"[^"\n]*"')
+QUOTE_RE = re.compile(r'"[^"\n]*"|“[^”\n]*”|‘[^’\n]*’')
+ZERO_WIDTH_RE = re.compile(r"[\u00ad\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff]")
+EM_DASH_CHARS = "\u2014\u2015\u2e3a\u2e3b\ufe58\ufe31"
 LIST_RE = re.compile(r"^\s*(?:[-*+]|\d+[.)])\s+")
 HEADING_RE = re.compile(r"^\s*#{1,6}\s*")
 HR_RE = re.compile(r"^\s*(?:[-*_]\s*){3,}$")
@@ -212,7 +245,7 @@ LOCKED_TOKEN_CATEGORIES = (
     "code", "quote", "url", "citation", "date", "unit", "number", "negation", "modal",
 )
 INLINE_CODE_TOKEN_RE = re.compile(r"`([^`\n]+)`")
-LOCKED_QUOTE_RE = re.compile(r'"([^"\n]+)"|“([^”\n]+)”')
+LOCKED_QUOTE_RE = re.compile(r'"([^"\n]+)"|“([^”\n]+)”|‘([^’\n]+)’')
 CITATION_RE = re.compile(
     r"\([^()\n]*\b(?:19|20)\d{2}[a-z]?\b[^()\n]*\)"
     r"|\b[A-Z][A-Za-z'’\-]+(?:\s+et al\.)?\s+\((?:19|20)\d{2}[a-z]?\)"
@@ -227,22 +260,52 @@ DATE_RE = re.compile(
     r"|\b(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+\d{4}\b",
     re.IGNORECASE,
 )
-UNIT_SUFFIX_RE = re.compile(
-    r"(?<=\d)(?:\s*)(%|percent\b|percentage points?\b|kg\b|mg\b|µg\b|g\b|km\b|cm\b|mm\b|ml\b|GB\b|MB\b|KB\b|ms\b|min\b|hrs?\b|hours?\b|days?\b|weeks?\b|months?\b|years?\b|USD\b|EUR\b|GBP\b|INR\b|m\b|s\b|h\b)",
+UNIT_PATTERN = (
+    r"(?:%|percent\b|percentage points?\b|per\s+cent\b|"
+    r"kg\b|mg\b|µg\b|g\b|km\b|cm\b|mm\b|ml\b|l\b|litres?\b|liters?\b|"
+    r"metres?\b|meters?\b|miles?\b|feet\b|foot\b|inches?\b|yards?\b|"
+    r"acres?\b|hectares?\b|grams?\b|kilograms?\b|milligrams?\b|micrograms?\b|"
+    r"ounces?\b|pounds?\b|tonnes?\b|tons?\b|degrees?\b|bytes?\b|"
+    r"GB\b|MB\b|KB\b|TB\b|ms\b|mins?\b|minutes?\b|secs?\b|seconds?\b|"
+    r"hrs?\b|hours?\b|days?\b|weeks?\b|months?\b|years?\b|"
+    r"USD\b|EUR\b|GBP\b|INR\b|rupees?\b|dollars?\b|euros?\b|"
+    r"million\b|billion\b|trillion\b|thousand\b|lakhs?\b|crores?\b|bn\b|mn\b|"
+    r"m\b|s\b|h\b)"
+)
+NUMBER_WORD_PATTERN = (
+    r"(?:zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|"
+    r"thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|"
+    r"forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|million|billion|trillion|dozen)"
+)
+UNIT_SUFFIX_RE = re.compile(r"(?<=\d)(?:\s*)" + UNIT_PATTERN, re.IGNORECASE)
+UNIT_PREFIX_RE = re.compile(
+    r"(?:\$|€|£|₹|Rs\.?|\b(?:USD|EUR|GBP|INR|CHF|JPY|AUD|CAD|CNY)\b)\s*(?=\d)",
     re.IGNORECASE,
 )
-UNIT_PREFIX_RE = re.compile(r"(?:\$|€|£|₹|\b(?:USD|EUR|GBP|INR)\b)\s*(?=\d)", re.IGNORECASE)
+WORD_UNIT_RE = re.compile(
+    r"\b" + NUMBER_WORD_PATTERN + r"(?:[-\s]+" + NUMBER_WORD_PATTERN + r")*\s+" + UNIT_PATTERN,
+    re.IGNORECASE,
+)
 NUMBER_RE = re.compile(
-    r"(?<![A-Za-z0-9_])[+-]?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)*(?![A-Za-z0-9_])"
+    r"(?<![A-Za-z0-9_])[+-]?(?:\d{1,2}(?:,\d{2})*,\d{3}(?:,\d{3})*|\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)*(?![A-Za-z0-9_])"
     r"|(?<![A-Za-z0-9_])[+-]?\.\d+(?![A-Za-z0-9_])"
+)
+NUMBER_WORD_RE = re.compile(
+    r"(?<![A-Za-z0-9_])" + NUMBER_WORD_PATTERN + r"(?![A-Za-z0-9_])",
+    re.IGNORECASE,
 )
 # Meaning carriers that style edits must not silently add, drop, or move.
 # Extracted after dates, URLs, citations, quotes, and code are masked.
 NEGATION_RE = re.compile(
     r"(?<![A-Za-z’'])(?:"
-    r"not|no|never|none|neither|nor|without|cannot|can't|isn't|aren't|wasn't|weren't|"
-    r"don't|doesn't|didn't|won't|wouldn't|shouldn't|couldn't|mustn't|needn't|"
-    r"hardly|barely|scarcely|only|unless|except|excepting|excluding|lacks?|lacking"
+    r"not|no|never|none|neither|nor|without|cannot|nobody|nothing|nowhere|unable|impossible|absent|invalid|void|"
+    r"can['’]t|isn['’]t|aren['’]t|wasn['’]t|weren['’]t|"
+    r"don['’]t|doesn['’]t|didn['’]t|won['’]t|wouldn['’]t|shouldn['’]t|couldn['’]t|mustn['’]t|needn['’]t|"
+    r"oughtn['’]t|mightn['’]t|shan['’]t|ain['’]t|daren['’]t|haven['’]t|hasn['’]t|hadn['’]t|"
+    r"fail(?:s|ed|ing)?\s+to|refus(?:e|es|ed|ing)\s+to|forbid(?:s|den|ding)?|"
+    r"prohibit(?:s|ed|ing)?|den(?:y|ies|ied|ying)|disallow(?:s|ed|ing)?|"
+    r"prevent(?:s|ed|ing)?|omit(?:s|ted|ting)?|exclud(?:e|es|ed|ing)|free\s+(?:from|of)|"
+    r"hardly|barely|scarcely|only|unless|except|excepting|lack(?:s|ed|ing)?"
     r")(?![A-Za-z’'])",
     re.IGNORECASE,
 )
@@ -278,7 +341,7 @@ ALLOWLIST_MAX_BYTES = 256_000
 RC_FILENAME = ".humaniserc.json"
 VOICE_FILENAME = "VOICE.md"
 EM_DASH_MODES = ("ban", "cap", "allow")
-LINT_PROFILES = ("general", "methods", "social", "legal", "technical", "copywriting", "website")
+LINT_PROFILES = ("general", "academic", "methods", "social", "legal", "technical", "copywriting", "website")
 COPY_PROFILES = ("copywriting", "website")
 COPY_HYPE_TERMS = (
     "revolutionary", "game-changing", "game changer", "seamless", "seamlessly", "cutting-edge",
@@ -313,6 +376,29 @@ DEFAULT_CONFIG = {"em_dash": "ban", "em_dash_cap": 1, "profile": "general"}
 
 def _normal_space(text: str) -> str:
     return " ".join(text.split())
+
+
+def sarif_artifact_uri(source: str) -> str:
+    """Return a relative, URI-encoded SARIF path without leaking absolute local paths."""
+    if not source or source == "<text>":
+        return ""
+    path = Path(source)
+    try:
+        if path.is_absolute():
+            relative = os.path.relpath(str(path), str(Path.cwd()))
+            if relative != "." and not relative.startswith(".."):
+                path = Path(relative)
+            else:
+                path = Path(path.name)
+    except (OSError, ValueError):
+        path = Path(path.name)
+    encoded = []
+    for ch in path.as_posix():
+        if ch.isalnum() or ch in "/._-~":
+            encoded.append(ch)
+        else:
+            encoded.extend("%%%02X" % byte for byte in ch.encode("utf-8"))
+    return "".join(encoded)
 
 
 def _mask_spans(text: str, spans) -> str:
@@ -402,7 +488,7 @@ def _extract_locked_occurrences(raw: str, protected_terms=None) -> tuple[str, li
     # Quotes first so a quoted number or URL is kept as one locked quote, not counted twice.
     quote_spans = []
     for match in LOCKED_QUOTE_RE.finditer(plain):
-        inner = match.group(1) if match.group(1) is not None else match.group(2)
+        inner = next(group for group in match.groups() if group is not None)
         value = _normal_space(inner)
         if value:
             occurrences.append(
@@ -416,8 +502,10 @@ def _extract_locked_occurrences(raw: str, protected_terms=None) -> tuple[str, li
     text = _take_match_occurrences(text, DATE_RE, occurrences, "date")
     text = _take_match_occurrences(text, UNIT_SUFFIX_RE, occurrences, "unit", lambda s: s.strip())
     text = _take_match_occurrences(text, UNIT_PREFIX_RE, occurrences, "unit", lambda s: s.strip())
+    text = _take_match_occurrences(text, WORD_UNIT_RE, occurrences, "unit", lambda s: " ".join(s.lower().split()))
     text = _take_match_occurrences(text, NUMBER_RE, occurrences, "number")
-    text = _take_match_occurrences(text, NEGATION_RE, occurrences, "negation", lambda s: s.lower())
+    text = _take_match_occurrences(text, NUMBER_WORD_RE, occurrences, "number", lambda s: s.lower())
+    text = _take_match_occurrences(text, NEGATION_RE, occurrences, "negation", lambda s: " ".join(s.lower().split()))
     _take_match_occurrences(text, MODAL_RE, occurrences, "modal", lambda s: s.lower())
     if protected_terms:
         spans = []
@@ -622,7 +710,15 @@ def _context_signature(plain: str, masked: str, occ: dict, all_occurrences: list
 
 
 def _full_context_set(plain: str, masked: str, occ: dict, all_occurrences: list[dict]) -> frozenset[str]:
-    left_segment, right_segment = _context_segments(plain, masked, occ, all_occurrences)
+    chars = list(plain)
+    for other in all_occurrences:
+        if other["category"] != occ["category"] or other["start"] < 0 or other["end"] < 0:
+            continue
+        for index in range(other["start"], other["end"]):
+            if chars[index] != "\n":
+                chars[index] = "\x02"
+    category_masked = "".join(chars)
+    left_segment, right_segment = _context_segments(plain, category_masked, occ, all_occurrences)
     words = [w.lower() for w in CONTEXT_WORD_RE.findall(left_segment + " " + right_segment)]
     return frozenset(w for w in words if w not in CONTEXT_STOPWORDS)
 
@@ -868,6 +964,7 @@ def prepare_lines(raw: str):
             continue
         masked = INLINE_CODE_RE.sub(lambda m: " " * len(m.group(0)), line)
         masked = URL_RE.sub(lambda m: " " * len(m.group(0)), masked)
+        masked = ZERO_WIDTH_RE.sub("", masked)
         prose_lines.append(masked)
         qm_lines.append(QUOTE_RE.sub(lambda m: " " * len(m.group(0)), masked))
 
@@ -935,6 +1032,18 @@ def rhythm_suppression(result: dict, config: dict | None = None) -> tuple[bool, 
 # --------------------------------------------------------------------------
 
 
+def _stock_word_allowed(word: str, allowed: set[str]) -> bool:
+    lower = word.lower()
+    if lower in allowed:
+        return True
+    for suffix in ("s", "es", "d", "ed", "ing"):
+        if lower.endswith(suffix):
+            stem = lower[:-len(suffix)]
+            if stem in allowed or (suffix == "ing" and stem + "e" in allowed):
+                return True
+    return False
+
+
 def _iter_matches(lines: list[str], pattern: re.Pattern, word_boundary: bool = True):
     """Yield (line_no, matched_text) for a compiled pattern across lines."""
     for idx, line in enumerate(lines, 1):
@@ -994,21 +1103,22 @@ def _copy_profile_checks(profile: str, raw_lines, qm_lines, sentences) -> dict:
                     "line": index + 1, "text": match.group(0),
                     "message": f"Vague benefit claim '{match.group(0)}'; tie it to a concrete outcome, number, or supplied proof.",
                 })
-        stripped = raw_line.strip()
-        if COPY_TRIAD_RE.match(raw_line) and len(stripped) <= 100:
-            checks["triad_slogans"].append({
-                "line": index + 1, "text": stripped,
-                "message": "Triad slogan pattern; keep one concrete claim or the real count.",
-            })
-        heading_match = re.match(r"^\s{0,3}#{1,6}\s+(.*)$", raw_line)
-        heading_text = heading_match.group(1).strip() if heading_match else ""
-        if heading_text and heading_text.endswith("?") and re.search(
-            r"\b(?:tired|ready|struggling|wondering|why|what if|have you|want|need|looking)\b", heading_text, re.IGNORECASE
-        ):
-            checks["rhetorical_headings"].append({
-                "line": index + 1, "text": heading_text,
-                "message": "Rhetorical-question heading; state the product, problem, or outcome directly.",
-            })
+        if line.strip():
+            stripped = raw_line.strip()
+            if COPY_TRIAD_RE.match(line) and len(stripped) <= 100:
+                checks["triad_slogans"].append({
+                    "line": index + 1, "text": stripped,
+                    "message": "Triad slogan pattern; keep one concrete claim or the real count.",
+                })
+            heading_match = re.match(r"^\s{0,3}#{1,6}\s+(.*)$", raw_line)
+            heading_text = heading_match.group(1).strip() if heading_match else ""
+            if heading_text and heading_text.endswith("?") and re.search(
+                r"\b(?:tired|ready|struggling|wondering|why|what if|have you|want|need|looking)\b", heading_text, re.IGNORECASE
+            ):
+                checks["rhetorical_headings"].append({
+                    "line": index + 1, "text": heading_text,
+                    "message": "Rhetorical-question heading; state the product, problem, or outcome directly.",
+                })
     limit = 25 if profile == "website" else 28
     for sentence in sentences:
         if sentence["words"] > limit:
@@ -1033,10 +1143,10 @@ def analyse(
         cfg.update(config)
     if profile is not None:
         if profile not in LINT_PROFILES:
-            raise ValueError("profile must be one of general, methods, social, legal, technical, copywriting, website")
+            raise ValueError(f"profile must be one of {', '.join(LINT_PROFILES)}")
         cfg["profile"] = profile
     if cfg.get("profile", "general") not in LINT_PROFILES:
-        raise ValueError("profile must be one of general, methods, social, legal, technical, copywriting, website")
+        raise ValueError(f"profile must be one of {', '.join(LINT_PROFILES)}")
     em_dash_mode = cfg.get("em_dash", "ban")
     em_dash_cap = int(cfg.get("em_dash_cap", 1))
     allowed = {term.strip().lower() for term in (allowed_terms or []) if term and term.strip()}
@@ -1091,7 +1201,7 @@ def analyse(
             continue
         if in_fence:
             continue
-        for ch in "—":
+        for ch in EM_DASH_CHARS:
             count = qm_line.count(ch)
             if count:
                 result["em_dashes"].append(
@@ -1100,6 +1210,10 @@ def analyse(
         for m in re.finditer(r"(?<=\s)--(?=\s)", qm_line):
             result["em_dashes"].append(
                 {"line": idx, "count": 1, "text": raw_line.strip()[:120], "note": "spaced double hyphen"}
+            )
+        for m in re.finditer(r"(?<=\s)\u2013(?=\s)", qm_line):
+            result["em_dashes"].append(
+                {"line": idx, "count": 1, "text": raw_line.strip()[:120], "note": "spaced en dash"}
             )
         result["curly_quotes"] += sum(raw_line.count(c) for c in "“”‘’")
 
@@ -1149,7 +1263,7 @@ def analyse(
 
     # single-word stock vocabulary
     for word, hint in STOCK_WORDS.items():
-        if word.lower() in allowed:
+        if _stock_word_allowed(word, allowed):
             continue
         pattern = re.compile(r"(?<![A-Za-z])" + re.escape(word) + r"(?![A-Za-z])", re.IGNORECASE)
         for line_no, text, start, end in _iter_matches(qm_lines, pattern):
@@ -1554,7 +1668,7 @@ def parse_voice_config(path: Path) -> dict:
     cap_match = re.search(r"^\s*(?:[-*]\s*)?em[ _-]?dash[ _-]?cap\s*:\s*(\d+)\b", text, re.IGNORECASE | re.MULTILINE)
     if cap_match:
         cfg["em_dash_cap"] = int(cap_match.group(1))
-    profile_match = re.search(r"^\s*(?:[-*]\s*)?profile\s*:\s*(general|methods|social|legal|technical|copywriting|website)\b", text, re.IGNORECASE | re.MULTILINE)
+    profile_match = re.search(r"^\s*(?:[-*]\s*)?profile\s*:\s*(general|academic|methods|social|legal|technical|copywriting|website)\b", text, re.IGNORECASE | re.MULTILINE)
     if profile_match:
         cfg["profile"] = profile_match.group(1).lower()
     return cfg
@@ -1583,7 +1697,7 @@ def parse_lint_config(path: Path) -> dict:
     if "profile" in data:
         profile = data["profile"]
         if not isinstance(profile, str) or profile not in LINT_PROFILES:
-            raise ValueError("profile must be one of general, methods, social, legal, technical, copywriting, website")
+            raise ValueError(f"profile must be one of {', '.join(LINT_PROFILES)}")
         cfg["profile"] = profile
     return cfg
 
@@ -1655,8 +1769,9 @@ def render_sarif(results: list[dict]) -> str:
                 "locations": [],
             }
             source = result.get("source", "<text>")
-            if source and source != "<text>":
-                physical = {"artifactLocation": {"uri": source.replace("\\", "/")}}
+            uri = sarif_artifact_uri(source)
+            if uri:
+                physical = {"artifactLocation": {"uri": uri}}
                 if finding.get("line"):
                     physical["region"] = {"startLine": int(finding["line"])}
                 entry["locations"].append({"physicalLocation": physical})
@@ -1707,7 +1822,7 @@ def main(argv: list[str] | None = None, host=None) -> int:
         "--profile",
         choices=LINT_PROFILES,
         default=None,
-        help="Genre profile: general (default), methods, social, legal, technical, copywriting, or website",
+        help="Genre profile: general (default), academic, methods, social, legal, technical, copywriting, or website",
     )
     parser.add_argument(
         "--plugin-profile",
@@ -1847,7 +1962,10 @@ def main(argv: list[str] | None = None, host=None) -> int:
                 )
         plugin_config = dict(host.lint_config()) if host is not None and hasattr(host, "lint_config") else {}
         if plugin_profile and plugin_profile.get("lint_config"):
-            plugin_config.update(plugin_profile["lint_config"])
+            if host is not None and hasattr(host, "merge_lint_config"):
+                plugin_config = host.merge_lint_config(plugin_config, plugin_profile["lint_config"])
+            else:
+                plugin_config.update(plugin_profile["lint_config"])
         try:
             config = load_lint_config(
                 path, explicit_config_path, no_config=args.no_config, base_config=plugin_config or None

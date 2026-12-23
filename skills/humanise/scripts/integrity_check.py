@@ -11,8 +11,8 @@ Checks:
 - unresolved placeholders;
 - citation formatting mechanics: literal References heading, straight double
   quotes, and 40+ word quotes set as blockquotes;
-- optional live DOI checks against Crossref, sending only the DOI and never
-  draft prose.
+- optional DOI verification that stays offline in the public scripts; no DOI
+  or draft prose leaves the machine.
 
 This is a deterministic review aid, not a proof of authorship or a detector.
 """
@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import sys
 from pathlib import Path
@@ -40,8 +41,17 @@ EXACT_REF_HEADING_RE = re.compile(r"^\s*(?:#{1,6}\s*)?References\s*:?\s*$")
 IEEE_ENTRY_RE = re.compile(r"^\s*\[(\d+)\]\s+(.*)$")
 PAREN_RE = re.compile(r"\(([^()\n]{1,500})\)")
 APA_NARRATIVE_RE = re.compile(
-    r"\b([A-Z][A-Za-z'’-]+(?:\s+(?:et al\.|and\s+[A-Z][A-Za-z'’-]+))?)\s*"
+    r"\b([A-Z][A-Za-z'’-]+(?:\s+et\s+al\.|(?:\s*,\s*[A-Z][A-Za-z'’-]+)*\s*,?\s*(?:and|&)\s+[A-Z][A-Za-z'’-]+)?)\s*"
     r"\(((?:19|20)\d{2}[a-z]?)(?:,\s*p\.\s*\d+)?\)"
+)
+APA_SECONDARY_NARRATIVE_RE = re.compile(
+    r"\b([A-Z][A-Za-z'’-]+(?:\s+et\s+al\.|(?:\s*,\s*[A-Z][A-Za-z'’-]+)*\s*,?\s*(?:and|&)\s+[A-Z][A-Za-z'’-]+)?)\s*"
+    r"\(((?:19|20)\d{2}[a-z]?)(?:,\s*p\.\s*\d+)?\s*,\s*(?:as\s+)?cited\s+in\s+([^()\n]+?)\)",
+    re.IGNORECASE,
+)
+SECONDARY_CITATION_RE = re.compile(
+    r"^(?P<original>.+?),\s*(?:as\s+)?cited\s+in\s+(?P<secondary>.+)$",
+    re.IGNORECASE,
 )
 IEEE_CITE_RE = re.compile(r"\[(\d+(?:\s*[-,]\s*\d+)*)\]")
 PLACEHOLDER_RE = re.compile(
@@ -72,6 +82,28 @@ def _read_text(path: Path) -> str:
 
 def _line_at(text: str, offset: int) -> int:
     return text.count("\n", 0, max(offset, 0)) + 1
+
+
+def _sarif_uri(source: str) -> str:
+    if not source or source == "<text>":
+        return ""
+    path = Path(source)
+    try:
+        if path.is_absolute():
+            relative = os.path.relpath(str(path), str(Path.cwd()))
+            if relative != "." and not relative.startswith(".."):
+                path = Path(relative)
+            else:
+                path = Path(path.name)
+    except (OSError, ValueError):
+        path = Path(path.name)
+    encoded = []
+    for ch in path.as_posix():
+        if ch.isalnum() or ch in "/._-~":
+            encoded.append(ch)
+        else:
+            encoded.extend("%%%02X" % byte for byte in ch.encode("utf-8"))
+    return "".join(encoded)
 
 
 def _snippet_at(text: str, offset: int) -> str:
@@ -130,57 +162,9 @@ NUMERIC_UNIT_HEADER_WORDS = {
     "monthly", "daily", "average", "per", "share", "shares", "the", "of", "and", "to",
     "in", "for", "on", "at", "by", "from", "a", "an", "m", "g", "l", "s", "h", "k",
 }
-LOCKED_CLAUSE_BOUNDARY_RE = re.compile(
-    r"(?:[,;:.!?\n]+|\b(?:and|but|while|whereas|although|though|because)\b)",
-    re.IGNORECASE,
-)
-
-
 def _is_numeric_unit_header_fragment(text: str) -> bool:
     words = [match.group(0).lower() for match in TOKEN_RE.finditer(text)]
     return not words or all(word in NUMERIC_UNIT_HEADER_WORDS for word in words)
-
-
-def _mask_locked_clauses(text: str, level: int | None, domain: str) -> str:
-    """Mask legal/finance clauses that contain locked operative or numeric spans."""
-    if level != 3 or domain not in ("legal", "finance"):
-        return text
-    scripts_dir = str(Path(__file__).resolve().parent)
-    if scripts_dir not in sys.path:
-        sys.path.insert(0, scripts_dir)
-    try:
-        import meaning_diff  # noqa: PLC0415
-        _plain, occurrences = meaning_diff.extract_occurrences(text, level, domain)
-    except Exception:
-        return text
-    spans = [
-        (item["start"], item["end"])
-        for item in occurrences
-        if item.get("start", -1) >= 0 and item.get("end", 0) > item.get("start", -1)
-    ]
-    if not spans:
-        return text
-    segments: list[tuple[int, int]] = []
-    pos = 0
-    for match in LOCKED_CLAUSE_BOUNDARY_RE.finditer(text):
-        if match.start() > pos:
-            segments.append((pos, match.start()))
-        pos = match.end()
-    if pos < len(text):
-        segments.append((pos, len(text)))
-    mask_spans = [
-        (start, end)
-        for start, end in segments
-        if any(start < occ_end and end > occ_start for occ_start, occ_end in spans)
-    ]
-    if not mask_spans:
-        return text
-    chars = list(text)
-    for start, end in mask_spans:
-        for idx in range(start, end):
-            if chars[idx] != "\n":
-                chars[idx] = " "
-    return "".join(chars)
 
 
 def _normalise_author(value: str) -> str:
@@ -223,12 +207,14 @@ def check_patchwriting(
         source_items = list(sources.items())
     else:
         source_items = [(item.get("name", f"source-{idx + 1}"), item.get("text", "")) for idx, item in enumerate(sources)]
-    masked_draft = _mask_for_patchwriting(_mask_locked_clauses(draft, level, domain))
+    # Keep locked tokens visible to the patchwriting check: clause-wide masking
+    # could hide ordinary verbatim copying that merely sat beside a legal term.
+    masked_draft = _mask_for_patchwriting(draft)
     draft_tokens = _tokens(masked_draft)
     findings: list[dict] = []
 
     for source_name, source_text in source_items:
-        masked_source = _mask_for_patchwriting(_mask_locked_clauses(source_text, level, domain))
+        masked_source = _mask_for_patchwriting(source_text)
         source_tokens = _tokens(masked_source)
         if len(draft_tokens) < 3 or len(source_tokens) < 3:
             continue
@@ -430,6 +416,27 @@ def _first_author_label(part: str) -> str:
     return first.strip().strip(",.;")
 
 
+def _apa_citation_from_part(part: str, raw: str, text: str, offset: int) -> dict | None:
+    year_match = YEAR_RE.search(part)
+    if not year_match:
+        return None
+    author_part = part[: year_match.start()].strip().strip(",")
+    if not author_part:
+        return None
+    author = _first_author_label(author_part)
+    if not author:
+        return None
+    return {
+        "kind": "apa",
+        "raw": raw,
+        "author": _normalise_author(author),
+        "authors": [_normalise_author(author)],
+        "year": year_match.group(1).lower(),
+        "line": _line_at(text, offset),
+        "snippet": _snippet_at(text, offset),
+    }
+
+
 def _parse_in_text_citations(text: str, body_end: int) -> list[dict]:
     body = text[:body_end] if body_end >= 0 else text
     citations: list[dict] = []
@@ -438,38 +445,42 @@ def _parse_in_text_citations(text: str, body_end: int) -> list[dict]:
         for part in content.split(";"):
             if not YEAR_RE.search(part):
                 continue
-            year_match = YEAR_RE.search(part)
-            author_part = part[: year_match.start()].strip().strip(",")
-            if not author_part:
+            secondary = SECONDARY_CITATION_RE.match(part.strip())
+            if secondary:
+                original = secondary.group("original").strip()
+                if _apa_citation_from_part(original, "", text, 0) is None:
+                    continue
+                citation = _apa_citation_from_part(
+                    secondary.group("secondary"),
+                    f"({part.strip()})",
+                    text,
+                    match.start(),
+                )
+                if citation:
+                    citation["secondary"] = True
+                    citation["original"] = original
+                    citations.append(citation)
                 continue
-            author = _first_author_label(author_part)
-            if not author:
-                continue
-            citations.append(
-                {
-                    "kind": "apa",
-                    "raw": f"({part.strip()})",
-                    "author": _normalise_author(author),
-                    "authors": [_normalise_author(author)],
-                    "year": year_match.group(1).lower(),
-                    "line": _line_at(text, match.start()),
-                    "snippet": _snippet_at(text, match.start()),
-                }
-            )
+            citation = _apa_citation_from_part(part, f"({part.strip()})", text, match.start())
+            if citation:
+                citations.append(citation)
+    for match in APA_SECONDARY_NARRATIVE_RE.finditer(body):
+        citation = _apa_citation_from_part(match.group(3), match.group(0), text, match.start())
+        if citation:
+            citation["secondary"] = True
+            citation["original"] = f"{match.group(1).strip()} ({match.group(2)})"
+            citations.append(citation)
     for match in APA_NARRATIVE_RE.finditer(body):
-        author = _first_author_label(match.group(1))
-        if author:
-            citations.append(
-                {
-                    "kind": "apa",
-                    "raw": match.group(0),
-                    "author": _normalise_author(author),
-                    "authors": [_normalise_author(author)],
-                    "year": match.group(2).lower(),
-                    "line": _line_at(text, match.start()),
-                    "snippet": _snippet_at(text, match.start()),
-                }
-            )
+        if APA_SECONDARY_NARRATIVE_RE.match(match.group(0)):
+            continue
+        citation = _apa_citation_from_part(
+            f"{match.group(1)}, {match.group(2)}",
+            match.group(0),
+            text,
+            match.start(),
+        )
+        if citation:
+            citations.append(citation)
     for match in IEEE_CITE_RE.finditer(body):
         for number in _expand_ieee(match.group(1)):
             citations.append(
@@ -808,8 +819,9 @@ def to_sarif(result: dict, draft_name: str = "<text>") -> dict:
             "message": {"text": finding["message"]},
             "locations": [],
         }
-        if draft_name:
-            physical = {"artifactLocation": {"uri": draft_name.replace("\\", "/")}}
+        safe_uri = _sarif_uri(draft_name)
+        if safe_uri:
+            physical = {"artifactLocation": {"uri": safe_uri}}
             if finding.get("line"):
                 physical["region"] = {"startLine": finding["line"]}
             entry["locations"].append({"physicalLocation": physical})

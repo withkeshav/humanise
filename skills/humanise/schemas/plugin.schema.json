@@ -95,12 +95,30 @@
     "compliance_scope": {
       "oneOf": [
         {
-          "type": "string"
+          "type": "string",
+          "enum": [
+            "editorial-integrity",
+            "formatting-hygiene",
+            "domain-glossary",
+            "house-style",
+            "source-integrity",
+            "research",
+            "other"
+          ]
         },
         {
           "type": "array",
           "items": {
-            "type": "string"
+            "type": "string",
+            "enum": [
+              "editorial-integrity",
+              "formatting-hygiene",
+              "domain-glossary",
+              "house-style",
+              "source-integrity",
+              "research",
+              "other"
+            ]
           }
         }
       ]
@@ -165,6 +183,7 @@
             "profile": {
               "enum": [
                 "general",
+                "academic",
                 "methods",
                 "social",
                 "legal",
@@ -203,6 +222,7 @@
                 "profile": {
                   "enum": [
                     "general",
+                    "academic",
                     "methods",
                     "social",
                     "legal",
@@ -379,6 +399,7 @@
         "profile": {
           "enum": [
             "general",
+            "academic",
             "methods",
             "social",
             "legal",
@@ -410,6 +431,7 @@
         "extends": {
           "enum": [
             "general",
+            "academic",
             "methods",
             "social",
             "legal",

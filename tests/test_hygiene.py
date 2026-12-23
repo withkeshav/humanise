@@ -1,4 +1,6 @@
 import json
+import os
+import stat
 import subprocess
 import sys
 import tempfile
@@ -167,6 +169,43 @@ class HygieneCliTests(unittest.TestCase):
             proc = run_cli(str(bad))
             self.assertEqual(proc.returncode, 2)
             self.assertEqual(run_cli(str(Path(tmp) / "missing.md")).returncode, 2)
+
+
+class HygieneSafetyRegressionTests(unittest.TestCase):
+    def test_clean_preserves_protected_line_separators_and_tag_security(self):
+        text = 'Quote "keep\u2028here" outside\u2028broken\n'
+        cleaned = hygiene.clean(text)["text"]
+        self.assertIn("keep\u2028here", cleaned)
+        self.assertNotIn("outside\u2028broken", cleaned)
+        flag = "\U0001F3F4\U000E0067\U000E0062\U000E0065\U000E006E\U000E0067\U000E007F"
+        bad_flag = "\U0001F3F4\U000E0067\U000E007F"
+        self.assertNotIn("security.tag_characters", [f["rule"] for f in hygiene.analyse(flag)["findings"]])
+        self.assertIn("security.tag_characters", [f["rule"] for f in hygiene.analyse(bad_flag)["findings"]])
+        for sample in ("heart \u2764\ufe0f\ufe0f", "stray \ufe0f", "join \U0001F468\ufe0f\u200d\U0001F469"):
+            findings = hygiene.analyse(sample)["findings"]
+            if "join" in sample:
+                self.assertNotIn("unicode.zwj_zwnj", [f["rule"] for f in findings])
+            else:
+                self.assertIn("unicode.variation_selector", [f["rule"] for f in findings])
+
+    def test_in_place_preserves_mode_and_refuses_non_utf8(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "draft.md"
+            path.write_text("Hello\u200b world.\n", encoding="utf-8")
+            if os.name != "nt":
+                os.chmod(path, 0o640)
+            before_mode = path.stat().st_mode
+            proc = run_cli(str(path), "--clean", "--in-place")
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            self.assertEqual(path.read_text(encoding="utf-8"), "Hello world.\n")
+            self.assertEqual(stat.S_IMODE(path.stat().st_mode), stat.S_IMODE(before_mode))
+            self.assertEqual([item.name for item in Path(tmp).iterdir()], ["draft.md"])
+            utf16 = Path(tmp) / "utf16.md"
+            raw = "Hello\u200b world.\n".encode("utf-16")
+            utf16.write_bytes(raw)
+            refused = run_cli(str(utf16), "--clean", "--in-place")
+            self.assertEqual(refused.returncode, 2)
+            self.assertEqual(utf16.read_bytes(), raw)
 
 
 if __name__ == "__main__":

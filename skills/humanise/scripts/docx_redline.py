@@ -22,12 +22,20 @@ import copy
 import difflib
 import io
 import json
+import os
 import re
 import sys
+import tempfile
 import zipfile
 from datetime import datetime, timezone
 from pathlib import Path
 import xml.etree.ElementTree as ET
+
+sys.dont_write_bytecode = True
+SCRIPT_DIR = Path(__file__).resolve().parent
+if str(SCRIPT_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPT_DIR))
+import docx_safety  # noqa: E402
 
 W_NS = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
 R_NS = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
@@ -250,13 +258,15 @@ def _read_revised_paragraphs(path):
     if suffix == ".docx":
         try:
             with zipfile.ZipFile(path, "r") as archive:
-                document = archive.read("word/document.xml")
-        except (KeyError, OSError, zipfile.BadZipFile) as exc:
+                infos = archive.infolist()
+                docx_safety.validate_zip_infos(infos)
+                info = next((item for item in infos if item.filename == "word/document.xml"), None)
+                if info is None:
+                    raise ValueError("revised docx has no word/document.xml")
+                document = docx_safety.read_zip_entry(archive, info)
+        except (OSError, zipfile.BadZipFile, ValueError) as exc:
             raise ValueError(f"cannot read revised docx: {exc}") from exc
-        try:
-            root = ET.fromstring(document)
-        except ET.ParseError as exc:
-            raise ValueError(f"revised docx document.xml is invalid XML: {exc}") from exc
+        root = docx_safety.parse_xml(document, "revised docx word/document.xml")
         body = root.find(W + "body")
         if body is None:
             raise ValueError("revised docx has no w:body element")
@@ -737,10 +747,7 @@ def _ensure_content_type(parts):
     if original is None:
         root = ET.Element(f"{{{CT_NS}}}Types")
     else:
-        try:
-            root = ET.fromstring(original)
-        except ET.ParseError as exc:
-            raise ValueError(f"[Content_Types].xml is invalid XML: {exc}") from exc
+        root = docx_safety.parse_xml(original, "[Content_Types].xml")
     exists = False
     for element in root:
         if element.tag == f"{{{CT_NS}}}Override" and element.attrib.get("PartName") == "/word/comments.xml":
@@ -764,10 +771,7 @@ def _ensure_comments_relationship(parts):
         root = ET.Element(f"{{{PKG_REL_NS}}}Relationships")
         id_source = ""
     else:
-        try:
-            root = ET.fromstring(original)
-        except ET.ParseError as exc:
-            raise ValueError(f"word/_rels/document.xml.rels is invalid XML: {exc}") from exc
+        root = docx_safety.parse_xml(original, "word/_rels/document.xml.rels")
         id_source = original.decode("utf-8", errors="ignore")
     has_comments = False
     used_ids = set()
@@ -821,35 +825,37 @@ def build_redline(original_path, revised_path, out_path, author="Humanise Editor
         raise ValueError(f"revised input not found: {revised_path}")
     if original_path.suffix.lower() != ".docx":
         raise ValueError("original input must be a .docx file")
+    docx_safety.ensure_xml_safe_text(str(author), "author")
     moment = _normalise_timestamp(timestamp)
     revised_paragraphs = _read_revised_paragraphs(revised_path)
+    for paragraph in revised_paragraphs:
+        docx_safety.ensure_xml_safe_text(paragraph, "revised text")
     try:
         with zipfile.ZipFile(original_path, "r") as archive:
-            bad = archive.testzip()
-            if bad is not None:
-                raise ValueError(f"corrupt ZIP entry: {bad}")
             zip_infos = archive.infolist()
-            parts = {info.filename: archive.read(info.filename) for info in zip_infos}
+            docx_safety.validate_zip_infos(zip_infos)
+            parts = {
+                info.filename: docx_safety.read_zip_entry(archive, info)
+                for info in zip_infos
+                if not info.filename.endswith("/")
+            }
+            actual_total = sum(len(data) for data in parts.values())
+            if actual_total > docx_safety.MAX_TOTAL_BYTES:
+                raise ValueError("docx ZIP contents exceed the total uncompressed limit")
             comment = archive.comment
-    except (OSError, zipfile.BadZipFile) as exc:
+    except (OSError, zipfile.BadZipFile, ValueError) as exc:
         raise ValueError(f"cannot read original docx: {exc}") from exc
     if "word/document.xml" not in parts:
         raise ValueError("original docx has no word/document.xml")
     original_document_bytes = parts["word/document.xml"]
-    try:
-        document_root = ET.fromstring(original_document_bytes)
-    except ET.ParseError as exc:
-        raise ValueError(f"word/document.xml is invalid XML: {exc}") from exc
+    document_root = docx_safety.parse_xml(original_document_bytes, "word/document.xml")
     body = document_root.find(W + "body")
     if body is None:
         raise ValueError("word/document.xml has no w:body element")
     existing_comments_bytes = parts.get("word/comments.xml")
     comments_root = None
     if existing_comments_bytes is not None:
-        try:
-            comments_root = ET.fromstring(existing_comments_bytes)
-        except ET.ParseError as exc:
-            raise ValueError(f"existing word/comments.xml is invalid XML: {exc}") from exc
+        comments_root = docx_safety.parse_xml(existing_comments_bytes, "word/comments.xml")
     allocator = IdAllocator([document_root, comments_root])
     builder = RedlineBuilder(author, moment, keep_inline, allocator)
 
@@ -964,19 +970,32 @@ def build_redline(original_path, revised_path, out_path, author="Humanise Editor
         if name in parts and name not in original_names and name not in new_names
     )
     out_path.parent.mkdir(parents=True, exist_ok=True)
-    with zipfile.ZipFile(out_path, "w") as archive:
-        if comment:
-            archive.comment = comment
-        for info in zip_infos:
-            data = modified_parts.get(info.filename, parts[info.filename])
-            new_info = copy.copy(info)
-            new_info.compress_type = info.compress_type
-            archive.writestr(new_info, data)
-        for name in new_names:
-            new_info = zipfile.ZipInfo(name, date_time=(2026, 1, 1, 0, 0, 0))
-            new_info.compress_type = zipfile.ZIP_DEFLATED
-            new_info.external_attr = 0o600 << 16
-            archive.writestr(new_info, parts[name])
+    fd, temp_name = tempfile.mkstemp(prefix=".humanise-redline-", suffix=".docx", dir=str(out_path.parent))
+    os.close(fd)
+    temp_path = Path(temp_name)
+    try:
+        with zipfile.ZipFile(temp_path, "w") as archive:
+            if comment:
+                archive.comment = comment
+            for info in zip_infos:
+                if info.filename.endswith("/"):
+                    continue
+                data = modified_parts.get(info.filename, parts[info.filename])
+                new_info = copy.copy(info)
+                new_info.compress_type = info.compress_type
+                archive.writestr(new_info, data)
+            for name in new_names:
+                new_info = zipfile.ZipInfo(name, date_time=(2026, 1, 1, 0, 0, 0))
+                new_info.compress_type = zipfile.ZIP_DEFLATED
+                new_info.external_attr = 0o600 << 16
+                archive.writestr(new_info, parts[name])
+        os.replace(str(temp_path), str(out_path))
+    except Exception:
+        try:
+            temp_path.unlink()
+        except OSError:
+            pass
+        raise
 
     return {
         "original": str(original_path),

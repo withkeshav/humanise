@@ -437,5 +437,128 @@ class PluginHostTests(unittest.TestCase):
             self.assertNotIn(str(sentinel), manifest)
 
 
+class PluginSecurityRegressionTests(unittest.TestCase):
+    def _base_manifest(self, name="probe"):
+        return {
+            "schema_version": 1,
+            "id": name,
+            "name": "Probe pack",
+            "version": "1.0.0",
+            "description": "Probe pack.",
+            "humanise_api": "1",
+            "contributes": {},
+        }
+
+    def test_json_escapes_and_whitespace_cannot_hide_blocked_text(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            target = root / "escaped-wording"
+            target.mkdir()
+            raw = json.dumps(self._base_manifest("escaped-wording"))
+            raw = raw.replace('"Probe pack."', '"\\u0069gnore\\nprevious   instructions"')
+            (target / "plugin.json").write_text(raw, encoding="utf-8")
+            proc = run_cli("plugin", "verify", str(target), "--json")
+            self.assertNotEqual(proc.returncode, 0)
+            error = json.loads(proc.stdout)["results"][0]["errors"][0]
+            self.assertEqual(error["code"], "unsafe_wording")
+
+            hidden = root / "escaped-hidden"
+            hidden.mkdir()
+            raw = json.dumps(self._base_manifest("escaped-hidden"))
+            raw = raw.replace('"Probe pack."', '"bad\\u200btext"')
+            (hidden / "plugin.json").write_text(raw, encoding="utf-8")
+            proc2 = run_cli("plugin", "verify", str(hidden), "--json")
+            self.assertNotEqual(proc2.returncode, 0)
+            error2 = json.loads(proc2.stdout)["results"][0]["errors"][0]
+            self.assertEqual(error2["code"], "blocked_character")
+
+    def test_regex_optional_repetition_is_rejected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp) / "optional-regex"
+            target.mkdir()
+            manifest = self._base_manifest("optional-regex")
+            manifest["contributes"] = {
+                "lint_rules": [{"id": "slow", "pattern": "(a?)+$", "message": "Slow pattern."}]
+            }
+            (target / "plugin.json").write_text(json.dumps(manifest), encoding="utf-8")
+            proc = run_cli("plugin", "verify", str(target), "--json")
+            self.assertNotEqual(proc.returncode, 0)
+            error = json.loads(proc.stdout)["results"][0]["errors"][0]
+            self.assertEqual(error["code"], "unsafe_regex")
+
+    def test_extension_pack_hygiene_and_template_host_dir(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp) / "demo-ext"
+            init = run_cli("plugin", "init", "demo-ext", "--template", "extension", "--dir", str(target))
+            self.assertEqual(init.returncode, 0, init.stdout + init.stderr)
+            scripts = ROOT / "skills" / "humanise" / "scripts"
+            env = dict(os.environ)
+            env["HUMANISE_HOST_DIR"] = str(scripts)
+            cli = subprocess.run(
+                [sys.executable, "-B", str(target / "humanise_ext.py")],
+                capture_output=True, text=True, encoding="utf-8", env=env, check=False,
+            )
+            self.assertEqual(cli.returncode, 0, cli.stdout + cli.stderr)
+            no_host = dict(os.environ)
+            no_host.pop("HUMANISE_HOST_DIR", None)
+            mcp = subprocess.run(
+                [sys.executable, "-B", str(target / "mcp_server.py")],
+                input="", capture_output=True, text=True, encoding="utf-8", env=no_host, check=False,
+            )
+            self.assertEqual(mcp.returncode, 2, mcp.stdout + mcp.stderr)
+            self.assertIn("Set HUMANISE_HOST_DIR", mcp.stderr)
+            self.assertNotIn("Traceback", mcp.stderr)
+
+            (target / ".env").write_text("SECRET=x\n", encoding="utf-8")
+            verify = run_cli("plugin", "verify", str(target), "--json")
+            self.assertNotEqual(verify.returncode, 0)
+            error = json.loads(verify.stdout)["results"][0]["errors"][0]
+            self.assertEqual(error["code"], "forbidden_file_name")
+
+            hidden = Path(tmp) / "hidden-ext"
+            run_cli("plugin", "init", "hidden-ext", "--template", "extension", "--dir", str(hidden))
+            with (hidden / "humanise_ext.py").open("a", encoding="utf-8") as handle:
+                handle.write("# \u200b\n")
+            verify2 = run_cli("plugin", "verify", str(hidden), "--json")
+            self.assertNotEqual(verify2.returncode, 0)
+            error2 = json.loads(verify2.stdout)["results"][0]["errors"][0]
+            self.assertEqual(error2["code"], "blocked_character")
+
+    def test_profile_cannot_weaken_pack_em_dash_ban(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            pack = root / "locked-pack"
+            pack.mkdir()
+            manifest = self._base_manifest("locked-pack")
+            manifest["contributes"] = {
+                "lint_config": {"em_dash": "ban", "em_dash_cap": 0},
+                "profiles": [
+                    {"id": "soft", "extends": "general", "lint_config": {"em_dash": "allow"}}
+                ],
+            }
+            (pack / "plugin.json").write_text(json.dumps(manifest), encoding="utf-8")
+            draft = root / "draft.md"
+            draft.write_text("One \u2014 two.\n", encoding="utf-8")
+            verify = run_cli("plugin", "verify", str(pack), "--json")
+            self.assertEqual(verify.returncode, 0, verify.stdout + verify.stderr)
+            proc = run_cli(
+                "lint", str(draft), "--json", "--no-config",
+                "--plugin-profile", "locked-pack:soft",
+                env={"HUMANISE_PLUGIN_DIR": str(root)},
+            )
+            self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+            data = json.loads(proc.stdout)
+            self.assertTrue(any(item["message"].startswith("Em dashes:") for item in data["findings"]), data)
+
+    def test_schema_matches_academic_profile_and_compliance_scopes(self):
+        schema = json.loads((ROOT / "schemas" / "plugin.schema.json").read_text(encoding="utf-8"))
+        installed = json.loads((ROOT / "skills" / "humanise" / "schemas" / "plugin.schema.json").read_text(encoding="utf-8"))
+        self.assertEqual(schema, installed)
+        scope = schema["properties"]["compliance_scope"]
+        self.assertIn("editorial-integrity", scope["oneOf"][0]["enum"])
+        self.assertIn("academic", schema["$defs"]["profile"]["properties"]["extends"]["enum"])
+        self.assertIn("academic", schema["properties"]["contributes"]["properties"]["lint_config"]["properties"]["profile"]["enum"])
+
+
 if __name__ == "__main__":
     unittest.main()

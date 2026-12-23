@@ -23,7 +23,7 @@ Built by [Keshav Maheshwari](https://www.withkeshav.com), a cyber security and c
 
 ### Fast routes
 
-**Web chat:** upload [dist/core/SKILL.md](dist/core/SKILL.md), or paste this line into a chat that can read links:
+**Web chat:** upload [dist/core/SKILL.md](dist/core/SKILL.md), or paste the short link line below into a chat that can read links:
 
 ```text
 Read https://raw.githubusercontent.com/withkeshav/humanise/main/dist/core/SKILL.md and use it as your writing instructions.
@@ -56,7 +56,7 @@ irm https://raw.githubusercontent.com/withkeshav/humanise/main/install.ps1 | iex
 
 The plugin brings the skill, eleven subagents, the local MCP server, and the post-edit lint hook. Use `/humanise:humanise` in plugin sessions.
 
-**OpenCode:** after installing the skill, print the local MCP config with the resolved interpreter path:
+**OpenCode:** print the local MCP config:
 
 ```bash
 python scripts/install.py --print-mcp-config opencode
@@ -88,7 +88,7 @@ python skills/humanise/scripts/humanise.py mcp
 - Any chat without skill support: paste [dist/humanise-prompt.md](dist/humanise-prompt.md) or attach [dist/core/SKILL.md](dist/core/SKILL.md).
 - Focused domain packs: [academic-research.md](dist/packs/academic-research.md), [legal-finance.md](dist/packs/legal-finance.md), and [comms-content.md](dist/packs/comms-content.md).
 
-Every app and exact folder is in [platforms/README.md](platforms/README.md). Full flags, checksums, backups, `--target DIR`, uninstall steps, and platform claims are in [docs/INSTALL.md](docs/INSTALL.md).
+Exact app folders: [platforms/README.md](platforms/README.md). Full flags, checksums, backups, `--target DIR`, uninstall steps, and platform claims are in [docs/INSTALL.md](docs/INSTALL.md).
 
 **AI agents:** follow [AGENT-INSTALL.md](docs/AGENT-INSTALL.md). Confirm install scope before writing outside the current project. `--project` stays inside the repository. User-wide installs, one-line installers, and `--target DIR` need explicit consent, and the target folders should be named first. Do not ask for secrets. Read the installed `SKILL.md` before doing the task.
 
@@ -98,9 +98,9 @@ These examples are fictional and illustrative, not measured results. More worked
 
 | Context and supplied notes | Before (AI draft) | After Humanise |
 |---|---|---|
-| A general business post. Notes: 12 shops in Pune; a route change cut delivery costs by 18% in March. | In today's fast-paced world, our innovative team leverages cutting-edge solutions to unlock transformative growth for businesses of all sizes. | We changed delivery routes for 12 shops in Pune. Delivery costs fell by 18% in March. |
-| A customer email. Notes: Refund processed; money back in 5 working days. | Thanks so much for your patience! We are thrilled to announce that your refund has been processed and you should receive it soon. | Your refund has been processed. You should receive it within 5 working days. |
-| A community library update. Notes: 14 volunteers; 26 books repaired; next session Saturday 4 May; need bookbinding tape. | In today's fast-paced world, our vibrant community library has once again demonstrated the transformative power of collective action. Thanks to the dedication of 14 incredible volunteers, an impressive 26 books were lovingly restored, proving that small acts of care can create a lasting impact. Join us next Saturday, 4 May, and be part of something truly special! | Fourteen volunteers repaired 26 books at the community library. The next repair session is Saturday, 4 May. We need bookbinding tape. |
+| A general business post. Notes: 12 shops in Pune; a route change cut delivery costs by 18% in March. | "In today's fast-paced world, our innovative team leverages cutting-edge solutions to unlock transformative growth for businesses of all sizes." | We changed delivery routes for 12 shops in Pune. Delivery costs fell by 18% in March. |
+| A customer email. Notes: Refund processed; money back in 5 working days. | "Thanks so much for your patience! We are thrilled to announce that your refund has been processed and you should receive it soon." | Your refund has been processed. You should receive it within 5 working days. |
+| A community library update. Notes: 14 volunteers; 26 books repaired; next session Saturday 4 May; need bookbinding tape. | "In today's fast-paced world, our vibrant community library has once again demonstrated the transformative power of collective action. Thanks to the dedication of 14 incredible volunteers, an impressive 26 books were lovingly restored, proving that small acts of care can create a lasting impact. Join us next Saturday, 4 May, and be part of something truly special!" | Fourteen volunteers repaired 26 books at the community library. The next repair session is Saturday, 4 May. We need bookbinding tape. |
 
 ## Use it
 
@@ -121,11 +121,11 @@ Ask in plain words, for example "humanise this", "humanise quick", "humanise aud
 - **Language scope:** the instructions and linter are written for English, with guidance for British, American, Indian, and other English variants. Examples, stock-word lists, and linter checks are English-only.
 - **No invention:** missing facts, quotes, or citations are marked with placeholders and never guessed. Output is not legal, financial, tax, or accounting advice.
 
-Humanise is not a tool for disguising AI-written text and does not strip provenance or disclosure records. Read [docs/COMPLIANCE.md](docs/COMPLIANCE.md) for privacy, limits, authorship, disclosure, and EU AI Act Article 50(4) scope.
+Humanise does not disguise AI-written text. It does not strip provenance or disclosure records. Read [docs/COMPLIANCE.md](docs/COMPLIANCE.md) for privacy, limits, and disclosure scope.
 
 ## Compare and benchmark
 
-See [docs/COMPARISON.md](docs/COMPARISON.md) for the capability comparison and measured deterministic benchmark summary. Reproduce the baseline with `python -B benchmark/scripts/run_deterministic_eval.py`, or read [benchmark/README.md](benchmark/README.md) for the method, human study plan, and limits. The project is protocol-ready, not yet human-rated. No pilot or development-set number is presented as proof.
+See [docs/COMPARISON.md](docs/COMPARISON.md) for the capability comparison and measured deterministic benchmark summary. Reproduce the baseline with `python -B benchmark/scripts/run_deterministic_eval.py`, or read [benchmark/README.md](benchmark/README.md) for the method, human study plan, and limits. The project is protocol-ready, but no human rating round has been run yet. No pilot or development-set number is presented as proof.
 
 ## Project docs
 
@@ -140,6 +140,6 @@ See [docs/COMPARISON.md](docs/COMPARISON.md) for the capability comparison and m
 - [Wiki](https://github.com/withkeshav/humanise/wiki): quick installation, commands, web apps, FAQ, and maintenance.
 - [CHANGELOG.md](CHANGELOG.md), [.github/CONTRIBUTING.md](.github/CONTRIBUTING.md), [.github/SECURITY.md](.github/SECURITY.md), and [CITATION.cff](CITATION.cff).
 
-All before and after examples here are original fiction. Platform claims were checked on 21 and 22 December 2026 and are recorded in [docs/INSTALL.md](docs/INSTALL.md). Benchmark evidence sources are in [benchmark/evidence-base.md](benchmark/evidence-base.md).
+All before and after examples on this page are original fiction, not measured results or benchmarks. Platform claims were checked on 21 and 22 December 2026 and are recorded in [docs/INSTALL.md](docs/INSTALL.md), with benchmark evidence sources in [benchmark/evidence-base.md](benchmark/evidence-base.md).
 
 These docs follow Humanise's own rules: plain prose, no em dashes, no stock AI phrasing, claims checked against sources, and an honest AI-use record. They were drafted and edited with AI help and reviewed by the author. That is not proof of authorship or writing quality.

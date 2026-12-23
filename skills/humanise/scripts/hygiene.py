@@ -12,8 +12,11 @@ from __future__ import annotations
 import argparse
 import bisect
 import json
+import os
 import re
+import stat
 import sys
+import tempfile
 import unicodedata
 from pathlib import Path
 
@@ -57,7 +60,13 @@ CONFUSABLES = {
     "\u03a7": "x", "\u03b1": "a", "\u03bf": "o", "\u03c1": "p", "\u03bd": "v", "\u03b9": "i",
 }
 
-TAG_SEQUENCE_RE = re.compile(r"\U0001F3F4[\U000E0020-\U000E007E]+\U000E007F")
+TAG_SEQUENCE_RE = re.compile(
+    r"\U0001F3F4(?:"
+    r"\U000E0067\U000E0062\U000E0065\U000E006E\U000E0067|"
+    r"\U000E0067\U000E0062\U000E0073\U000E0063\U000E0074|"
+    r"\U000E0067\U000E0062\U000E0077\U000E006C\U000E0073"
+    r")\U000E007F"
+)
 WORD_RE = re.compile(r"[^\W\d_]+(?:['\u2019-][^\W\d_]+)*", re.UNICODE)
 SI_UNIT_RE = re.compile(r"^[\u00b5\u03bc][A-Za-z]{1,5}$")
 FENCE_RE = re.compile(r"^\s*(`{3,}|~{3,})")
@@ -78,7 +87,15 @@ def _is_indic_or_arabic(cp: int) -> bool:
 
 
 def _is_emoji_base(cp: int) -> bool:
-    return _in_ranges(cp, EMOJI_RANGES) or cp in (0x2764, 0x20E3) or 0xFE00 <= cp <= 0xFE0F
+    return _in_ranges(cp, EMOJI_RANGES) or cp in (0x2764, 0x20E3)
+
+
+def _base_before(text: str, idx: int) -> int:
+    """Return the base codepoint before idx, skipping variation selectors."""
+    pos = idx - 1
+    while pos >= 0 and (0xFE00 <= ord(text[pos]) <= 0xFE0F or 0xE0100 <= ord(text[pos]) <= 0xE01EF):
+        pos -= 1
+    return ord(text[pos]) if pos >= 0 else -1
 
 
 def _is_rtl_letter(cp: int) -> bool:
@@ -134,6 +151,28 @@ def _snippet(text: str, offset: int, length: int) -> str:
     left = max(0, offset - 24)
     right = min(len(text), offset + max(length, 1) + 24)
     return _escape(text[left:right])
+
+
+def _sarif_uri(source: str) -> str:
+    if not source or source == "<text>":
+        return ""
+    path = Path(source)
+    try:
+        if path.is_absolute():
+            relative = os.path.relpath(str(path), str(Path.cwd()))
+            if relative != "." and not relative.startswith(".."):
+                path = Path(relative)
+            else:
+                path = Path(path.name)
+    except (OSError, ValueError):
+        path = Path(path.name)
+    encoded = []
+    for ch in path.as_posix():
+        if ch.isalnum() or ch in "/._-~":
+            encoded.append(ch)
+        else:
+            encoded.extend("%%%02X" % byte for byte in ch.encode("utf-8"))
+    return "".join(encoded)
 
 
 def _collect_intervals(text: str) -> list[tuple[int, int, str]]:
@@ -333,7 +372,7 @@ def _analyse(text: str, source: str = "<text>", config: dict | None = None) -> d
         elif 0xE0000 <= cp <= 0xE007F and idx not in tag_positions:
             rule, message = "security.tag_characters", f"U+{cp:04X} tag character outside a valid emoji flag sequence."
         elif cp in (0x200C, 0x200D):
-            prev_cp = ord(text[idx - 1]) if idx > 0 else -1
+            prev_cp = _base_before(text, idx)
             next_cp = ord(text[idx + 1]) if idx + 1 < len(text) else -1
             protected_joiner = (
                 _is_indic_or_arabic(prev_cp) or _is_indic_or_arabic(next_cp)
@@ -343,8 +382,26 @@ def _analyse(text: str, source: str = "<text>", config: dict | None = None) -> d
                 continue
             rule, message = "unicode.zwj_zwnj", f"U+{cp:04X} join control outside a protected script or emoji context."
         elif 0xFE00 <= cp <= 0xFE0F or 0xE0100 <= cp <= 0xE01EF:
-            prev_cp = ord(text[idx - 1]) if idx > 0 else -1
-            if not _is_emoji_base(prev_cp) or (idx + 1 < len(text) and 0xFE00 <= ord(text[idx + 1]) <= 0xFE0F):
+            prev_cp = _base_before(text, idx)
+            previous_is_selector = idx > 0 and (
+                0xFE00 <= ord(text[idx - 1]) <= 0xFE0F or 0xE0100 <= ord(text[idx - 1]) <= 0xE01EF
+            )
+            next_is_selector = idx + 1 < len(text) and (
+                0xFE00 <= ord(text[idx + 1]) <= 0xFE0F or 0xE0100 <= ord(text[idx + 1]) <= 0xE01EF
+            )
+            keycap_selector = (
+                cp == 0xFE0F
+                and (chr(prev_cp) in "0123456789#*")
+                and idx + 1 < len(text)
+                and ord(text[idx + 1]) == 0x20E3
+            )
+            valid_selector = (
+                cp in (0xFE0E, 0xFE0F)
+                and _is_emoji_base(prev_cp)
+                and not previous_is_selector
+                and not next_is_selector
+            )
+            if not (valid_selector or keycap_selector):
                 rule, severity, message = "unicode.variation_selector", "warn", "Stray or excessive variation selector."
                 fixable, fix_action = False, "none"
             else:
@@ -482,19 +539,19 @@ def clean(text: str, config: dict | None = None) -> dict:
         if finding["fix_action"] == "strip" and finding.get("codepoint"):
             remove_offsets.add(finding["offset"])
     chars = []
+    intervals = _collect_intervals(text)
     for idx, ch in enumerate(text):
         if idx in remove_offsets:
             continue
         cp = ord(ch)
         if cp == 0x202F and cfg.get("normalize_spaces"):
-            finding_ctx = _context_at(_collect_intervals(text), idx)
-            if not finding_ctx[1]:
+            if not _context_at(intervals, idx)[1]:
                 chars.append(" ")
                 continue
-        if cp == 0x2028:
+        if cp == 0x2028 and not _context_at(intervals, idx)[1]:
             chars.append("\n")
             continue
-        if cp == 0x2029:
+        if cp == 0x2029 and not _context_at(intervals, idx)[1]:
             chars.append("\n\n")
             continue
         chars.append(ch)
@@ -560,7 +617,7 @@ def render_sarif(report_or_reports) -> str:
                 "message": {"text": finding["message"]},
                 "locations": [{
                     "physicalLocation": {
-                        "artifactLocation": {"uri": str(report.get("source", "<text>")).replace("\\", "/")},
+                        "artifactLocation": {"uri": _sarif_uri(str(report.get("source", "<text>")))},
                         "region": {
                             "startLine": finding["line"],
                             "startColumn": finding["column"],
@@ -586,6 +643,27 @@ def render_sarif(report_or_reports) -> str:
         }],
     }
     return json.dumps(payload, indent=2, ensure_ascii=False)
+
+
+def _atomic_write(path: Path, text: str, mode: int | None = None) -> None:
+    parent = path.parent
+    parent.mkdir(parents=True, exist_ok=True)
+    fd, temp_name = tempfile.mkstemp(prefix=f".{path.name[-24:]}-", suffix=".tmp", dir=str(parent))
+    temp_path = Path(temp_name)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8", newline="") as handle:
+            handle.write(text)
+            handle.flush()
+            os.fsync(handle.fileno())
+        if mode is not None:
+            os.chmod(temp_path, stat.S_IMODE(mode))
+        os.replace(str(temp_path), str(path))
+    except Exception:
+        try:
+            temp_path.unlink()
+        except OSError:
+            pass
+        raise
 
 
 def _read_file(path: Path) -> tuple[str, str]:
@@ -640,8 +718,11 @@ def main(argv: list[str] | None = None) -> int:
     if args.config:
         try:
             raw = json.loads(Path(args.config).read_text(encoding="utf-8"))
-            config.update(raw.get("hygiene", raw) if isinstance(raw, dict) else {})
-        except (OSError, json.JSONDecodeError) as exc:
+            section = raw.get("hygiene", raw) if isinstance(raw, dict) else raw
+            if not isinstance(section, dict):
+                raise ValueError("config must contain an object or a hygiene object")
+            config.update(section)
+        except (OSError, json.JSONDecodeError, ValueError) as exc:
             print(f"hygiene.py: config error: {exc}", file=sys.stderr)
             return 2
     reports = []
@@ -657,17 +738,28 @@ def main(argv: list[str] | None = None) -> int:
             print(f"hygiene.py: {exc}", file=sys.stderr)
             return 2
         if args.clean:
+            if args.in_place and (_enc != "utf-8" or path.is_symlink()):
+                reason = "non-UTF-8 input" if _enc != "utf-8" else "symlink input"
+                print(f"hygiene.py: refusing --in-place on {reason}: {name}", file=sys.stderr)
+                return 2
+            if args.output and Path(args.output).is_symlink():
+                print(f"hygiene.py: refusing to overwrite symlink output: {args.output}", file=sys.stderr)
+                return 2
             cleaned = clean(text, config=config)
             out_text = cleaned["text"]
             if args.in_place:
-                target = path
-                tmp = target.with_name(target.name + ".tmp")
-                with tmp.open("w", encoding="utf-8", newline="") as handle:
-                    handle.write(out_text)
-                tmp.replace(target)
+                try:
+                    mode = path.stat().st_mode
+                    _atomic_write(path, out_text, mode)
+                except OSError as exc:
+                    print(f"hygiene.py: write error: {exc}", file=sys.stderr)
+                    return 2
             elif args.output:
-                with Path(args.output).open("w", encoding="utf-8", newline="") as handle:
-                    handle.write(out_text)
+                try:
+                    _atomic_write(Path(args.output), out_text)
+                except OSError as exc:
+                    print(f"hygiene.py: write error: {exc}", file=sys.stderr)
+                    return 2
             else:
                 sys.stdout.write(out_text)
                 if out_text and not out_text.endswith("\n"):

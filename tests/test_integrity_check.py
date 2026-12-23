@@ -68,7 +68,7 @@ class PatchwritingTests(unittest.TestCase):
         findings = integrity_check.check_patchwriting("The report is here today.", {"s": "The report is here."})
         self.assertEqual(findings, [])
 
-    def test_level_three_legal_preserved_clause_is_not_patchwriting(self):
+    def test_level_three_legal_verbatim_clause_is_still_patchwriting(self):
         source = (
             "Clause 7.2: where an invoice remains unpaid for more than 30 days after the due date, "
             "the Supplier may suspend deliveries after written notice."
@@ -78,10 +78,9 @@ class PatchwritingTests(unittest.TestCase):
             "the Supplier may suspend deliveries after written notice."
         )
         self.assertTrue(integrity_check.check_patchwriting(draft, {"source.md": source}))
-        self.assertEqual(
-            integrity_check.check_patchwriting(draft, {"source.md": source}, level=3, domain="legal"),
-            [],
-        )
+        findings = integrity_check.check_patchwriting(draft, {"source.md": source}, level=3, domain="legal")
+        self.assertTrue(findings)
+        self.assertTrue(any(item["kind"] == "copied_run" for item in findings), findings)
 
     def test_level_three_legal_still_flags_prose_patchwriting(self):
         source = (
@@ -277,7 +276,7 @@ class IntegrityCliTests(unittest.TestCase):
             self.assertEqual(sarif["version"], "2.1.0")
             self.assertTrue(sarif["runs"][0]["results"])
 
-    def test_cli_level_domain_scopes_patchwriting(self):
+    def test_cli_level_domain_keeps_legal_copies_visible(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             draft = root / "draft.md"
@@ -300,7 +299,7 @@ class IntegrityCliTests(unittest.TestCase):
             )
             self.assertEqual(scoped.returncode, 0, scoped.stderr)
             data = json.loads(scoped.stdout)
-            self.assertEqual(data["patchwriting"], [])
+            self.assertTrue(data["patchwriting"], data)
             self.assertEqual(data["level"], 3)
             self.assertEqual(data["domain"], "legal")
 
@@ -310,6 +309,20 @@ class IntegrityCliTests(unittest.TestCase):
             draft = Path(tmp) / "draft.md"
             draft.write_text("Hello.", encoding="utf-8")
             self.assertEqual(run_audit("--draft", str(draft), "--source", "missing_source_123.md").returncode, 2)
+
+
+class CitationRegressionTests(unittest.TestCase):
+    def test_apa_ampersand_narrative_and_secondary_citations(self):
+        text = (
+            "Smith & Jones (2020) reported one result. "
+            "(Original, 2019, as cited in Smith & Jones, 2020, p. 4) agreed. "
+            "Jones (2024, as cited in Smith, 2020) also agreed.\n\n"
+            "## References\n\nSmith, J., & Jones, A. (2020). Title. Journal.\n"
+        )
+        result = integrity_check.audit_citations(text)
+        self.assertEqual(result["missing_references"], [])
+        self.assertEqual(result["uncited_references"], [])
+        self.assertTrue(any(item.get("secondary") for item in result["in_text"]))
 
 
 if __name__ == "__main__":
