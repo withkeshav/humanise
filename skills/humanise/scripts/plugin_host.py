@@ -1327,12 +1327,14 @@ def verify_path(path: Path | None = None, host: PluginHost | None = None) -> dic
 def list_report(host: PluginHost | None = None) -> dict:
     active_host = host if host is not None else load_host()
     discovered: list[dict] = []
-    loaded_by_path = {str(plugin.root): plugin for plugin in active_host.loaded}
-    extension_by_path = {item["path"]: item for item in active_host.extensions}
-    skipped_by_path = {item["path"]: item for item in active_host.skipped if "path" in item}
+    loaded_by_path = {str(Path(plugin.root).resolve()): plugin for plugin in active_host.loaded}
+    extension_by_path = {str(Path(item["path"]).resolve()): item for item in active_host.extensions}
+    skipped_by_path = {
+        str(Path(item["path"]).resolve()): item for item in active_host.skipped if "path" in item
+    }
     for root in active_host.roots:
         for candidate in _candidate_dirs(root):
-            key = str(candidate)
+            key = str(candidate.resolve())
             if key in loaded_by_path:
                 plugin = loaded_by_path[key]
                 discovered.append({

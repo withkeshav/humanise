@@ -37,6 +37,20 @@ class PluginHostTests(unittest.TestCase):
         self.assertTrue(data["ok"])
         self.assertEqual(data["results"][0]["id"], "editorial-house-style")
 
+    def test_list_report_matches_resolved_pack_paths(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp) / "packs"
+            target = base / "resolved-probe"
+            init = run_cli("plugin", "init", "resolved-probe", "--template", "glossary", "--dir", str(target))
+            self.assertEqual(init.returncode, 0, init.stdout + init.stderr)
+            raw_root = str(base / ".." / "packs")
+            listed = run_cli("plugin", "list", "--json", env={"HUMANISE_PLUGIN_DIR": raw_root})
+            self.assertEqual(listed.returncode, 0, listed.stdout + listed.stderr)
+            packs = json.loads(listed.stdout)["packs"]
+            self.assertEqual(packs[0]["id"], "resolved-probe")
+            self.assertEqual(packs[0]["status"], "loaded")
+            self.assertEqual(Path(packs[0]["path"]).resolve(), target.resolve())
+
     def test_init_scaffolds_all_four_templates_and_verify(self):
         with tempfile.TemporaryDirectory() as tmp:
             for template in ("glossary", "lint-rules", "specialist-overlay", "extension"):
